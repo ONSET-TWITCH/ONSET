@@ -5,6 +5,8 @@ import 'package:onset/models/follow_result.dart';
 import 'package:onset/screens/activity/activity_screen.dart';
 import 'package:onset/screens/activity/stores/activity_store.dart';
 import 'package:onset/services/notifications/activity_log.dart';
+import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/follow/follow_actions.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,7 +47,12 @@ void main() {
     ).thenAnswer((_) async => (id: '1000', following: false));
   });
 
-  Future<void> pump(WidgetTester tester, {FollowActions? follow}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    FollowActions? follow,
+    ThemeMode themeMode = ThemeMode.dark,
+    Color seed = OnsetTokens.accent,
+  }) async {
     await pumpLocalized(
       tester,
       Scaffold(
@@ -56,6 +63,8 @@ void main() {
         ),
       ),
       locale: en,
+      themeMode: themeMode,
+      seed: seed,
       wrap: (app) => Provider<FollowActions?>.value(value: follow, child: app),
     );
     await tester.pumpAndSettle();
@@ -115,5 +124,26 @@ void main() {
     await store.addAll([_entry('r', ActivityKind.reminder)]);
     await pump(tester, follow: actions);
     expect(find.widgetWithText(FilledButton, 'Follow'), findsOneWidget);
+  });
+
+  testWidgets('Follow reads on the accent the viewer chose', (tester) async {
+    await store.addAll([_entry('r', ActivityKind.reminder)]);
+    for (final seed in [OnsetTokens.accent, const Color(0xFF2196F3)]) {
+      for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+        await pump(tester, follow: actions, themeMode: mode, seed: seed);
+        final follow = find.widgetWithText(FilledButton, 'Follow');
+        final style = tester.widget<FilledButton>(follow).style!;
+        expect(
+          style.backgroundColor!.resolve({}),
+          tester.element(follow).onsetColors.live,
+        );
+        expect(
+          style.foregroundColor!.resolve({}),
+          seed != OnsetTokens.accent && mode == ThemeMode.light
+              ? Colors.white
+              : OnsetTokens.backgroundDark,
+        );
+      }
+    }
   });
 }

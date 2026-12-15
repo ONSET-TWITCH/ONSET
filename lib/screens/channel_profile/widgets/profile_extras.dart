@@ -52,6 +52,8 @@ class ProfileTrailerCard extends StatelessWidget {
                           OnsetCachedNetworkImage(
                             imageUrl: thumbnail,
                             fit: BoxFit.cover,
+                            errorWidget: (context, _, _) =>
+                                ColoredBox(color: colors.raised),
                           )
                         else
                           ColoredBox(color: colors.raised),

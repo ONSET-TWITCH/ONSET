@@ -7,16 +7,6 @@ import 'package:onset/screens/vod/widgets/video_card_layout.dart';
 import 'package:onset/screens/vod/widgets/video_glyph.dart';
 import 'package:onset/screens/vod/widgets/vod_info_strip.dart';
 
-/// [vod]'s picture, or null while Twitch still serves its "processing"
-/// image (a video being encoded).
-String? vodThumbnailUrl(Vod vod) {
-  final url = vod.previewThumbnailUrl;
-  if (url == null || url.isEmpty || url.contains('404_processing')) {
-    return null;
-  }
-  return url;
-}
-
 /// A past broadcast, highlight or upload in a list:
 /// the thumbnail with Recording,
 /// Watched or the lock and its length and progress, then the title, the
@@ -68,7 +58,7 @@ class VodCard extends StatelessWidget {
         : vod.ownerLogin;
 
     return VideoCardLayout(
-      thumbnailUrl: vodThumbnailUrl(vod),
+      thumbnailUrl: vod.previewThumbnailUrl,
       fallback: (glyph: VideoGlyphKind.camera, label: l.videoProcessing),
       lengthLabel: formatVodTime(vod.duration),
       tile: tile,

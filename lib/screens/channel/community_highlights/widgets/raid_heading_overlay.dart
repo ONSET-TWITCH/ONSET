@@ -6,6 +6,7 @@ import 'package:onset/models/raid_arrival.dart';
 import 'package:onset/screens/channel/community_highlights/raid_text.dart';
 import 'package:onset/screens/channel/community_highlights/widgets/raid_avatar.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/motion/motion.dart';
 import 'package:onset/widgets/motion/reduce_motion.dart';
 
@@ -174,7 +175,10 @@ class _RaidHeadingOverlayState extends State<RaidHeadingOverlay>
                             SizedBox.square(
                               dimension: 92,
                               child: CustomPaint(
-                                painter: _SweepPainter(progress: ring),
+                                painter: _SweepPainter(
+                                  progress: ring,
+                                  color: context.onsetColors.accent,
+                                ),
                                 child: Center(
                                   child: Opacity(
                                     opacity: avatar,
@@ -242,11 +246,12 @@ class _RaidHeadingOverlayState extends State<RaidHeadingOverlay>
   }
 }
 
-/// The 92 dp ring: a faint lime track and the lime sweep from the top.
+/// The 92 dp ring: a faint accent track and the accent sweep from the top.
 class _SweepPainter extends CustomPainter {
-  const _SweepPainter({required this.progress});
+  const _SweepPainter({required this.progress, required this.color});
 
   final double progress;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -259,7 +264,7 @@ class _SweepPainter extends CustomPainter {
       0,
       math.pi * 2,
       false,
-      paint..color = OnsetTokens.accent.withValues(alpha: 0.16),
+      paint..color = color.withValues(alpha: 0.16),
     );
     if (progress <= 0) return;
     canvas.drawArc(
@@ -268,11 +273,12 @@ class _SweepPainter extends CustomPainter {
       math.pi * 2 * progress,
       false,
       paint
-        ..color = OnsetTokens.accent
+        ..color = color
         ..strokeCap = StrokeCap.round,
     );
   }
 
   @override
-  bool shouldRepaint(_SweepPainter old) => old.progress != progress;
+  bool shouldRepaint(_SweepPainter old) =>
+      old.progress != progress || old.color != color;
 }

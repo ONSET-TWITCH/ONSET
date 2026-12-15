@@ -7,6 +7,7 @@ import 'package:onset/screens/channel/celebrations/onset_rocket.dart';
 import 'package:onset/screens/channel/community_highlights/highlight_reducers.dart';
 import 'package:onset/screens/channel/community_highlights/widgets/raid_card.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 
 final _start = DateTime.utc(2026, 10, 13, 20);
 
@@ -42,12 +43,13 @@ void main() {
     Brightness brightness = Brightness.dark,
     bool reduceMotion = false,
     double textScale = 1,
+    Color seed = OnsetTokens.accent,
   }) async {
     tester.view
       ..physicalSize = const Size(1280, 1280)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    const themes = OnsetThemes(colorSchemeSeed: OnsetTokens.accent);
+    final themes = OnsetThemes(colorSchemeSeed: seed);
     await tester.pumpWidget(
       MaterialApp(
         theme: brightness == Brightness.dark ? themes.dark : themes.light,
@@ -191,6 +193,25 @@ void main() {
     expect(find.text('Go now'), findsNothing);
     expect(find.byKey(RaidCard.hitKey), findsOneWidget);
     expect(find.bySemanticsLabel('Heading to Friend'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the hit bursts in the chosen accent', (tester) async {
+    await pump(
+      tester,
+      card(onStay: () {}, leaving: true),
+      seed: const Color(0xFF2196F3),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    final hit = find.byKey(RaidCard.hitKey);
+    final dots = tester
+        .widgetList<Container>(
+          find.descendant(of: hit, matching: find.byType(Container)),
+        )
+        .map((dot) => (dot.decoration! as BoxDecoration).color)
+        .toSet();
+    expect(dots, contains(tester.element(hit).onsetColors.accent));
+    expect(dots, isNot(contains(OnsetTokens.accent)));
     await tester.pumpAndSettle();
   });
 

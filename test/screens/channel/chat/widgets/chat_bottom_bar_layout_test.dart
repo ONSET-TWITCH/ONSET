@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:onset/models/community_points.dart';
 import 'package:onset/screens/channel/chat/widgets/chat_bottom_bar.dart';
 import 'package:onset/screens/channel/stores/channel_events_store.dart';
+import 'package:onset/screens/channel/video/player_glyph.dart';
 import 'package:onset/screens/settings/stores/auth_store.dart';
 import 'package:onset/theme.dart';
 import 'package:provider/provider.dart';
@@ -57,11 +58,12 @@ void main() {
     bool dark = true,
     double? width,
     ChannelEventsStore? events,
+    Color seed = OnsetTokens.accent,
   }) async {
     tester.view.physicalSize = screen;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    const themes = OnsetThemes(colorSchemeSeed: OnsetTokens.accent);
+    final themes = OnsetThemes(colorSchemeSeed: seed);
     Widget bar = ChatBottomBar(chatStore: chat, onAddChat: () {});
     if (header) bar = ChatMoreInHeader(child: bar);
     if (width != null) bar = SizedBox(width: width, child: bar);
@@ -122,6 +124,53 @@ void main() {
     expect(field.contains(send.center), isTrue);
     // The details stay one tap away.
     expect(find.byTooltip('More'), findsOneWidget);
+  });
+
+  testWidgets('send reads on a deep chosen accent', (tester) async {
+    when(() => chat.showSendButton).thenReturn(true);
+    for (final seed in const [
+      OnsetTokens.accent,
+      Color(0xFF2196F3),
+      Color(0xFFF44336),
+      Color(0xFF9C27B0),
+    ]) {
+      for (final waiting in [false, true]) {
+        when(() => chat.isWaitingForAck).thenReturn(waiting);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pump(tester, dark: false, seed: seed);
+        final send = find.byTooltip(waiting ? 'Sending…' : 'Send');
+        final live = Theme.of(
+          tester.element(send),
+        ).extension<OnsetColors>()!.live;
+        final ink = waiting
+            ? tester
+                  .widget<CircularProgressIndicator>(
+                    find.descendant(
+                      of: send,
+                      matching: find.byType(CircularProgressIndicator),
+                    ),
+                  )
+                  .color!
+            : tester
+                  .widget<PlayerGlyph>(
+                    find.descendant(
+                      of: send,
+                      matching: find.byType(PlayerGlyph),
+                    ),
+                  )
+                  .color;
+        if (seed == OnsetTokens.accent) {
+          expect(ink, OnsetTokens.backgroundDark);
+        } else {
+          final l1 = ink.computeLuminance();
+          final l2 = live.computeLuminance();
+          final contrast = l1 > l2
+              ? (l1 + 0.05) / (l2 + 0.05)
+              : (l2 + 0.05) / (l1 + 0.05);
+          expect(contrast, greaterThanOrEqualTo(4.5));
+        }
+      }
+    }
   });
 
   testWidgets("a header's \"⋯\" replaces the input row's", (tester) async {

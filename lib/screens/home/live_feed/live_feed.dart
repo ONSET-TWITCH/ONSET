@@ -490,10 +490,9 @@ class _LiveFeedState extends State<LiveFeed> {
     return Theme(
       data: theme.copyWith(
         brightness: Brightness.dark,
-        extensions: [
-          OnsetColors.dark,
-          OnsetTextStyles.resolve(OnsetColors.dark.metadata),
-        ],
+        extensions: OnsetThemes(
+          colorSchemeSeed: Color(_settings.accentColor),
+        ).dark.extensions.values,
       ),
       child: ColoredBox(color: Colors.black, child: _phone(context)),
     );
@@ -1314,7 +1313,7 @@ class _WatchButton extends StatelessWidget {
     return FilledButton.icon(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: OnsetTokens.accent,
+        backgroundColor: context.onsetColors.accent,
         foregroundColor: OnsetTokens.backgroundDark,
         minimumSize: const Size(0, 48),
         padding: EdgeInsets.symmetric(horizontal: pill ? 22 : 16),

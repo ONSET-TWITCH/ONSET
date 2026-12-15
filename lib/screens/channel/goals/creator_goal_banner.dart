@@ -4,6 +4,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/creator_goal.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
 
 String creatorGoalTitle(AppLocalizations l, CreatorGoalKind kind) =>
@@ -90,7 +91,7 @@ class CreatorGoalRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(OnsetTokens.radiusCard),
           side: BorderSide(
             color: reached
-                ? OnsetTokens.accent.withValues(alpha: 0.45)
+                ? context.onsetColors.live.withValues(alpha: 0.45)
                 : colors.ring,
             width: OnsetTokens.hairlineWidth,
           ),
@@ -110,7 +111,9 @@ class CreatorGoalRow extends StatelessWidget {
                     Icon(
                       reached ? Icons.check_circle_rounded : Icons.flag_rounded,
                       size: 16,
-                      color: reached ? OnsetTokens.accent : colors.secondary,
+                      color: reached
+                          ? context.onsetColors.live
+                          : colors.secondary,
                     ),
                     Expanded(
                       child: Text(
@@ -159,7 +162,7 @@ class _GoalBar extends StatelessWidget {
         builder: (context, value, _) => LinearProgressIndicator(
           value: value,
           minHeight: 4,
-          color: OnsetTokens.accent,
+          color: context.onsetColors.live,
           backgroundColor: SheetColors.of(context).ring,
         ),
       ),

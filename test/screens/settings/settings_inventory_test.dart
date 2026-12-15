@@ -61,6 +61,7 @@ final SwitchRows _chat = {
   'Persist chat tabs': (s) => s.persistChatTabs,
   'Highlight first-time chatters': (s) => s.highlightFirstTimeChatter,
   'Show notices': (s) => s.showUserNotices,
+  'Hide system messages': (s) => s.hideChatSystemMessages,
   'Collapse gift bombs': (s) => s.collapseGiftBombs,
   'Show Hype Trains': (s) => s.showHypeTrain,
   'Show community highlights': (s) => s.showCommunityHighlights,

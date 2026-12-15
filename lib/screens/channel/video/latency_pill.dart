@@ -7,6 +7,7 @@ import 'package:onset/screens/channel/video/latency_stats.dart';
 import 'package:onset/screens/channel/video/player_controller.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 
 /// The latency text of the pill in [l]'s language ("2.3s", « 2,3 s »), or
 /// the reconnect progress while the IVS engine is recovering from an error
@@ -113,8 +114,8 @@ class LatencyPill extends StatelessWidget {
                       Container(
                         width: 6,
                         height: 6,
-                        decoration: const BoxDecoration(
-                          color: OnsetTokens.accent,
+                        decoration: BoxDecoration(
+                          color: context.onsetColors.accent,
                           shape: BoxShape.circle,
                         ),
                       ),

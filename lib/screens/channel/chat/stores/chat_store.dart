@@ -303,8 +303,9 @@ abstract class ChatStoreBase with Store {
     String text, {
     String? actionLabel,
     VoidCallback? onAction,
+    bool system = false,
   }) {
-    if (_shouldDisconnect) return;
+    if (_shouldDisconnect || system && settings.hideChatSystemMessages) return;
     // An action wherever it runs: the delay queue may release it from the
     // socket listener or a reaction.
     void add() => runInAction(
@@ -1467,9 +1468,11 @@ abstract class ChatStoreBase with Store {
 
     assetsStore.init();
 
-    _messages.add(
-      IRCMessage.createNotice(message: L10n.current.chatConnecting),
-    );
+    if (!settings.hideChatSystemMessages) {
+      _messages.add(
+        IRCMessage.createNotice(message: L10n.current.chatConnecting),
+      );
+    }
 
     // IRC first: the history is put above whatever live chat has shown by
     // the time it arrives, so it never holds the chat back.
@@ -1830,18 +1833,20 @@ abstract class ChatStoreBase with Store {
         }
       } else if (message == 'PING :tmi.twitch.tv') {
         _channel?.sink.add('PONG :tmi.twitch.tv');
-        return;
+        continue;
       } else if (message.contains('Welcome, GLHF!')) {
         // A new connection (maybe as another account): what Twitch says
         // from here on decides the viewer's restrictions.
         _resetOwnRestrictions();
-        messageBuffer.add(
-          IRCMessage.createNotice(
-            message: L10n.current.chatWelcome(
-              name: getReadableName(displayName, channelName),
+        if (!_hasConnected && !settings.hideChatSystemMessages) {
+          messageBuffer.add(
+            IRCMessage.createNotice(
+              message: L10n.current.chatWelcome(
+                name: getReadableName(displayName, channelName),
+              ),
             ),
-          ),
-        );
+          );
+        }
         if (_pendingArrival case final arrival?) {
           _pendingArrival = null;
           messageBuffer.add(IRCMessage.raidWelcome(arrival));
@@ -1900,16 +1905,21 @@ abstract class ChatStoreBase with Store {
     }
   }
 
+  var _assetsIncomplete = false;
+
   // Fetch the assets used in chat including badges and emotes.
   @action
   Future<void> getAssets() async {
+    _assetsIncomplete = false;
     // Prepare common error handlers to avoid repetition.
     List<Emote> onEmoteError(dynamic error) {
+      _assetsIncomplete = true;
       debugPrint(error.toString());
       return <Emote>[];
     }
 
     List<ChatBadge> onBadgeError(dynamic error) {
+      _assetsIncomplete = true;
       debugPrint(error.toString());
       return <ChatBadge>[];
     }
@@ -1980,7 +1990,8 @@ abstract class ChatStoreBase with Store {
     _closeSevenTvChannel();
     _sevenTvSubscribedSets.clear();
     final generation = _sevenTvGeneration;
-    _sevenTVChannel = _connectSocket(Uri.parse('wss://events.7tv.io/v3'));
+    _sevenTVChannel = _connectSocket(Uri.parse('wss://events.7tv.io/v3'))
+      ..ready.ignore();
     _sevenTvActiveSetId = emoteSetId;
 
     _sevenTvHealthyTimer = Timer(
@@ -2251,7 +2262,8 @@ abstract class ChatStoreBase with Store {
   void listenToBttvChannel() {
     _closeBttvChannel();
     final generation = _bttvGeneration;
-    _bttvChannel = _connectSocket(Uri.parse('wss://sockets.betterttv.net/ws'));
+    _bttvChannel = _connectSocket(Uri.parse('wss://sockets.betterttv.net/ws'))
+      ..ready.ignore();
     _bttvChannelListener = _bttvChannel?.stream.listen(
       (data) {
         _bttvRetries = 0;
@@ -2344,9 +2356,13 @@ abstract class ChatStoreBase with Store {
   @action
   Future<void> connectToChat({bool isReconnect = false}) async {
     // Fetch assets first so they're available for all messages
-    getAssets().catchError(
-      (e) => debugPrint('Failed to fetch chat assets: $e'),
-    );
+    if (!isReconnect ||
+        _assetsIncomplete ||
+        assetsStore.emoteToObject.isEmpty) {
+      getAssets().catchError(
+        (e) => debugPrint('Failed to fetch chat assets: $e'),
+      );
+    }
 
     // Cancel existing listener to prevent duplicate message processing
     _channelListener?.cancel();
@@ -2355,7 +2371,8 @@ abstract class ChatStoreBase with Store {
     // screen), and they release on schedule, in order.
 
     _channel?.sink.close(1000);
-    _channel = _connectSocket(Uri.parse('wss://irc-ws.chat.twitch.tv:443'));
+    _channel = _connectSocket(Uri.parse('wss://irc-ws.chat.twitch.tv:443'))
+      ..ready.ignore();
     _armIrcWatchdog();
 
     // Only show chat delay countdown on initial connection or video toggle, not on reconnects
@@ -2447,6 +2464,7 @@ abstract class ChatStoreBase with Store {
 
         // Helper to update the single reconnect message in place (or add if first time)
         void updateReconnectMessage(String text) {
+          if (settings.hideChatSystemMessages) return;
           final msg = IRCMessage.createNotice(message: text);
           if (_reconnectMessage == null) {
             _reconnectStartTime ??=

@@ -6,7 +6,6 @@ import 'package:onset/screens/home/stream_list/stream_card_parts.dart';
 import 'package:onset/screens/vod/stores/up_next_store.dart';
 import 'package:onset/screens/vod/vod_time.dart';
 import 'package:onset/screens/vod/widgets/video_glyph.dart';
-import 'package:onset/screens/vod/widgets/vod_card.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/image_size.dart';
@@ -87,7 +86,7 @@ class _UpNextCard extends StatelessWidget {
     final title = next.title.trim().isEmpty
         ? l.videoUntitled
         : next.title.trim();
-    final thumbnail = vodThumbnailUrl(next);
+    final thumbnail = next.previewThumbnailUrl;
     return DecoratedBox(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -251,6 +250,7 @@ class _Picture extends StatelessWidget {
                 imageUrl: url,
                 fit: BoxFit.cover,
                 memCacheWidth: decodeSize(context, 132),
+                errorWidget: (context, _, _) => const SizedBox.shrink(),
               ),
             InsetHairline(borderRadius: radius),
             Positioned(

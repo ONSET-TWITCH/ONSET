@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 
 import '../../../helpers/fake_player.dart';
 import '../../../helpers/l10n.dart';
+import '../../../helpers/no_mask_blur.dart';
 
 class MockTwitchApi extends Mock implements TwitchApi {}
 
@@ -492,5 +493,27 @@ void main() {
       expect(find.text('LIVE'), findsOneWidget);
       await done(tester);
     });
+  });
+
+  testWidgets('the shown control glyphs draw no mask blur over the video', (
+    tester,
+  ) async {
+    for (final (screen, video, fullScreen) in [
+      (const Size(1280, 800), const Size(1280, 800), true),
+      (const Size(1280, 800), const Size(880, 495), false),
+      (const Size(390, 844), const Size(390, 220), false),
+      (const Size(844, 390), const Size(844, 390), true),
+      (const Size(844, 390), const Size(591, 390), false),
+    ]) {
+      final settings = SettingsStore.fromJson({})..fullScreen = fullScreen;
+      final player = FakePlayer(settings: settings, stream: fakeStream());
+      await pump(tester, player, screen: screen, video: video);
+      expect(find.byType(BackdropFilter), findsNothing);
+      expect(find.byType(ShaderMask), findsNothing);
+      final overlay = tester.renderObject(find.byType(VideoOverlay));
+      expect(overlay, paints..drawImageRect(), reason: '$screen');
+      expect(overlay, paints..everything(noMaskBlur), reason: '$screen');
+      await done(tester);
+    }
   });
 }

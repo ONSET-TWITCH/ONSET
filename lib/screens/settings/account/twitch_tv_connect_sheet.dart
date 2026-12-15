@@ -10,6 +10,7 @@ import 'package:onset/screens/settings/stores/twitch_tv_session_store.dart';
 import 'package:onset/screens/settings/widgets/settings_glyph.dart';
 import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/motion/reduce_motion.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
 import 'package:onset/widgets/twitch_web_page.dart';
@@ -186,7 +187,7 @@ class _TwitchTvConnectSheetState extends State<TwitchTvConnectSheet> {
       return SheetStatusLine(
         busy: false,
         ok: _connected,
-        okGlyphColor: OnsetTokens.accent,
+        okGlyphColor: context.onsetColors.accent,
         padding: EdgeInsets.zero,
         message: l.twitchTvConnectResult(status: outcome.name),
       );

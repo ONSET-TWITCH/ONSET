@@ -5,7 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/services/cast_bridge.dart';
 import 'package:onset/stores/cast_store.dart';
-import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/coach_mark.dart';
 import 'package:onset/widgets/new_feature_pill.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
@@ -49,7 +49,7 @@ class CastButton extends StatelessWidget {
         final l = context.l10n;
         final connected = store.connected;
         final device = store.status.deviceName;
-        final tint = connected ? OnsetTokens.accent : color;
+        final tint = connected ? context.onsetColors.accent : color;
         return Tooltip(
           message: connected && device != null
               ? l.castConnectedTo(device: device)

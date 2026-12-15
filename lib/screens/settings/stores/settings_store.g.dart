@@ -182,6 +182,7 @@ SettingsStore _$SettingsStoreFromJson(
   ..highlightFirstTimeChatter =
       json['highlightFirstTimeChatter'] as bool? ?? true
   ..showUserNotices = json['showUserNotices'] as bool? ?? true
+  ..hideChatSystemMessages = json['hideChatSystemMessages'] as bool? ?? false
   ..collapseGiftBombs = json['collapseGiftBombs'] as bool? ?? true
   ..hideGiftSubNotices = json['hideGiftSubNotices'] as bool? ?? false
   ..hideGiftCount = json['hideGiftCount'] as bool? ?? false
@@ -360,6 +361,7 @@ Map<String, dynamic> _$SettingsStoreToJson(
   'chatSyncDefaultApplied': instance.chatSyncDefaultApplied,
   'highlightFirstTimeChatter': instance.highlightFirstTimeChatter,
   'showUserNotices': instance.showUserNotices,
+  'hideChatSystemMessages': instance.hideChatSystemMessages,
   'collapseGiftBombs': instance.collapseGiftBombs,
   'hideGiftSubNotices': instance.hideGiftSubNotices,
   'hideGiftCount': instance.hideGiftCount,
@@ -1926,6 +1928,28 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     });
   }
 
+  late final _$hideChatSystemMessagesAtom = Atom(
+    name: '_SettingsStoreBase.hideChatSystemMessages',
+    context: context,
+  );
+
+  @override
+  bool get hideChatSystemMessages {
+    _$hideChatSystemMessagesAtom.reportRead();
+    return super.hideChatSystemMessages;
+  }
+
+  @override
+  set hideChatSystemMessages(bool value) {
+    _$hideChatSystemMessagesAtom.reportWrite(
+      value,
+      super.hideChatSystemMessages,
+      () {
+        super.hideChatSystemMessages = value;
+      },
+    );
+  }
+
   late final _$collapseGiftBombsAtom = Atom(
     name: '_SettingsStoreBase.collapseGiftBombs',
     context: context,
@@ -3221,6 +3245,7 @@ chatDelayMargin: ${chatDelayMargin},
 syncedChatDelay: ${syncedChatDelay},
 highlightFirstTimeChatter: ${highlightFirstTimeChatter},
 showUserNotices: ${showUserNotices},
+hideChatSystemMessages: ${hideChatSystemMessages},
 collapseGiftBombs: ${collapseGiftBombs},
 hideGiftSubNotices: ${hideGiftSubNotices},
 hideGiftCount: ${hideGiftCount},

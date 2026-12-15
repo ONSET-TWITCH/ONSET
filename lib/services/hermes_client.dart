@@ -440,7 +440,7 @@ class HermesClient {
     unawaited(_socketSubscription?.cancel());
     _socketSubscription = null;
 
-    unawaited(_channel?.sink.close());
+    _channel?.sink.close().ignore();
     _channel = null;
 
     _subscriptionTopics.clear();

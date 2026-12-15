@@ -93,9 +93,6 @@ class OnsetTokens {
   static const hairlineRaisedDark = Color(0x1FFFFFFF);
   static const hairlineStrongDark = Color(0x29FFFFFF);
 
-  /// The signal at 10 %: the fill of a selected chip outlined in [accent].
-  static const accentTint = Color(0x1AC8FF3D);
-
   /// Subs, gifts and the hype train — never a generic "OK".
   static const hype = Color(0xFF12A87A);
 
@@ -104,7 +101,7 @@ class OnsetTokens {
 
   /// [hypeText] for the light theme: the hype green darkened to 4.5:1 on a
   /// light [hype] tint (Subscribe, the watch streak, the hype train sheet).
-  /// Sub and gift notices use their own lime (`OnsetColors.subNoticeText`).
+  /// Sub and gift notices use the accent (`OnsetColors.subNoticeText`).
   static const hypeTextLight = Color(0xFF0A7957);
 
   /// Destructive actions only.
@@ -250,6 +247,8 @@ class OnsetColors extends ThemeExtension<OnsetColors> {
   /// The live state: badges, dots, the "LIVE" pill. Always the accent.
   final Color live;
 
+  final Color accent;
+
   /// Every number the user reads. Deliberately unaccented.
   final Color metadata;
 
@@ -257,15 +256,15 @@ class OnsetColors extends ThemeExtension<OnsetColors> {
   final Color hairline;
 
   /// The accent bar of a sub or gift notice. Twitch draws these in its own
-  /// purple; this app draws them in the signal lime,
-  /// darkened on the light theme. Green stays with the hype train.
+  /// purple; this app draws them in the accent, darkened on the light theme.
+  /// Green stays with the hype train.
   final Color subNoticeAccent;
 
   /// The tinted background of a sub or gift notice: [subNoticeAccent] over
   /// the theme's background.
   final Color subNoticeBackground;
 
-  /// Lime text that stays readable on [subNoticeBackground].
+  /// Accent text that stays readable on [subNoticeBackground].
   final Color subNoticeText;
 
   const OnsetColors({
@@ -277,6 +276,7 @@ class OnsetColors extends ThemeExtension<OnsetColors> {
     required this.uniqueMode,
     required this.overlayOnSurface,
     required this.live,
+    required this.accent,
     required this.metadata,
     required this.hairline,
     required this.subNoticeAccent,
@@ -297,6 +297,7 @@ class OnsetColors extends ThemeExtension<OnsetColors> {
     // Lime on white is unreadable, so the light theme darkens it rather than
     // falling back to red, which the system reserves for other meanings.
     live: Color(0xFF6B9E00),
+    accent: OnsetTokens.accent,
     metadata: Color(0xFF6B6B6B),
     hairline: OnsetTokens.hairlineLight,
     // The lime darkened until a 4 dp bar shows on white.
@@ -316,6 +317,7 @@ class OnsetColors extends ThemeExtension<OnsetColors> {
     uniqueMode: Color(0xFFBA68C8),
     overlayOnSurface: Colors.white,
     live: OnsetTokens.accent,
+    accent: OnsetTokens.accent,
     metadata: OnsetTokens.textSecondaryDark,
     hairline: OnsetTokens.hairlineDark,
     subNoticeAccent: OnsetTokens.accent,
@@ -334,6 +336,7 @@ class OnsetColors extends ThemeExtension<OnsetColors> {
     Color? uniqueMode,
     Color? overlayOnSurface,
     Color? live,
+    Color? accent,
     Color? metadata,
     Color? hairline,
     Color? subNoticeAccent,
@@ -349,6 +352,7 @@ class OnsetColors extends ThemeExtension<OnsetColors> {
       uniqueMode: uniqueMode ?? this.uniqueMode,
       overlayOnSurface: overlayOnSurface ?? this.overlayOnSurface,
       live: live ?? this.live,
+      accent: accent ?? this.accent,
       metadata: metadata ?? this.metadata,
       hairline: hairline ?? this.hairline,
       subNoticeAccent: subNoticeAccent ?? this.subNoticeAccent,
@@ -377,6 +381,7 @@ class OnsetColors extends ThemeExtension<OnsetColors> {
         t,
       )!,
       live: Color.lerp(live, other.live, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
       metadata: Color.lerp(metadata, other.metadata, t)!,
       hairline: Color.lerp(hairline, other.hairline, t)!,
       subNoticeAccent: Color.lerp(subNoticeAccent, other.subNoticeAccent, t)!,
@@ -450,10 +455,20 @@ class OnsetThemes {
   static final _light = <int, ThemeData>{};
   static final _dark = <int, ThemeData>{};
 
+  bool get _isDefaultSeed =>
+      colorSchemeSeed.toARGB32() == OnsetTokens.accent.toARGB32();
+
+  DynamicSchemeVariant get _variant => _isDefaultSeed
+      ? DynamicSchemeVariant.tonalSpot
+      : DynamicSchemeVariant.vibrant;
+
   ThemeData get light => _light.putIfAbsent(
     colorSchemeSeed.toARGB32(),
     () => createBaseTheme(
-      colorScheme: ColorScheme.fromSeed(seedColor: colorSchemeSeed),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: colorSchemeSeed,
+        dynamicSchemeVariant: _variant,
+      ),
       backgroundColor: OnsetTokens.backgroundLight,
       surfaceColor: OnsetTokens.surfaceLight,
     ),
@@ -465,6 +480,7 @@ class OnsetThemes {
       colorScheme: ColorScheme.fromSeed(
         seedColor: colorSchemeSeed,
         brightness: Brightness.dark,
+        dynamicSchemeVariant: _variant,
       ),
       backgroundColor: OnsetTokens.backgroundDark,
       surfaceColor: OnsetTokens.surfaceDark,
@@ -477,7 +493,24 @@ class OnsetThemes {
     Color? surfaceColor,
   }) {
     final isDark = colorScheme.brightness == Brightness.dark;
-    final onsetColors = isDark ? OnsetColors.dark : OnsetColors.light;
+    final palette = isDark ? OnsetColors.dark : OnsetColors.light;
+    final live = colorScheme.primary;
+    final onsetColors = _isDefaultSeed
+        ? palette
+        : palette.copyWith(
+            live: live,
+            accent: ColorScheme.fromSeed(
+              seedColor: colorSchemeSeed,
+              brightness: Brightness.dark,
+              dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
+            ).primary,
+            subNoticeAccent: live,
+            subNoticeBackground: Color.alphaBlend(
+              live.withValues(alpha: isDark ? 0.07 : 0.08),
+              backgroundColor ?? colorScheme.surface,
+            ),
+            subNoticeText: live,
+          );
 
     final borderColor = onsetColors.hairline;
     const borderWidth = OnsetTokens.hairlineWidth;
@@ -590,7 +623,7 @@ class OnsetThemes {
       // desaturates the lime into a sage green: measured on device at
       // #BDCE8B against the #C8FF3D the toggles and live badges show, so the
       // main button was visibly off-accent next to an enabled switch on the
-      // same screen. Bound to the accent directly instead, exactly like
+      // same screen. Bound to [OnsetColors.live] instead, exactly like
       // [switchTheme], [checkboxTheme] and [radioTheme] below.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -605,7 +638,7 @@ class OnsetThemes {
       ),
       // Left unconfigured, a selected segment fills with
       // [ColorScheme.secondaryContainer] — a tinted container that reintroduces
-      // the Material palette. Selection is lime here, like every other
+      // the Material palette. Selection is the accent here, like every other
       // selected state.
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
@@ -683,7 +716,7 @@ class OnsetThemes {
         backgroundColor: surface,
         selectedColor: surface,
         showCheckmark: false,
-        // A selected chip is marked by a lime outline rather than by a filled
+        // A selected chip is marked by an accent outline rather than by a filled
         // background, so chat tabs and chat-mode chips read as "active" the
         // same way the navigation and tab bars do.
         side: WidgetStateBorderSide.resolveWith(

@@ -493,6 +493,7 @@ abstract class _SettingsStoreBase with Store {
   // Alert defaults
   static const defaultHighlightFirstTimeChatter = true;
   static const defaultShowUserNotices = true;
+  static const defaultHideChatSystemMessages = false;
   // On for new installs: a bomb of five or more is
   // one row with its recipients inside. Every launch saves the whole store,
   // so an install that already ran keeps the value it saved.
@@ -694,6 +695,10 @@ abstract class _SettingsStoreBase with Store {
   @JsonKey(defaultValue: defaultShowUserNotices)
   @observable
   var showUserNotices = defaultShowUserNotices;
+
+  @JsonKey(defaultValue: defaultHideChatSystemMessages)
+  @observable
+  var hideChatSystemMessages = defaultHideChatSystemMessages;
 
   /// Whether a gift bomb shows only its header. Off by default: Twitch shows
   /// the header and then one line per gifted sub.
@@ -977,6 +982,7 @@ abstract class _SettingsStoreBase with Store {
 
     highlightFirstTimeChatter = defaultHighlightFirstTimeChatter;
     showUserNotices = defaultShowUserNotices;
+    hideChatSystemMessages = defaultHideChatSystemMessages;
     collapseGiftBombs = defaultCollapseGiftBombs;
     hideGiftSubNotices = defaultHideGiftSubNotices;
     hideGiftCount = defaultHideGiftCount;

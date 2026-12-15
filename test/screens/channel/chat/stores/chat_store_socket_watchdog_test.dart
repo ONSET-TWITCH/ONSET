@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:onset/screens/channel/chat/stores/chat_store.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../../../helpers/chat_store_harness.dart';
 
@@ -58,6 +59,43 @@ void main() {
     store.dispose();
     async.elapse(const Duration(seconds: 30));
   }
+
+  test('sockets that cannot connect report nothing to the zone', () {
+    final uncaught = <Object>[];
+    runZonedGuarded(() {
+      fakeAsync((async) {
+        settings
+          ..show7TVEmotes = true
+          ..showBTTVEmotes = true;
+        final store = createTestChatStore(
+          settings: settings,
+          sockets: sockets,
+          readyError: WebSocketChannelException('offline'),
+        );
+        final assets = store.assetsStore;
+        when(() => assets.sevenTvEmoteSetId).thenReturn('set1');
+        when(() => assets.sevenTvUserId).thenReturn(null);
+        when(() => assets.bttvChannelId).thenReturn('b1');
+        async.flushMicrotasks();
+        sockets.first.receive(_welcome);
+        async.flushMicrotasks();
+        expect(
+          {for (final s in sockets) s.uri.host},
+          containsAll([
+            'irc-ws.chat.twitch.tv',
+            'events.7tv.io',
+            'sockets.betterttv.net',
+          ]),
+        );
+        for (final socket in [...sockets]) {
+          unawaited(socket.drop());
+        }
+        async.elapse(const Duration(seconds: 5));
+        finish(store, async);
+      });
+    }, (error, _) => uncaught.add(error));
+    expect(uncaught, isEmpty);
+  });
 
   test('a silent chat socket is pinged, then closed and reopened once', () {
     fakeAsync((async) {

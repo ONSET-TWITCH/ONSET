@@ -61,17 +61,10 @@ void main() {
     expect(find.text('Subscribers only'), findsOneWidget);
   });
 
-  testWidgets('a processing thumbnail shows the placeholder', (tester) async {
-    await pump(
-      tester,
-      VodCard(
-        vod: _vod(
-          thumbnail:
-              'https://vod-secure.twitch.tv/_404/404_processing_320x180.png',
-        ),
-        onTap: () {},
-      ),
-    );
+  testWidgets('a video without a picture yet shows the placeholder', (
+    tester,
+  ) async {
+    await pump(tester, VodCard(vod: _vod(), onTap: () {}));
 
     expect(find.text('Processing'), findsOneWidget);
   });

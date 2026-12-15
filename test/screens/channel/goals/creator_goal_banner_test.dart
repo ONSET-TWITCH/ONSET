@@ -41,6 +41,33 @@ void main() {
     expect(find.text('3 of 10'), findsOneWidget);
   });
 
+  testWidgets('a reached goal marks itself in the deep accent on light', (
+    tester,
+  ) async {
+    await pumpLocalized(
+      tester,
+      Scaffold(
+        body: CreatorGoalBanner(
+          goals: () => [_goal(state: CreatorGoalState.reached)],
+        ),
+      ),
+      locale: en,
+      themeMode: ThemeMode.light,
+    );
+    await tester.pumpAndSettle();
+    const live = Color(0xFF6B9E00);
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.check_circle_rounded)).color,
+      live,
+    );
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .color,
+      live,
+    );
+  });
+
   testWidgets('numbers goals when several run at once', (tester) async {
     await pumpLocalized(
       tester,

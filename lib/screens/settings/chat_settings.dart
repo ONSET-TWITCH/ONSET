@@ -329,6 +329,13 @@ class _ChatSettingsState extends State<ChatSettings> {
                       settingsStore.showUserNotices = newValue,
                 ),
                 SettingsListSwitch(
+                  title: l.settingsHideChatSystemMessages,
+                  subtitle: Text(l.settingsHideChatSystemMessagesDetail),
+                  value: settingsStore.hideChatSystemMessages,
+                  onChanged: (newValue) =>
+                      settingsStore.hideChatSystemMessages = newValue,
+                ),
+                SettingsListSwitch(
                   title: l.settingsCollapseGiftBombs,
                   subtitle: Text(l.settingsCollapseGiftBombsDetail),
                   value: settingsStore.collapseGiftBombs,

@@ -33,6 +33,8 @@ class IvsPlayerCore(
     private val main = Handler(Looper.getMainLooper())
     private var latencyTicker: Runnable? = null
     private var progressTicker: Runnable? = null
+    private var listener: Player.Listener? = null
+    private var disposed = false
     private var tuning = IvsTuning()
 
     /**
@@ -161,7 +163,7 @@ class IvsPlayerCore(
             }
         }
 
-        player.addListener(object : Player.Listener() {
+        val events = object : Player.Listener() {
             override fun onStateChanged(state: Player.State) {
                 send(mapOf("type" to "state", "state" to state.name))
                 if (state == Player.State.READY) {
@@ -241,7 +243,9 @@ class IvsPlayerCore(
             override fun onSeekCompleted(position: Long) {
                 if (tuning.vod) send(mapOf("type" to "seeked", "ms" to position))
             }
-        })
+        }
+        listener = events
+        player.addListener(events)
 
         tuning.applyTo(player)
 
@@ -423,9 +427,15 @@ class IvsPlayerCore(
     }
 
     fun dispose() {
+        if (disposed) return
+        disposed = true
         latencyTicker?.let { main.removeCallbacks(it) }
         progressTicker?.let { main.removeCallbacks(it) }
+        latencyTicker = null
+        progressTicker = null
         channel.setMethodCallHandler(null)
-        player.release()
+        listener?.let { runCatching { player.removeListener(it) } }
+        listener = null
+        runCatching { player.release() }
     }
 }

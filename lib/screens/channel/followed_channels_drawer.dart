@@ -162,11 +162,11 @@ class _FollowedChannelsDrawerState extends State<FollowedChannelsDrawer> {
                   ),
                 ),
                 if (empty && loading)
-                  const SliverFillRemaining(
+                  SliverFillRemaining(
                     hasScrollBody: false,
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: OnsetTokens.accent,
+                        color: context.onsetColors.accent,
                       ),
                     ),
                   )
@@ -296,7 +296,9 @@ class _ChannelRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final detail = this.detail;
     return Material(
-      color: current ? OnsetTokens.accentTint : Colors.transparent,
+      color: current
+          ? context.onsetColors.accent.withValues(alpha: 0.1)
+          : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
@@ -346,7 +348,7 @@ class _ChannelRow extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: context.onsetColors.live,
+                      color: context.onsetColors.accent,
                       shape: BoxShape.circle,
                     ),
                   ),

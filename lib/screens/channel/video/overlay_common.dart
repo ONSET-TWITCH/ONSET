@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -12,6 +13,50 @@ import 'package:onset/l10n/l10n.dart';
 const kPlayerChromeShadow = [
   Shadow(offset: Offset(0, 1), blurRadius: 2, color: Color(0x99000000)),
 ];
+
+final _glyphShadows = <Object, ui.Image>{};
+
+double glyphShadowPixelRatio(BuildContext context, {required bool shadow}) =>
+    shadow
+    ? MediaQuery.maybeDevicePixelRatioOf(context) ??
+          View.of(context).devicePixelRatio
+    : 1;
+
+void paintGlyphShadow(
+  Canvas canvas, {
+  required Object key,
+  required double size,
+  required double pixelRatio,
+  required void Function(Canvas canvas, Color color, MaskFilter blur) draw,
+}) {
+  final scale = size / 24;
+  final pad = 6 * scale + 1;
+  final extent = size + pad * 2;
+  final image = _glyphShadows.putIfAbsent((key, size, pixelRatio), () {
+    final pixels = (extent * pixelRatio).ceil();
+    final recorder = ui.PictureRecorder();
+    final shadow = Canvas(recorder)
+      ..scale(pixelRatio)
+      ..translate(pad, pad + 1)
+      ..scale(scale);
+    draw(
+      shadow,
+      kPlayerChromeShadow.first.color,
+      const MaskFilter.blur(BlurStyle.normal, 1.2),
+    );
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(pixels, pixels);
+    picture.dispose();
+    return image;
+  });
+  final side = image.width / pixelRatio;
+  canvas.drawImageRect(
+    image,
+    Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+    Rect.fromLTWH(-pad, -pad, side, side),
+    Paint()..filterQuality = FilterQuality.low,
+  );
+}
 
 void setImmersiveSystemUi(bool immersive) {
   if (immersive) {

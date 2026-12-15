@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:onset/models/legendary_collection.dart';
 import 'package:onset/screens/channel/chat/widgets/reward_celebration.dart';
 import 'package:onset/screens/channel/chat/widgets/viewer_rewards.dart';
+import 'package:onset/utils/context_extensions.dart';
 
 import '../../../../helpers/l10n.dart';
 
@@ -68,6 +69,35 @@ void main() {
     await tester.tap(find.byKey(ChestRevealSheet.doneKey));
     await tester.pumpAndSettle();
     expect(find.byType(ChestRevealSheet), findsNothing);
+  });
+
+  testWidgets('the reveal takes the chosen accent', (tester) async {
+    await pumpLocalized(
+      tester,
+      const Scaffold(body: ChestRevealSheet(revealed: _emotes)),
+      locale: en,
+      seed: const Color(0xFF2196F3),
+    );
+    await tester.pumpAndSettle();
+    final accent = tester
+        .element(find.byType(ChestRevealSheet))
+        .onsetColors
+        .accent;
+    expect(
+      tester.widget<ParticleBurst>(find.byType(ParticleBurst)).color,
+      accent,
+    );
+    final tiles = tester.widgetList<Container>(
+      find.byWidgetPredicate(
+        (w) => w is Container && w.decoration is ShapeDecoration,
+      ),
+    );
+    expect(tiles, hasLength(_emotes.length));
+    for (final tile in tiles) {
+      final shape =
+          (tile.decoration! as ShapeDecoration).shape as RoundedRectangleBorder;
+      expect(shape.side.color, accent.withValues(alpha: 0.6));
+    }
   });
 
   testWidgets('an empty reveal says the emotes were already owned', (

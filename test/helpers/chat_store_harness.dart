@@ -23,7 +23,8 @@ class MockChatHistoryService extends Mock implements TwitchChatHistoryService {}
 
 /// A socket the test feeds and closes, like the server would.
 class FakeSocket implements WebSocketChannel {
-  FakeSocket(this.uri);
+  FakeSocket(this.uri, {Object? readyError})
+    : ready = readyError == null ? Future.value() : Future.error(readyError);
 
   final Uri uri;
   final incoming = StreamController<dynamic>();
@@ -52,7 +53,7 @@ class FakeSocket implements WebSocketChannel {
   String? get protocol => null;
 
   @override
-  Future<void> get ready => Future.value();
+  final Future<void> ready;
 
   // The chat store only reads, writes and closes.
   @override
@@ -97,6 +98,7 @@ ChatStore createTestChatStore({
   UserStore? user,
   MentionAlerts? mentionAlerts,
   EventSubHandle Function(EventSubTopic topic)? listenEvents,
+  Object? readyError,
 }) {
   final twitchApi = api ?? MockTwitchApi();
   final auth = MockAuthStore();
@@ -141,7 +143,7 @@ ChatStore createTestChatStore({
     mentionAlerts: mentionAlerts,
     listenEvents: listenEvents,
     connectSocket: (uri) {
-      final socket = FakeSocket(uri);
+      final socket = FakeSocket(uri, readyError: readyError);
       sockets.add(socket);
       return socket;
     },

@@ -1,3 +1,5 @@
+import 'package:onset/utils/https_url.dart';
+
 class OnsiteNotification {
   const OnsiteNotification({
     required this.id,
@@ -100,7 +102,7 @@ class OnsiteNotification {
     final uri = url is String ? Uri.tryParse(url) : null;
     if (uri == null || uri.scheme != 'https') return null;
     return uri.host.endsWith('.jtvnw.net') || uri.host.endsWith('.twitch.tv')
-        ? url as String
+        ? thumbnailOrNull(url as String)
         : null;
   }
 }

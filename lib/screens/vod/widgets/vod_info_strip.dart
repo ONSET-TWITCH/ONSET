@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/vod.dart';
 import 'package:onset/screens/home/stream_list/stream_card_parts.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/screens/vod/vod_time.dart';
 import 'package:onset/screens/vod/widgets/video_kit.dart';
 import 'package:onset/theme.dart';
@@ -113,6 +114,7 @@ class RecordingBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = context.onsetColors.live;
+    final onAccent = SettingsColors.onAccentOf(context);
     return Container(
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -127,10 +129,7 @@ class RecordingBadge extends StatelessWidget {
           Container(
             width: 5,
             height: 5,
-            decoration: const BoxDecoration(
-              color: OnsetTokens.backgroundDark,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: onAccent, shape: BoxShape.circle),
           ),
           Text(
             context.l10n.profileRecording,
@@ -139,7 +138,7 @@ class RecordingBadge extends StatelessWidget {
               fontSize: fontSize,
               fontWeight: FontWeight.w800,
               height: 1,
-              color: OnsetTokens.backgroundDark,
+              color: onAccent,
             ),
           ),
         ],

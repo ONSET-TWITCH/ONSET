@@ -46,6 +46,8 @@ class _FakeSocket implements WebSocketChannel {
   /// The server hangs up.
   void hangUp() => unawaited(_incoming.close());
 
+  void fail(Object error) => _incoming.addError(error);
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -53,6 +55,7 @@ class _FakeSocket implements WebSocketChannel {
 class _FakeSink implements WebSocketSink {
   final sent = <dynamic>[];
   var closed = false;
+  Object? closeError;
 
   @override
   void add(dynamic data) => sent.add(data);
@@ -60,6 +63,8 @@ class _FakeSink implements WebSocketSink {
   @override
   Future<void> close([int? closeCode, String? closeReason]) async {
     closed = true;
+    final error = closeError;
+    if (error != null) throw error;
   }
 
   @override
@@ -681,6 +686,38 @@ void main() {
     await failing.subscribe('goals.1');
     await pumpEventQueue();
     expect(sockets, hasLength(1));
+  });
+
+  test('a dead socket whose close fails reconnects, uncaught nothing', () {
+    final uncaught = <Object>[];
+    runZonedGuarded(() {
+      fakeAsync((async) {
+        final failing = HermesClient(
+          connect: (_) {
+            final socket = _FakeSocket()
+              ..readyFuture = Future.error(
+                WebSocketChannelException('offline'),
+              );
+            socket._sink.closeError = WebSocketChannelException('gone');
+            sockets.add(socket);
+            return socket;
+          },
+        );
+        unawaited(failing.subscribe('goals.1'));
+        async.flushMicrotasks();
+        expect(sockets, hasLength(1));
+
+        sockets.single.fail(WebSocketChannelException('reset'));
+        async.flushMicrotasks();
+        expect(sockets.single.closed, isTrue);
+
+        async.elapse(const Duration(seconds: 1));
+        expect(sockets, hasLength(2));
+        failing.dispose();
+        async.flushMicrotasks();
+      });
+    }, (error, _) => uncaught.add(error));
+    expect(uncaught, isEmpty);
   });
 
   test('resuming without topics opens nothing', () async {

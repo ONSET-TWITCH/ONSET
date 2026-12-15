@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/settings_lookup.dart';
 import 'package:onset/widgets/new_feature_pill.dart';
 
@@ -162,7 +163,7 @@ class _CoachBubble extends StatelessWidget {
           container: true,
           child: Material(
             key: const ValueKey('coach-mark'),
-            color: OnsetTokens.accent,
+            color: context.onsetColors.accent,
             borderRadius: BorderRadius.circular(14),
             elevation: 6,
             child: Padding(

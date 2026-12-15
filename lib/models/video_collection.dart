@@ -1,4 +1,5 @@
 import 'package:onset/apis/base_api_client.dart';
+import 'package:onset/utils/https_url.dart';
 
 class VideoCollection {
   const VideoCollection({
@@ -40,7 +41,7 @@ class VideoCollection {
           : 1,
       firstVideoId: firstId,
       thumbnailUrl: thumbnail is String && thumbnail.startsWith('https://')
-          ? thumbnail
+          ? thumbnailOrNull(thumbnail)
           : null,
       updatedAt: DateTime.tryParse('${node['updatedAt']}'),
       lengthSeconds: length is num && length.isFinite && length > 0

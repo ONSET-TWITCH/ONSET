@@ -59,6 +59,7 @@ class PlayerGlyph extends StatelessWidget {
             color: color,
             strokeWidth: strokeWidth,
             shadow: shadow,
+            pixelRatio: glyphShadowPixelRatio(context, shadow: shadow),
           ),
         ),
       ),
@@ -77,25 +78,23 @@ class _PlayerGlyphPainter extends CustomPainter {
     required this.color,
     required this.strokeWidth,
     required this.shadow,
+    required this.pixelRatio,
   });
 
-  static final _shadowColor = kPlayerChromeShadow.first.color;
+  final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
     final scale = size.width / 24;
     if (shadow) {
       // 1 px down, 2 px of blur.
-      canvas
-        ..save()
-        ..translate(0, 1)
-        ..scale(scale);
-      _draw(
+      paintGlyphShadow(
         canvas,
-        _shadowColor,
-        blur: const MaskFilter.blur(BlurStyle.normal, 1.2),
+        key: (kind, strokeWidth),
+        size: size.width,
+        pixelRatio: pixelRatio,
+        draw: (canvas, color, blur) => _draw(canvas, color, blur: blur),
       );
-      canvas.restore();
     }
     canvas
       ..save()
@@ -428,5 +427,6 @@ class _PlayerGlyphPainter extends CustomPainter {
       old.kind != kind ||
       old.color != color ||
       old.strokeWidth != strokeWidth ||
-      old.shadow != shadow;
+      old.shadow != shadow ||
+      old.pixelRatio != pixelRatio;
 }

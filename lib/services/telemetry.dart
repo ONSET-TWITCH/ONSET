@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -6,6 +7,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_performance/firebase_performance.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 /// The Firebase project a build reports to, from `--dart-define`s. The
 /// repository carries none: a build without them simply has no Firebase.
@@ -201,9 +203,16 @@ abstract final class Telemetry {
   /// it as it does without a handler (false).
   static bool handlePlatformError(Object error, StackTrace stack) {
     if (!collecting) return false;
-    recordError(error, stack, fatal: true);
+    if (!isNetworkFailure(error)) recordError(error, stack, fatal: true);
     return true;
   }
+
+  static bool isNetworkFailure(Object error) =>
+      error is SocketException ||
+      error is HttpException ||
+      error is HandshakeException ||
+      error is WebSocketException ||
+      error is WebSocketChannelException;
 
   static void log(String message) =>
       _guardCollecting(() => FirebaseCrashlytics.instance.log(message));

@@ -120,6 +120,24 @@ void main() {
     expect(split.held, _privmsg);
   });
 
+  test('a message sharing a frame with a ping still shows', () {
+    fakeAsync((async) {
+      settings.showVideo = false;
+      final store = createStore();
+      async.flushMicrotasks();
+      final irc = sockets.single;
+
+      irc.receive('PING :tmi.twitch.tv\r\n$_privmsg');
+      async.flushMicrotasks();
+
+      expect(irc.sent, contains('PONG :tmi.twitch.tv'));
+      expect(chatLines(store), hasLength(1));
+
+      store.dispose();
+      async.elapse(const Duration(seconds: 30));
+    });
+  });
+
   test('a ping is answered at once while chat is held', () {
     fakeAsync((async) {
       final store = createStore();

@@ -175,7 +175,13 @@ class VideoGlyph extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: CustomPaint(
-          painter: _VideoGlyphPainter(kind, color, strokeWidth, shadow),
+          painter: _VideoGlyphPainter(
+            kind,
+            color,
+            strokeWidth,
+            shadow,
+            glyphShadowPixelRatio(context, shadow: shadow),
+          ),
         ),
       ),
     );
@@ -188,30 +194,28 @@ class _VideoGlyphPainter extends CustomPainter {
     this.color,
     this.strokeWidth,
     this.shadow,
+    this.pixelRatio,
   );
 
   final VideoGlyphKind kind;
   final Color color;
   final double strokeWidth;
   final bool shadow;
+  final double pixelRatio;
 
-  static final _shadowColor = kPlayerChromeShadow.first.color;
   static final _tens = <(Color, bool), TextPainter>{};
 
   @override
   void paint(Canvas canvas, Size size) {
     final scale = size.width / 24;
     if (shadow) {
-      canvas
-        ..save()
-        ..translate(0, 1)
-        ..scale(scale);
-      _draw(
+      paintGlyphShadow(
         canvas,
-        _shadowColor,
-        blur: const MaskFilter.blur(BlurStyle.normal, 1.2),
+        key: (kind, strokeWidth),
+        size: size.width,
+        pixelRatio: pixelRatio,
+        draw: (canvas, color, blur) => _draw(canvas, color, blur: blur),
       );
-      canvas.restore();
     }
     canvas
       ..save()
@@ -270,5 +274,6 @@ class _VideoGlyphPainter extends CustomPainter {
       old.kind != kind ||
       old.color != color ||
       old.strokeWidth != strokeWidth ||
-      old.shadow != shadow;
+      old.shadow != shadow ||
+      old.pixelRatio != pixelRatio;
 }

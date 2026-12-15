@@ -1,4 +1,5 @@
 import 'package:onset/apis/base_api_client.dart';
+import 'package:onset/utils/https_url.dart';
 
 /// Kind of past video, as named by Twitch GQL `BroadcastType`.
 enum VodType {
@@ -70,7 +71,9 @@ class Vod {
       ownerId: _as<String>(ownerNode?['id']) ?? '',
       ownerLogin: _as<String>(ownerNode?['login']) ?? '',
       ownerDisplayName: _as<String>(ownerNode?['displayName']) ?? '',
-      previewThumbnailUrl: _as<String>(node['previewThumbnailURL']),
+      previewThumbnailUrl: thumbnailOrNull(
+        _as<String>(node['previewThumbnailURL']),
+      ),
       gameId: _as<String>(game?['id']),
       gameName: _as<String>(game?['name']),
       type: VodType.fromGql(node['broadcastType']),

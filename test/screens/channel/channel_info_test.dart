@@ -10,6 +10,7 @@ import 'package:onset/screens/channel/channel_info.dart';
 import 'package:onset/screens/channel/stores/channel_info_store.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/motion/motion.dart';
 import 'package:provider/provider.dart';
 
@@ -37,11 +38,12 @@ void main() {
     Widget child, {
     Size screen = const Size(390, 844),
     bool dark = true,
+    Color seed = OnsetTokens.accent,
   }) async {
     tester.view.physicalSize = screen;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    const themes = OnsetThemes(colorSchemeSeed: OnsetTokens.accent);
+    final themes = OnsetThemes(colorSchemeSeed: seed);
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -137,6 +139,32 @@ void main() {
       expect(find.text('Following'), findsOneWidget);
       expect(find.text('Follow'), findsNothing);
       await done(tester);
+    });
+
+    testWidgets('Follow reads on the accent the viewer chose', (tester) async {
+      for (final seed in [OnsetTokens.accent, const Color(0xFF2196F3)]) {
+        for (final dark in [true, false]) {
+          await pump(
+            tester,
+            row(FakePlayer(stream: fakeStream())),
+            dark: dark,
+            seed: seed,
+          );
+          final follow = find.widgetWithText(FilledButton, 'Follow');
+          final style = tester.widget<FilledButton>(follow).style!;
+          expect(
+            style.backgroundColor!.resolve({}),
+            tester.element(follow).onsetColors.live,
+          );
+          expect(
+            style.foregroundColor!.resolve({}),
+            seed != OnsetTokens.accent && !dark
+                ? Colors.white
+                : OnsetTokens.backgroundDark,
+          );
+          await done(tester);
+        }
+      }
     });
 
     testWidgets('no Follow signed out or on your own channel', (tester) async {

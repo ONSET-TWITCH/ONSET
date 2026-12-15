@@ -15,6 +15,7 @@ import 'package:onset/screens/channel/chat/widgets/chat_warning_dialog.dart';
 import 'package:onset/screens/channel/chat/widgets/emote_text_span_builder.dart';
 import 'package:onset/screens/channel/chat/widgets/unban_request_sheet.dart';
 import 'package:onset/screens/channel/video/player_glyph.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/image_size.dart';
@@ -601,6 +602,7 @@ class _SendButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = context.onsetColors.live;
+    final onAccent = SettingsColors.onAccentOf(context);
     return IconButton(
       tooltip: waiting ? context.l10n.chatSending : context.l10n.chatSend,
       padding: EdgeInsets.zero,
@@ -612,17 +614,14 @@ class _SendButton extends StatelessWidget {
       ),
       onPressed: onPressed,
       icon: waiting
-          ? const SizedBox(
+          ? SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: OnsetTokens.backgroundDark,
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2, color: onAccent),
             )
-          : const PlayerGlyph(
+          : PlayerGlyph(
               PlayerGlyphKind.send,
-              color: OnsetTokens.backgroundDark,
+              color: onAccent,
               size: 18,
               strokeWidth: 2,
             ),

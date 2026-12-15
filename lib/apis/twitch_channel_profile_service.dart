@@ -3,6 +3,7 @@ import 'package:onset/apis/base_api_client.dart';
 import 'package:onset/constants.dart';
 import 'package:onset/models/channel_profile.dart';
 import 'package:onset/models/community_highlights.dart';
+import 'package:onset/utils/https_url.dart';
 
 /// A GQL error answered for a channel profile request.
 class ChannelProfileApiException extends ApiException {
@@ -207,7 +208,7 @@ class ChannelTrailer {
           ? Duration(seconds: seconds)
           : null,
       thumbnailUrl: thumbnail != null && thumbnail.startsWith('https://')
-          ? thumbnail
+          ? thumbnailOrNull(thumbnail)
           : null,
     );
   }

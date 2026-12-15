@@ -164,4 +164,16 @@ void main() {
       );
     },
   );
+
+  test('a trailer still processing has no thumbnail', () {
+    final trailer = ChannelTrailer.fromGql({
+      'id': '123',
+      'title': 'Trailer',
+      'lengthSeconds': 30,
+      'previewThumbnailURL':
+          'https://vod-secure.twitch.tv/_404/404_processing_640x360.png',
+    });
+    expect(trailer?.videoId, '123');
+    expect(trailer?.thumbnailUrl, isNull);
+  });
 }

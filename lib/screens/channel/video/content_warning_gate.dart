@@ -292,7 +292,7 @@ class ContentWarningCover extends StatelessWidget {
                         FilledButton(
                           onPressed: onAccept,
                           style: FilledButton.styleFrom(
-                            backgroundColor: OnsetTokens.accent,
+                            backgroundColor: context.onsetColors.accent,
                             foregroundColor: OnsetTokens.backgroundDark,
                             minimumSize: const Size(0, 40),
                             padding: const EdgeInsets.symmetric(horizontal: 18),

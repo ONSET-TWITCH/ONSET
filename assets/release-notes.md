@@ -1,5 +1,29 @@
 <!-- ONSET release notes: one "## v1.2.0" entry per version, newest first, its date on the next line. -->
 
+## v1.3.1
+
+December 15, 2026
+
+Chat can now hide its system lines, and the accent colour you pick reaches the whole app. Video also stays smooth under the player controls.
+
+### New
+
+- **Hide system messages** in `Settings › Chat › Alerts`: hides the chat’s connection, reconnection and welcome lines, and Drops announcements. Errors still show.
+
+### Improvements
+
+- Video stays smooth while the player controls are on screen.
+- When chat reconnects, it no longer reloads every emote and badge, so it comes back faster and doesn’t post a second welcome line.
+
+### Fixes
+
+- The accent colour you pick now shows on every button, switch, loading spinner and highlight, in both themes.
+- In the light theme, text and badges on a custom accent colour stay readable.
+- Chat no longer drops a message that arrives at the same moment as Twitch’s connection check.
+- Videos that Twitch is still processing show ONSET’s placeholder instead of a broken thumbnail.
+- [Android] When you leave a stream or close the app, the player lets go of the video cleanly, which prevents a rare crash in the background.
+- With crash reports on, a dropped internet connection is no longer sent as a crash.
+
 ## v1.3.0
 
 December 11, 2026

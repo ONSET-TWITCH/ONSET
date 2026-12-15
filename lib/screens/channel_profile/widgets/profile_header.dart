@@ -12,6 +12,7 @@ import 'package:onset/screens/channel_profile/widgets/profile_about_tab.dart';
 import 'package:onset/screens/channel_profile/widgets/profile_live_card.dart';
 import 'package:onset/screens/channel_profile/widgets/profile_parts.dart';
 import 'package:onset/screens/home/stream_list/stream_card_parts.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/twitch_links.dart';
@@ -310,7 +311,7 @@ class _WatchButton extends StatelessWidget {
         ? FilledButton(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
-              foregroundColor: OnsetTokens.backgroundDark,
+              foregroundColor: SettingsColors.onAccentOf(context),
               backgroundColor: signal,
               minimumSize: Size(0, height),
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -322,9 +323,9 @@ class _WatchButton extends StatelessWidget {
               spacing: 8,
               children: [
                 if (height > 44)
-                  const PlayerGlyph(
+                  PlayerGlyph(
                     PlayerGlyphKind.play,
-                    color: OnsetTokens.backgroundDark,
+                    color: SettingsColors.onAccentOf(context),
                     size: 16,
                   ),
                 Flexible(child: OneLineLabel(label)),

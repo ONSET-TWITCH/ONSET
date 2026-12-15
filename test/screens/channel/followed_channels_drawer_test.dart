@@ -7,6 +7,7 @@ import 'package:onset/models/followed_channel.dart';
 import 'package:onset/models/stream.dart';
 import 'package:onset/screens/channel/followed_channels_drawer.dart';
 import 'package:onset/screens/home/stream_list/stores/stream_list_store.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:provider/provider.dart';
 
 import '../../helpers/l10n.dart';
@@ -106,6 +107,30 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Alpha'), findsOneWidget);
     verify(() => store.isOfflineChannelsExpanded = true).called(1);
+  });
+
+  testWidgets('the live dots take the bright accent on the dark drawer', (
+    tester,
+  ) async {
+    final store = fakeFollowedStore(live: [_stream('1')]);
+    await pumpLocalized(
+      tester,
+      drawerHost(store),
+      locale: const Locale('en'),
+      themeMode: ThemeMode.light,
+      seed: const Color(0xFF2196F3),
+    );
+    await tester.tap(find.byKey(const ValueKey('open-drawer')));
+    await tester.pumpAndSettle();
+    final dot = find.byWidgetPredicate(
+      (w) =>
+          w is Container &&
+          w.constraints == BoxConstraints.tight(const Size(8, 8)),
+    );
+    expect(
+      (tester.widget<Container>(dot).decoration! as BoxDecoration).color,
+      tester.element(dot).onsetColors.accent,
+    );
   });
 
   testWidgets('says when the list cannot be had', (tester) async {

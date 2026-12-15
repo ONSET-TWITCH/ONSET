@@ -1284,6 +1284,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Shows notices such as subs, resubs, announcements, and raids.';
 
   @override
+  String get settingsHideChatSystemMessages => 'Hide system messages';
+
+  @override
+  String get settingsHideChatSystemMessagesDetail =>
+      'Hides chat connection, reconnection, and welcome lines, and Drops announcements. Errors still show.';
+
+  @override
   String get settingsCollapseGiftBombs => 'Collapse gift bombs';
 
   @override

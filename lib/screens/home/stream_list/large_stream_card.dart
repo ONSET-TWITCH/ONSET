@@ -7,6 +7,7 @@ import 'package:onset/screens/home/stream_list/stream_card.dart';
 import 'package:onset/screens/home/stream_list/stream_card_parts.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/common_utils.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/motion/press_scale.dart';
 import 'package:onset/widgets/motion/rolling_number.dart';
 import 'package:onset/widgets/uptime.dart';
@@ -346,7 +347,7 @@ class _WatchButton extends StatelessWidget {
     return FilledButton.icon(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: OnsetTokens.accent,
+        backgroundColor: context.onsetColors.accent,
         foregroundColor: OnsetTokens.backgroundDark,
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -15,4 +15,23 @@ void main() {
     expect(twitchImageOrNull('https://user@static-cdn.jtvnw.net/a'), isNull);
     expect(twitchImageOrNull('not a url'), isNull);
   });
+
+  test("Twitch's processing placeholder is no thumbnail", () {
+    const real =
+        'https://static-cdn.jtvnw.net/cf_vods/d1/abc/thumb/thumb0-640x360.jpg';
+    expect(thumbnailOrNull(real), real);
+    expect(thumbnailOrNull(null), isNull);
+    expect(thumbnailOrNull(''), isNull);
+    for (final placeholder in [
+      'https://vod-secure.twitch.tv/_404/404_processing_%{width}x%{height}.png',
+      'https://vod-secure.twitch.tv/_404/404_processing_640x360.png',
+      'https://vod-secure.twitch.tv/_404/404_processing_320x180.png',
+    ]) {
+      expect(thumbnailOrNull(placeholder), isNull, reason: placeholder);
+    }
+    expect(
+      thumbnailOrNull('https://static-cdn.jtvnw.net/a.png?x=/_404/'),
+      'https://static-cdn.jtvnw.net/a.png?x=/_404/',
+    );
+  });
 }

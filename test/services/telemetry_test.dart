@@ -8,6 +8,7 @@ import 'package:http_mock_adapter/http_mock_adapter.dart';
 import 'package:onset/apis/firebase_performance_interceptor.dart';
 import 'package:onset/services/telemetry.dart';
 import 'package:onset/services/telemetry_consent.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -309,6 +310,56 @@ void main() {
       Telemetry.recordFlutterFatalError(details);
 
       expect(shown, [same(details)]);
+    });
+  });
+
+  group('network failures', () {
+    test('are recognised by their type, a wrapped socket failure too', () {
+      for (final error in <Object>[
+        const SocketException('Connection reset by peer'),
+        const HttpException('Connection closed before full header'),
+        const HandshakeException('Handshake error in client'),
+        const WebSocketException('Connection was not upgraded'),
+        WebSocketChannelException('closed'),
+        WebSocketChannelException.from(
+          const SocketException('Failed host lookup'),
+        ),
+      ]) {
+        expect(Telemetry.isNetworkFailure(error), isTrue, reason: '$error');
+      }
+      for (final error in <Object>[
+        StateError('x'),
+        const FormatException('x'),
+        Exception('SocketException'),
+      ]) {
+        expect(Telemetry.isNetworkFailure(error), isFalse, reason: '$error');
+      }
+    });
+
+    test('an uncaught one is handled and never sent, unlike other errors', () {
+      final printed = <String>[];
+      final savedPrint = debugPrint;
+      debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+      Telemetry.debugReset(firebaseUp: true);
+      addTearDown(() {
+        debugPrint = savedPrint;
+        Telemetry.debugReset();
+      });
+
+      const error = SocketException('Connection reset by peer');
+      expect(Telemetry.handlePlatformError(error, StackTrace.current), isFalse);
+      expect(printed, isEmpty);
+
+      Telemetry.setCollectionEnabled(true);
+      printed.clear();
+      expect(Telemetry.handlePlatformError(error, StackTrace.current), isTrue);
+      expect(printed, isEmpty);
+
+      expect(
+        Telemetry.handlePlatformError(StateError('x'), StackTrace.current),
+        isTrue,
+      );
+      expect(printed, hasLength(1));
     });
   });
 

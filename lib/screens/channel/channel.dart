@@ -854,6 +854,7 @@ class _VideoChatState extends State<VideoChat>
     _communityDrops = _eventsStore.communityDrops.listen(
       (campaign) => _primaryChatStore?.addLocalNotice(
         communityDropsLine(campaign, widget.userName, L10n.current),
+        system: true,
       ),
     );
     _privateCallouts = _eventsStore.privateCallouts.listen(_showPrivateCallout);

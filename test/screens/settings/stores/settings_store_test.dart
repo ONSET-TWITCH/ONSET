@@ -228,6 +228,7 @@ void main() {
       expect(store.effectiveChatDelay, 0.0);
       expect(store.highlightFirstTimeChatter, isTrue);
       expect(store.showUserNotices, isTrue);
+      expect(store.hideChatSystemMessages, isFalse);
       expect(store.emoteMenuButtonOnLeft, isFalse);
       expect(store.landscapeChatLeftSide, isFalse);
       expect(store.landscapeForceVerticalChat, isFalse);
@@ -327,6 +328,35 @@ void main() {
         ..mentionNotifications = false
         ..resetGeneralSettings();
       expect(store.mentionNotifications, isTrue);
+    });
+  });
+
+  group('hideChatSystemMessages', () {
+    test('is off by default, also for settings saved before it existed', () {
+      expect(SettingsStore.fromJson({}).hideChatSystemMessages, isFalse);
+      expect(
+        SettingsStore.fromJson({
+          'showUserNotices': false,
+        }).hideChatSystemMessages,
+        isFalse,
+      );
+    });
+
+    test('round-trips through JSON', () {
+      final store = SettingsStore.fromJson({})..hideChatSystemMessages = true;
+
+      expect(
+        SettingsStore.fromJson(store.toJson()).hideChatSystemMessages,
+        isTrue,
+      );
+    });
+
+    test('resetChatSettings turns it back off', () {
+      final store = SettingsStore.fromJson({})
+        ..hideChatSystemMessages = true
+        ..resetChatSettings();
+
+      expect(store.hideChatSystemMessages, isFalse);
     });
   });
 

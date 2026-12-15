@@ -3,6 +3,7 @@ import 'package:onset/apis/twitch_vod_service.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/vod/widgets/video_glyph.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/twitch_links.dart';
 import 'package:onset/widgets/twitch_web_page.dart';
 
@@ -148,7 +149,7 @@ class VodErrorView extends StatelessWidget {
                     onPressed: subscribe,
                     style: FilledButton.styleFrom(
                       foregroundColor: OnsetTokens.backgroundDark,
-                      backgroundColor: OnsetTokens.accent,
+                      backgroundColor: context.onsetColors.accent,
                       minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 22),
                       shape: const StadiumBorder(),

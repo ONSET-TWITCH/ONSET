@@ -10,6 +10,7 @@ import 'package:onset/constants.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/vod/vod_time.dart';
 import 'package:onset/services/telemetry.dart';
+import 'package:onset/utils/https_url.dart';
 import 'package:onset/utils/link_router.dart';
 import 'package:onset/utils/twitch_links.dart';
 import 'package:onset/widgets/onset_cached_network_image.dart';
@@ -75,7 +76,7 @@ String? _twitchImage(String? url) {
       uri.userInfo.isNotEmpty ||
       uri.hasPort ||
       !(uri.host.endsWith('.jtvnw.net') || uri.host.endsWith('.twitch.tv')) ||
-      url!.contains('404_processing')) {
+      thumbnailOrNull(url) == null) {
     return null;
   }
   return url;
@@ -317,6 +318,14 @@ class _ChatLinkCardState extends State<ChatLinkCard> {
             if (preview == null) {
               return const SkeletonLoader(borderRadius: kCardBorderRadius);
             }
+            final placeholder = ColoredBox(
+              color: theme.colorScheme.surfaceContainerHighest,
+              child: Icon(
+                widget.link is ClipLink
+                    ? Icons.movie_outlined
+                    : Icons.video_library_outlined,
+              ),
+            );
             return Material(
               color: theme.colorScheme.surfaceContainer,
               borderRadius: kCardBorderRadius,
@@ -328,18 +337,12 @@ class _ChatLinkCardState extends State<ChatLinkCard> {
                     AspectRatio(
                       aspectRatio: 16 / 9,
                       child: preview.thumbnailUrl == null
-                          ? ColoredBox(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                              child: Icon(
-                                widget.link is ClipLink
-                                    ? Icons.movie_outlined
-                                    : Icons.video_library_outlined,
-                              ),
-                            )
+                          ? placeholder
                           : OnsetCachedNetworkImage(
                               imageUrl: preview.thumbnailUrl!,
                               fit: BoxFit.cover,
                               memCacheWidth: 240,
+                              errorWidget: (context, _, _) => placeholder,
                             ),
                     ),
                     Expanded(

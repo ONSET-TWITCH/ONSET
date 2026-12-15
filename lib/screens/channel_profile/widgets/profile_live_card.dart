@@ -5,6 +5,7 @@ import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/channel_profile.dart';
 import 'package:onset/screens/channel/channel_info.dart';
 import 'package:onset/screens/home/stream_list/stream_card_parts.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/screens/vod/vod_time.dart';
 import 'package:onset/services/shared_timer_service.dart';
 import 'package:onset/theme.dart';
@@ -210,7 +211,7 @@ class ProfileLiveCard extends StatelessWidget {
             fontSize: 10,
             letterSpacing: 0.6,
             height: 1,
-            color: OnsetTokens.backgroundDark,
+            color: SettingsColors.onAccentOf(context),
           ),
         ),
       );

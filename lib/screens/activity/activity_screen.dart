@@ -8,6 +8,7 @@ import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/activity/stores/activity_store.dart';
 import 'package:onset/screens/home/stores/home_store.dart';
 import 'package:onset/screens/notifications/notification_center_screen.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/screens/vod/vod_time.dart';
 import 'package:onset/screens/whispers/whisper_kit.dart';
 import 'package:onset/screens/whispers/whispers_screen.dart';
@@ -877,7 +878,7 @@ class _EntryFollowState extends State<_EntryFollow> {
                   child: FilledButton(
                     onPressed: _busy ? null : _follow,
                     style: FilledButton.styleFrom(
-                      foregroundColor: OnsetTokens.backgroundDark,
+                      foregroundColor: SettingsColors.onAccentOf(context),
                       backgroundColor: context.onsetColors.live,
                       minimumSize: const Size(0, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 16),

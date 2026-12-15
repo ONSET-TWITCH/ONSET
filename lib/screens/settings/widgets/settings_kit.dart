@@ -577,7 +577,9 @@ class SettingsSwitch extends StatelessWidget {
                 height: 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: value ? OnsetTokens.backgroundDark : colors.knobOff,
+                  color: value
+                      ? SettingsColors.onAccentOf(context)
+                      : colors.knobOff,
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x66000000),

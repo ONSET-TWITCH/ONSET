@@ -15,3 +15,9 @@ String? twitchImageOrNull(String? url) {
   }
   return url;
 }
+
+String? thumbnailOrNull(String? url) {
+  if (url == null || url.isEmpty) return null;
+  final path = Uri.tryParse(url)?.path ?? url;
+  return path.contains('/_404/') ? null : url;
+}

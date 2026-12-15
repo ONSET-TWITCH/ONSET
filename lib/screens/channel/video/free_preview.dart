@@ -5,6 +5,7 @@ import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/playback_access_token.dart';
 import 'package:onset/screens/channel/channel_info.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/motion/press_scale.dart';
 
 class FreePreviewController extends ChangeNotifier {
@@ -190,11 +191,11 @@ class _FreePreviewBanner extends StatelessWidget {
                         l.freePreviewRemaining(
                           time: formatPreviewRemaining(remaining),
                         ),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: OnsetTokens.bodyFamily,
                           fontSize: 12,
-                          color: OnsetTokens.accent,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          color: context.onsetColors.accent,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       if (tier == SubscriberTier.any) ...[

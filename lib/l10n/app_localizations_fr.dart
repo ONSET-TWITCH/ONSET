@@ -1307,6 +1307,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Affiche les événements comme les abonnements et les réabonnements, les annonces et les raids.';
 
   @override
+  String get settingsHideChatSystemMessages => 'Masquer les messages système';
+
+  @override
+  String get settingsHideChatSystemMessagesDetail =>
+      'Masque les lignes de connexion au chat, de reconnexion et de bienvenue, et les annonces de Drops. Les erreurs restent affichées.';
+
+  @override
   String get settingsCollapseGiftBombs => 'Regrouper les abonnements offerts';
 
   @override

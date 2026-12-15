@@ -1651,6 +1651,14 @@
   "@settingsUserNoticesDetail": {
     "description": "Settings › Chat › Alerts: what « Show notices » does."
   },
+  "settingsHideChatSystemMessages": "Hide system messages",
+  "@settingsHideChatSystemMessages": {
+    "description": "Settings › Chat › Alerts: the switch that keeps ONSET’s routine chat lines (connecting, reconnected, welcome, Drops announcements) out of chat."
+  },
+  "settingsHideChatSystemMessagesDetail": "Hides chat connection, reconnection, and welcome lines, and Drops announcements. Errors still show.",
+  "@settingsHideChatSystemMessagesDetail": {
+    "description": "Settings › Chat › Alerts: what « Hide system messages » does."
+  },
   "settingsCollapseGiftBombs": "Collapse gift bombs",
   "@settingsCollapseGiftBombs": {
     "description": "Settings › Chat › Alerts: the switch that folds a gift bomb (many gifted subs at once) into one line."

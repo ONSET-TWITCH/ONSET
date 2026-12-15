@@ -22,7 +22,6 @@ import 'package:onset/screens/vod/stores/channel_videos_store.dart';
 import 'package:onset/screens/vod/vod_screen.dart';
 import 'package:onset/screens/vod/vod_time.dart';
 import 'package:onset/screens/vod/vod_watch_progress.dart';
-import 'package:onset/screens/vod/widgets/vod_card.dart';
 import 'package:onset/services/notifications/schedule_reminders.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
@@ -373,6 +372,9 @@ class _TilePicture extends StatelessWidget {
     final url = imageUrl;
     final progress = this.progress;
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final placeholder = Center(
+      child: SheetGlyph(fallback, size: 22, color: colors.tertiary),
+    );
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: ClipRRect(
@@ -383,9 +385,7 @@ class _TilePicture extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (url == null)
-                Center(
-                  child: SheetGlyph(fallback, size: 22, color: colors.tertiary),
-                )
+                placeholder
               else
                 Semantics(
                   image: true,
@@ -409,6 +409,7 @@ class _TilePicture extends StatelessWidget {
                                 .ceil(),
                             placeholder: (context, _) =>
                                 SkeletonLoader(borderRadius: radius),
+                            errorWidget: (context, _, _) => placeholder,
                           ),
                     ),
                   ),
@@ -559,7 +560,7 @@ class ProfileVideoTile extends StatelessWidget {
             spacing: large ? 8 : 6,
             children: [
               _TilePicture(
-                imageUrl: vodThumbnailUrl(vod),
+                imageUrl: vod.previewThumbnailUrl,
                 fallback: SheetGlyphKind.videos,
                 length: formatVodTime(vod.duration),
                 large: large,

@@ -50,6 +50,17 @@ void main() {
       expect(vod.isRestricted, isTrue);
     });
 
+    test('a processing placeholder thumbnail is no thumbnail', () {
+      for (final placeholder in [
+        'https://vod-secure.twitch.tv/_404/404_processing_%{width}x%{height}.png',
+        'https://vod-secure.twitch.tv/_404/404_processing_640x360.png',
+      ]) {
+        final node = Map<String, dynamic>.of(vodNodeArchive)
+          ..['previewThumbnailURL'] = placeholder;
+        expect(Vod.fromGql(node).previewThumbnailUrl, isNull);
+      }
+    });
+
     test('flags a vod that is still recording', () {
       final vod = Vod.fromGql(vodNodeRecording);
 

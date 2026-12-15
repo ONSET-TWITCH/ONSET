@@ -350,6 +350,8 @@
   "settingsFirstTimeChatters": "Mettre en avant les premiers messages",
   "settingsUserNotices": "Afficher les événements",
   "settingsUserNoticesDetail": "Affiche les événements comme les abonnements et les réabonnements, les annonces et les raids.",
+  "settingsHideChatSystemMessages": "Masquer les messages système",
+  "settingsHideChatSystemMessagesDetail": "Masque les lignes de connexion au chat, de reconnexion et de bienvenue, et les annonces de Drops. Les erreurs restent affichées.",
   "settingsCollapseGiftBombs": "Regrouper les abonnements offerts",
   "settingsCollapseGiftBombsDetail": "Réduit à sa première ligne tout envoi d’au moins cinq abonnements offerts à la communauté\u202f; appuyez sur «\u00a0destinataires\u00a0» pour voir qui en a reçu un.",
   "settingsHideGiftSubNotices": "Masquer les abonnements offerts",

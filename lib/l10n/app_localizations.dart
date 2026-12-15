@@ -2210,6 +2210,18 @@ abstract class AppLocalizations {
   /// **'Shows notices such as subs, resubs, announcements, and raids.'**
   String get settingsUserNoticesDetail;
 
+  /// Settings › Chat › Alerts: the switch that keeps ONSET’s routine chat lines (connecting, reconnected, welcome, Drops announcements) out of chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide system messages'**
+  String get settingsHideChatSystemMessages;
+
+  /// Settings › Chat › Alerts: what « Hide system messages » does.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides chat connection, reconnection, and welcome lines, and Drops announcements. Errors still show.'**
+  String get settingsHideChatSystemMessagesDetail;
+
   /// Settings › Chat › Alerts: the switch that folds a gift bomb (many gifted subs at once) into one line.
   ///
   /// In en, this message translates to:

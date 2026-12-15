@@ -9,6 +9,7 @@ import 'package:onset/screens/channel/channel.dart';
 import 'package:onset/screens/home/top/categories/category_streams.dart';
 import 'package:onset/screens/settings/stores/auth_store.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/services/playback_preloader.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/common_utils.dart';
@@ -248,7 +249,7 @@ class LiveBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const onAccent = OnsetTokens.backgroundDark;
+    final onAccent = SettingsColors.onAccentOf(context);
     final double height = small ? 18 : (large ? 26 : 24);
     final double fontSize = small ? 10 : (large ? 12 : 11);
     return Container(

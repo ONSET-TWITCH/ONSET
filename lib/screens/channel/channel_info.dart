@@ -11,6 +11,7 @@ import 'package:onset/screens/channel/video/player_glyph.dart';
 import 'package:onset/screens/home/stream_list/stream_card_parts.dart';
 import 'package:onset/screens/home/top/categories/category_streams.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/services/shared_timer_service.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/common_utils.dart';
@@ -582,7 +583,7 @@ class FollowButton extends StatelessWidget {
                   : FilledButton(
                       onPressed: () => _toggle(context),
                       style: FilledButton.styleFrom(
-                        foregroundColor: OnsetTokens.backgroundDark,
+                        foregroundColor: SettingsColors.onAccentOf(context),
                         backgroundColor: context.onsetColors.live,
                         minimumSize: Size(0, height),
                         padding: EdgeInsets.symmetric(

@@ -25,8 +25,9 @@ class IvsTexturePlayer(
     val textureId: Long = surfaceProducer.id()
     private val player: Player = tuning.buildPlayer(context)
     private val channel = MethodChannel(messenger, "onset/ivs-texture/$textureId")
+    private var disposed = false
     private val core = IvsPlayerCore(player, channel) { w, h ->
-        if (w > 0 && h > 0) surfaceProducer.setSize(w, h)
+        if (!disposed && w > 0 && h > 0) surfaceProducer.setSize(w, h)
     }
 
     init {
@@ -36,8 +37,11 @@ class IvsTexturePlayer(
     }
 
     fun dispose() {
+        if (disposed) return
+        disposed = true
+        runCatching { player.setSurface(null) }
         core.dispose()
-        surfaceProducer.release()
+        runCatching { surfaceProducer.release() }
     }
 }
 

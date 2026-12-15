@@ -44,11 +44,12 @@ void main() {
     double width = 390,
     double textScale = 1,
     bool dark = true,
+    OnsetColors? colors,
   }) => tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(
         brightness: dark ? Brightness.dark : Brightness.light,
-        extensions: [dark ? OnsetColors.dark : OnsetColors.light],
+        extensions: [colors ?? (dark ? OnsetColors.dark : OnsetColors.light)],
       ),
       home: MediaQuery(
         data: MediaQueryData(
@@ -149,6 +150,25 @@ void main() {
     await tester.tap(find.text('Watch'));
     await tester.tap(find.text('Ranked grind'));
     expect(taps, ['open', 'open']);
+  });
+
+  testWidgets('Watch reads on a deep chosen accent', (tester) async {
+    Color? foreground() => tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Watch'))
+        .style!
+        .foregroundColor!
+        .resolve({});
+
+    await pump(tester, _live, dark: false);
+    expect(foreground(), OnsetTokens.backgroundDark);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pump(
+      tester,
+      _live,
+      dark: false,
+      colors: OnsetColors.light.copyWith(live: const Color(0xFF0061A4)),
+    );
+    expect(foreground(), Colors.white);
   });
 
   testWidgets('a rerun says so', (tester) async {

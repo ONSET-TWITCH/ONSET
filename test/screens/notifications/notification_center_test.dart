@@ -8,6 +8,8 @@ import 'package:onset/models/onsite_notification.dart';
 import 'package:onset/screens/notifications/notification_center_screen.dart';
 import 'package:onset/screens/notifications/stores/notification_center_store.dart';
 import 'package:onset/screens/settings/widgets/twitch_notification_settings.dart';
+import 'package:onset/screens/whispers/whisper_kit.dart';
+import 'package:onset/theme.dart';
 
 import '../../fixtures/social_payloads.dart';
 import '../../helpers/l10n.dart';
@@ -16,6 +18,16 @@ OnsiteNotification _n(String id, {bool read = false}) =>
     OnsiteNotification.fromJson(onsiteNotificationNode(id: id, isRead: read))!;
 
 void main() {
+  test('a processing placeholder is no notification thumbnail', () {
+    final node = onsiteNotificationNode()
+      ..['thumbnailURL'] =
+          'https://vod-secure.twitch.tv/_404/404_processing_320x180.png';
+    expect(OnsiteNotification.fromJson(node)?.thumbnailUrl, isNull);
+    const real = 'https://static-cdn.jtvnw.net/cf_vods/d1/a/thumb0-320x180.jpg';
+    node['thumbnailURL'] = real;
+    expect(OnsiteNotification.fromJson(node)?.thumbnailUrl, real);
+  });
+
   group('store', () {
     test('refreshes, pages without duplicates, and marks all read', () async {
       final cursors = <String?>[];
@@ -139,6 +151,33 @@ void main() {
       expect(await unread.sendRead(ids), ViewerActionOutcome.integrityRefused);
       expect(unread.unreadCount, 1);
     });
+  });
+
+  testWidgets('the unread dot is the deep accent on the light theme', (
+    tester,
+  ) async {
+    await pumpLocalized(
+      tester,
+      Scaffold(
+        body: NotificationCenterRow(
+          notification: _n('a'),
+          when: '1h',
+          colors: WhisperColors.light,
+          tablet: false,
+        ),
+      ),
+      locale: en,
+      themeMode: ThemeMode.light,
+    );
+    final dot = find.byWidgetPredicate(
+      (w) =>
+          w is Container &&
+          w.constraints == BoxConstraints.tight(const Size(8, 8)),
+    );
+    expect(
+      (tester.widget<Container>(dot).decoration! as BoxDecoration).color,
+      OnsetColors.light.live,
+    );
   });
 
   testWidgets('the screen lists notifications and marks them read on tap', (

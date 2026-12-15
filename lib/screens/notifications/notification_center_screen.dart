@@ -344,8 +344,8 @@ class NotificationCenterRow extends StatelessWidget {
                       child: Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: OnsetTokens.accent,
+                        decoration: BoxDecoration(
+                          color: context.onsetColors.live,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -476,7 +476,7 @@ class _TwitchInboxEntryState extends State<TwitchInboxEntry> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: OnsetTokens.accent,
+                        color: context.onsetColors.accent,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(

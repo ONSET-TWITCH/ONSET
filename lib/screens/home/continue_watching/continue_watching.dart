@@ -112,6 +112,7 @@ class _ResumeThumbnail extends StatelessWidget {
                   ),
                   placeholder: (context, url) =>
                       SkeletonLoader(borderRadius: borderRadius),
+                  errorWidget: (context, _, _) => const SizedBox.shrink(),
                 ),
               ),
             if (resumeLabel) ...[

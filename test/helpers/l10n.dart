@@ -63,6 +63,7 @@ Future<void> pumpLocalized(
   Size size = const Size(390, 844),
   double textScale = 1,
   ThemeMode themeMode = ThemeMode.dark,
+  Color seed = OnsetTokens.accent,
   Widget Function(Widget app)? wrap,
   NavigatorObserver? observer,
 }) async {
@@ -72,7 +73,7 @@ Future<void> pumpLocalized(
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await useLocale(locale);
-  final themes = OnsetThemes(colorSchemeSeed: OnsetTokens.accent);
+  final themes = OnsetThemes(colorSchemeSeed: seed);
   final app = MaterialApp(
     locale: locale,
     supportedLocales: AppLocalizations.supportedLocales,

@@ -32,10 +32,9 @@ void main() {
       expect(OnsetColors.dark.metadata, OnsetTokens.textSecondaryDark);
     });
 
-    test('add the stronger hairlines, the signal tint, hype and danger', () {
+    test('add the stronger hairlines, hype and danger', () {
       expect(OnsetTokens.hairlineRaisedDark, const Color(0x1FFFFFFF));
       expect(OnsetTokens.hairlineStrongDark, const Color(0x29FFFFFF));
-      expect(OnsetTokens.accentTint, const Color(0x1AC8FF3D));
       expect(OnsetTokens.hype, const Color(0xFF12A87A));
       expect(OnsetTokens.hypeText, const Color(0xFF3DDBA6));
       // The light theme's hype green text (sub notices moved to lime).

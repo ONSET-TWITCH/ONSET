@@ -212,7 +212,7 @@ class VideoOverlay extends StatelessWidget {
           tooltip: on ? l.playerHideChatOverlay : l.playerShowChatOverlay,
           glyph: PlayerGlyphKind.chatBubble,
           // Shown: one of the active states the signal is reserved for.
-          color: on ? OnsetTokens.accent : _Over.text,
+          color: on ? context.onsetColors.accent : _Over.text,
           selected: on,
           onPressed: () => videoStore.settingsStore.fullScreenChatOverlay =
               !videoStore.settingsStore.fullScreenChatOverlay,
@@ -232,7 +232,7 @@ class VideoOverlay extends StatelessWidget {
                     ? l.playerFitScreen
                     : l.playerFillScreen,
                 glyph: PlayerGlyphKind.fillScreen,
-                color: ivs.fillScreen ? OnsetTokens.accent : _Over.text,
+                color: ivs.fillScreen ? context.onsetColors.accent : _Over.text,
                 selected: ivs.fillScreen,
                 onPressed: ivs.toggleFillScreen,
               );
@@ -1074,8 +1074,8 @@ class _ChannelIdentity extends StatelessWidget {
                     width: picture,
                     height: picture,
                     padding: const EdgeInsets.all(ring),
-                    decoration: const BoxDecoration(
-                      color: OnsetTokens.accent,
+                    decoration: BoxDecoration(
+                      color: context.onsetColors.accent,
                       shape: BoxShape.circle,
                     ),
                     child: Container(
@@ -1162,7 +1162,7 @@ class _LiveStats extends StatelessWidget {
       height: large ? 24 : 20,
       padding: EdgeInsets.symmetric(horizontal: large ? 8 : 6),
       decoration: BoxDecoration(
-        color: OnsetTokens.accent,
+        color: context.onsetColors.accent,
         borderRadius: BorderRadius.circular(large ? 6 : 5),
       ),
       alignment: Alignment.center,

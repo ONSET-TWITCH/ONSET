@@ -295,6 +295,27 @@ void main() {
     }
   }
 
+  testWidgets('phone, light: the dark feed takes the chosen accent', (
+    tester,
+  ) async {
+    settings.accentColor = Colors.blue.toARGB32();
+    await pump(tester, mode: ThemeMode.light);
+
+    final button = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Watch with chat'),
+        matching: find.byWidgetPredicate((widget) => widget is FilledButton),
+      ),
+    );
+    expect(
+      button.style!.backgroundColor!.resolve({}),
+      OnsetThemes(
+        colorSchemeSeed: Color(Colors.blue.toARGB32()),
+      ).dark.extension<OnsetColors>()!.live,
+    );
+    await close(tester);
+  });
+
   group('content warnings (the setting on)', () {
     Finder warning() => find.text('Content warning · Play preview');
 

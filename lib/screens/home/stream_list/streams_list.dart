@@ -32,6 +32,7 @@ import 'package:onset/screens/home/stream_list/stream_filter_chips.dart';
 import 'package:onset/screens/home/stream_list/stream_sort_button.dart';
 import 'package:onset/screens/settings/stores/auth_store.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/alert_message.dart';
@@ -1512,10 +1513,10 @@ class NewVideosBadge extends StatelessWidget {
           child: Text(
             count > 99 ? '99+' : '$count',
             style: OnsetType.tabular(
-              const TextStyle(
+              TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: OnsetTokens.backgroundDark,
+                color: SettingsColors.onAccentOf(context),
               ),
             ),
           ),

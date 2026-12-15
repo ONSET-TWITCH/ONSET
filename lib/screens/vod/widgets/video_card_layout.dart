@@ -339,6 +339,23 @@ class _VideoPicture extends StatelessWidget {
     final progress = this.progress;
     final inset = large ? 6.0 : 5.0;
     final label = fallback.label;
+    final placeholder = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 4,
+      children: [
+        VideoGlyph(fallback.glyph, color: colors.tertiary),
+        if (label != null)
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: OnsetTokens.bodyFamily,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: colors.tertiary,
+            ),
+          ),
+      ],
+    );
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: ClipRRect(
@@ -348,23 +365,7 @@ class _VideoPicture extends StatelessWidget {
           children: [
             ColoredBox(color: colors.well),
             if (url == null)
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 4,
-                children: [
-                  VideoGlyph(fallback.glyph, color: colors.tertiary),
-                  if (label != null)
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontFamily: OnsetTokens.bodyFamily,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: colors.tertiary,
-                      ),
-                    ),
-                ],
-              )
+              placeholder
             else
               Semantics(
                 container: true,
@@ -389,6 +390,7 @@ class _VideoPicture extends StatelessWidget {
                       ),
                       placeholder: (context, url) =>
                           SkeletonLoader(borderRadius: borderRadius),
+                      errorWidget: (context, _, _) => placeholder,
                     ),
                   ),
                 ),

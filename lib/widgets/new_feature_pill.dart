@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:onset/l10n/l10n.dart';
-import 'package:onset/theme.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/utils/context_extensions.dart';
 
 enum NewFeature {
@@ -28,11 +28,11 @@ class NewFeaturePill extends StatelessWidget {
       ),
       child: Text(
         context.l10n.newFeaturePill.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.6,
-          color: OnsetTokens.backgroundDark,
+          color: SettingsColors.onAccentOf(context),
           height: 1.2,
         ),
       ),

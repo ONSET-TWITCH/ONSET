@@ -9,6 +9,7 @@ import 'package:onset/screens/channel/community_highlights/raid_text.dart';
 import 'package:onset/screens/channel/community_highlights/widgets/highlight_countdown.dart';
 import 'package:onset/screens/channel/community_highlights/widgets/raid_avatar.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/motion/motion.dart';
 import 'package:onset/widgets/motion/reduce_motion.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
@@ -643,20 +644,20 @@ class _Hit extends StatelessWidget {
 
   final double size;
 
-  static const _dots = [
-    Color(0xFFC8FF3D),
-    Color(0xFF3DDBA6),
-    Color(0xFFC8FF3D),
-    Color(0xFFF5F5F5),
-    Color(0xFF3DDBA6),
-    Color(0xFFC8FF3D),
-    Color(0xFFF5F5F5),
-    Color(0xFF3DDBA6),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final accent = SheetColors.accentOf(context);
+    final bright = context.onsetColors.accent;
+    final dots = [
+      bright,
+      const Color(0xFF3DDBA6),
+      bright,
+      const Color(0xFFF5F5F5),
+      const Color(0xFF3DDBA6),
+      bright,
+      const Color(0xFFF5F5F5),
+      const Color(0xFF3DDBA6),
+    ];
     return TweenAnimationBuilder<double>(
       key: RaidCard.hitKey,
       tween: Tween(begin: 0, end: 1),
@@ -682,7 +683,7 @@ class _Hit extends StatelessWidget {
                 ),
                 child: SizedBox.square(dimension: size),
               ),
-              for (var i = 0; i < _dots.length; i++)
+              for (var i = 0; i < dots.length; i++)
                 Transform.translate(
                   offset: Offset.fromDirection(
                     -math.pi / 2 + i * math.pi / 4,
@@ -694,7 +695,7 @@ class _Hit extends StatelessWidget {
                       width: 5 * (1 - 0.8 * burst),
                       height: 5 * (1 - 0.8 * burst),
                       decoration: BoxDecoration(
-                        color: _dots[i],
+                        color: dots[i],
                         shape: BoxShape.circle,
                       ),
                     ),

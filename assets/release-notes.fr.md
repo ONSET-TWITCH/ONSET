@@ -1,5 +1,29 @@
 <!-- Notes de version d’ONSET en français : la traduction de release-notes.md, version pour version (mêmes versions, sections, points et étiquettes [Android]/[iOS]). -->
 
+## v1.3.1
+
+15 décembre 2026
+
+Le chat peut maintenant masquer ses lignes système, et la couleur d’accent que vous choisissez s’applique dans toute l’application. La vidéo reste aussi fluide sous les boutons du lecteur.
+
+### Nouveautés
+
+- **Masquer les messages système** dans `Paramètres › Chat › Alertes` : masque les lignes de connexion au chat, de reconnexion et de bienvenue, et les annonces de Drops. Les erreurs restent affichées.
+
+### Améliorations
+
+- La vidéo reste fluide quand les boutons du lecteur sont affichés.
+- Quand le chat se reconnecte, il ne recharge plus toutes les emotes et tous les badges, donc il revient plus vite et n’affiche pas de deuxième ligne de bienvenue.
+
+### Corrections
+
+- La couleur d’accent que vous choisissez s’applique maintenant à tous les boutons, interrupteurs, indicateurs de chargement et éléments mis en avant, dans les deux thèmes.
+- En thème clair, les textes et les badges sur une couleur d’accent personnalisée restent lisibles.
+- Le chat ne perd plus un message arrivé au même moment que la vérification de connexion de Twitch.
+- Les vidéos que Twitch est encore en train de traiter affichent l’image d’attente d’ONSET au lieu d’une miniature cassée.
+- [Android] Quand vous quittez un live ou fermez l’application, le lecteur lâche proprement la vidéo, ce qui évite un plantage rare en arrière-plan.
+- Avec les rapports de plantage activés, une coupure de connexion Internet n’est plus envoyée comme un plantage.
+
 ## v1.3.0
 
 11 décembre 2026
