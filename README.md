@@ -71,6 +71,29 @@ live edge.
 - **A head start.** The stream's playback token is requested as soon as you
   press a stream card, before the channel screen opens.
 
+## Live rewind
+
+A second or two after you open a live channel, a rewind button (◀◀) appears in
+the player controls. Tap it and a seek bar opens over the broadcast so far, so
+you can scrub back to anything you missed, not just the last few seconds.
+
+<p align="center">
+  <img src=".github/assets/live-rewind.png" width="720" alt="A live channel in ONSET with the rewind button circled in the bottom player controls">
+</p>
+
+- **Scrub anywhere in the broadcast.** Drag the bar to any point, use the
+  10-second skip buttons to step through, or tap the **LIVE** chip to jump
+  straight back to the live edge.
+- **Chat rewinds with you.** The messages replay from the moment you scrubbed
+  to, and a banner lets you flip between that replay and live chat.
+- **It keeps running where you'd expect.** Rewound playback carries on in the
+  background and in picture-in-picture, same as live.
+- **No latency cost.** At the live edge the player is as close to live as ever;
+  rewinding never adds delay, and the LIVE chip drops you right back to the
+  edge.
+- **Works on sub-only VODs.** Channels that keep their past broadcasts for
+  subscribers can still be rewound.
+
 ## ONSET and Frosty
 
 ONSET started as a fork of [Frosty](https://github.com/tommyxchow/frosty), an
