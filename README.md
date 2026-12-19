@@ -70,6 +70,9 @@ live edge.
   follow that delay, so messages line up with the picture.
 - **A head start.** The stream's playback token is requested as soon as you
   press a stream card, before the channel screen opens.
+- **Your streaks and points still count.** Watching in the native player sends
+  the same minute-watched signal as the official app, so your watch streaks
+  stay alive and channel points keep adding up.
 
 ## Live rewind
 
@@ -105,6 +108,8 @@ Android, the main differences are:
   when it cannot get the stream or fails.
 - **The delay measured by that player** shows in the player, and the chat can
   follow it.
+- **Live rewind**, so you can scrub back through a live stream without leaving
+  the live edge behind.
 - **Layouts for phones and for tablets**, such as Settings with the sections
   beside the page.
 - **English and French.**
@@ -121,6 +126,9 @@ Android only for now and is published through this repository's releases.
 <b>Watching</b>
 <ul>
 <li>Low-latency IVS player, with the Twitch web player as fallback</li>
+<li>Live rewind: scrub back through a live stream and catch up</li>
+<li>Subscriber-only VODs play without a subscription</li>
+<li>Watch streaks and channel points keep counting in the native player</li>
 <li>Latency pill and video stats in the overlay</li>
 <li>Picture-in-picture, a floating mini player, background audio</li>
 <li>Landscape and full screen, with side or overlay chat</li>
@@ -132,9 +140,11 @@ Android only for now and is published through this repository's releases.
 <ul>
 <li>7TV, BetterTTV and FrankerFaceZ emotes and badges</li>
 <li>Emote menu, autocomplete for emotes and mentions</li>
-<li>Moderation tools, deleted-message reveal, timeouts and bans</li>
-<li>Chat delay synced to the stream, recent message history</li>
-<li>Chatter list, filters and muted keywords</li>
+<li>Swipe a message to delete or time out, with the moderator's name shown</li>
+<li>Viewer history: a chatter's messages, timeouts and bans in the channel</li>
+<li>Deleted-message reveal, chat delay synced to the stream</li>
+<li>Creator goals above chat, share your sub anniversary from chat</li>
+<li>Chatter list, filters, muted keywords, hide system messages</li>
 </ul>
 </td>
 </tr>
