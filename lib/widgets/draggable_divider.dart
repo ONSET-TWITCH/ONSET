@@ -215,7 +215,7 @@ class _DraggableDividerState extends State<DraggableDivider> {
                       width: 2,
                       height: _isDragging ? 20.0 : 16.0,
                       decoration: BoxDecoration(
-                        color: colorScheme.onPrimary,
+                        color: context.onsetColors.onLive,
                         borderRadius: BorderRadius.circular(1),
                       ),
                     ),

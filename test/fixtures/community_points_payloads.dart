@@ -45,8 +45,12 @@ const pointsContextFull = {
             'cost': 10000,
             'isEnabled': true,
             'isUserInputRequired': true,
+            'prompt': 'Name the game',
             'backgroundColor': '#1F69FF',
             'image': {'url': 'https://static-cdn.example/game.png'},
+            'isPaused': false,
+            'isInStock': true,
+            'cooldownExpiresAt': '2026-12-15T20:04:12Z',
           },
           {
             'id': 'custom-small',

@@ -8,10 +8,13 @@ import 'package:onset/apis/twitch_watch_streak_service.dart';
 import 'package:onset/models/channel_leaderboards.dart';
 import 'package:onset/models/community_points.dart';
 import 'package:onset/models/resub_notification.dart';
+import 'package:onset/screens/channel/chat/stores/chat_store.dart';
 import 'package:onset/screens/channel/chat/widgets/channel_points_sheet.dart';
 import 'package:onset/screens/channel/chat/widgets/resub_share_card.dart';
 import 'package:onset/screens/channel/stores/channel_events_store.dart';
 import 'package:onset/services/hermes_client.dart';
+
+import '../../../../helpers/chat_message_harness.dart';
 
 class MockPointsService extends Mock implements TwitchPointsService {}
 
@@ -56,7 +59,11 @@ void main() {
     ).thenAnswer((_) async => ViewerActionOutcome.done);
   });
 
-  Future<void> pump(WidgetTester tester, ResubNotification? resub) async {
+  Future<void> pump(
+    WidgetTester tester,
+    ResubNotification? resub, {
+    ChatStore? chatStore,
+  }) async {
     when(
       () => community.getResubNotification(
         channelId: any(named: 'channelId'),
@@ -84,7 +91,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ChannelPointsSheet(points: store.points, store: store),
+          body: ChannelPointsSheet(
+            points: store.points,
+            store: store,
+            chatStore: chatStore,
+          ),
         ),
       ),
     );
@@ -125,6 +136,25 @@ void main() {
     ).called(1);
     expect(find.text('Your sub was shared in chat.'), findsOneWidget);
     expect(find.byKey(ResubShareCard.shareKey), findsNothing);
+  });
+
+  testWidgets('the dialog gets the chat for its emotes', (tester) async {
+    final chat = fakeChatStore();
+    final assets = chat.assetsStore;
+    when(() => assets.userEmoteSectionToEmotes).thenReturn({});
+    await pump(
+      tester,
+      const ResubNotification(months: 14, tokenId: 't-1'),
+      chatStore: chat,
+    );
+
+    await tester.tap(find.byKey(ResubShareCard.shareKey));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<ResubShareDialog>(find.byType(ResubShareDialog)).chatStore,
+      same(chat),
+    );
   });
 
   testWidgets('cancelling sends nothing', (tester) async {

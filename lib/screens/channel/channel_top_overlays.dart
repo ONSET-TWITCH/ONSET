@@ -155,9 +155,11 @@ class ChannelChatTopOverlay extends StatefulWidget {
     this.chatInputFocus,
     this.bottomBarHeight = 0,
     this.goals,
+    this.onDismissGoal,
   });
 
   final List<CreatorGoal> Function()? goals;
+  final ValueChanged<String>? onDismissGoal;
 
   /// Null while its setting is off.
   final HypeTrainStore? hypeTrain;
@@ -314,7 +316,10 @@ class _ChannelChatTopOverlayState extends State<ChannelChatTopOverlay> {
                           ),
                         ),
                       if (widget.goals case final goals?)
-                        CreatorGoalBanner(goals: goals),
+                        CreatorGoalBanner(
+                          goals: goals,
+                          onDismiss: widget.onDismissGoal,
+                        ),
                     ],
                   ),
                 ),

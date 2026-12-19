@@ -807,6 +807,35 @@ void main() {
       expect(native.callsNamed('load'), isEmpty, reason: 'never a reload');
     });
 
+    test('a network stall during the drain stops it for the stream', () async {
+      store = await playing();
+      await tick(6000, 30, bufferMs: 5000, lowLatency: false);
+      expect(rates().last, LatencyController.drainRate);
+
+      await native.emit({'type': 'rebuffering'});
+      await tick(6000, 40, bufferMs: 5000, lowLatency: false);
+
+      expect(rates().last, 1.0);
+      expect(store.autoLatencyStatus?.phase, AutoLatencyPhase.stopped);
+      expect(
+        store.autoLatencyStatus?.reason,
+        AutoLatencyReason.stallsAfterDrain,
+      );
+    });
+
+    test('a stall the viewer caused leaves the drain on', () async {
+      store = await playing();
+      await tick(6000, 30, bufferMs: 5000, lowLatency: false);
+      expect(rates().last, LatencyController.drainRate);
+
+      store.setMinimized(true);
+      await native.emit({'type': 'rebuffering'});
+      await tick(6000, 40, bufferMs: 5000, lowLatency: false);
+
+      expect(rates().last, LatencyController.drainRate);
+      expect(store.autoLatencyStatus?.phase, AutoLatencyPhase.draining);
+    });
+
     test('a long stall without buffer to spend still reloads', () async {
       store = await playing();
       await tick(1300, 20);
@@ -1913,6 +1942,22 @@ void main() {
       ),
       (_) {},
     );
+
+    test('a player on top takes the notification over', () async {
+      settingsStore.backgroundAudio = true;
+      store = await createStore(backgroundAudio: audio);
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+      expect(audioCalls.last.method, 'show');
+
+      store.setFocusSuppressed(true);
+      await settle();
+      expect(audioCalls.last.method, 'hide');
+
+      store.setFocusSuppressed(false);
+      await settle();
+      expect(audioCalls.last.method, 'show');
+    });
 
     test('off by default: no notification', () async {
       store = await createStore(backgroundAudio: audio);
@@ -3037,6 +3082,112 @@ void main() {
       await settle();
 
       expect(native.callsNamed('pause'), isEmpty);
+    });
+  });
+
+  group('live rewind hooks', () {
+    test('the broadcast id is the stream info\'s', () async {
+      final store = await createStore();
+      for (var i = 0; i < 5 && store.streamInfo == null; i++) {
+        await settle();
+      }
+
+      expect(store.streamId, store.streamInfo?.id);
+      expect(store.streamId, isNotNull);
+    });
+
+    test(
+      'back to live reloads the live edge however short the pause',
+      () async {
+        final store = await createStore();
+        await native.emit({'type': 'state', 'state': 'PLAYING'});
+        store.handlePausePlay();
+        await native.emit({'type': 'state', 'state': 'IDLE'});
+        await settle();
+        native.playerCalls.clear();
+
+        store.resumeAtLive();
+        for (var i = 0; i < 5 && native.callsNamed('load').isEmpty; i++) {
+          await settle();
+        }
+
+        expect(native.callsNamed('load'), hasLength(1));
+        expect(native.callsNamed('play'), isEmpty);
+        expect(store.liveJumps, 1);
+      },
+    );
+
+    test('silenced keeps the viewer\'s own mute untouched', () async {
+      final store = await createStore();
+
+      store.setSilenced(true);
+      await settle();
+      expect(store.muted, isFalse);
+      expect(
+        (native.callsNamed('setMuted').last.arguments as Map)['muted'],
+        isTrue,
+      );
+
+      native.playerCalls.clear();
+      await native.emit({
+        'type': 'qualities',
+        'list': ['1080p60'],
+      });
+      await settle();
+      expect(
+        (native.callsNamed('setMuted').single.arguments as Map)['muted'],
+        isTrue,
+      );
+
+      store.setSilenced(false);
+      await settle();
+      expect(
+        (native.callsNamed('setMuted').last.arguments as Map)['muted'],
+        isFalse,
+      );
+    });
+
+    test('a viewer who muted stays muted after the silence', () async {
+      final store = await createStore();
+      store.toggleMute();
+      store.setSilenced(true);
+      store.setSilenced(false);
+      await settle();
+
+      expect(store.muted, isTrue);
+      expect(
+        (native.callsNamed('setMuted').last.arguments as Map)['muted'],
+        isTrue,
+      );
+    });
+
+    test('a volume change while silenced stays silent', () async {
+      final store = await createStore();
+      store.toggleMute();
+      store.setSilenced(true);
+      await settle();
+      native.playerCalls.clear();
+
+      store.setVolume(0.5);
+      await settle();
+
+      expect(store.muted, isFalse);
+      expect(
+        (native.callsNamed('setMuted').single.arguments as Map)['muted'],
+        isTrue,
+      );
+    });
+
+    test('nobody rewinding: a load sends no sound call', () async {
+      await createStore();
+      await native.emit({
+        'type': 'qualities',
+        'list': ['1080p60'],
+      });
+      await settle();
+
+      expect(native.callsNamed('setMuted'), isEmpty);
+      expect(native.callsNamed('setVolume'), isEmpty);
     });
   });
 

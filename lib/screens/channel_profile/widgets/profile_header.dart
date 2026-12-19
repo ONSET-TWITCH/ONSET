@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/channel_profile.dart';
 import 'package:onset/screens/channel/channel_info.dart';
@@ -598,46 +597,6 @@ class ProfilePhoneHeader extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(ProfilePhoneHeader oldDelegate) => true;
-}
-
-/// Tells [onSize] the height [child] lays out at, when it changes (the
-/// phone header's content, whose height the pinned header needs).
-class ProfileMeasured extends SingleChildRenderObjectWidget {
-  const ProfileMeasured({super.key, required this.onHeight, super.child});
-
-  final ValueChanged<double> onHeight;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      RenderProfileMeasured(onHeight);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    RenderProfileMeasured renderObject,
-  ) {
-    renderObject.onHeight = onHeight;
-  }
-}
-
-/// The render object of [ProfileMeasured].
-class RenderProfileMeasured extends RenderProxyBox {
-  RenderProfileMeasured(this.onHeight);
-
-  ValueChanged<double> onHeight;
-  double? _reported;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    final height = size.height;
-    if (_reported == height) return;
-    _reported = height;
-    // Told after the frame: the header's extent changes on the next one.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (attached) onHeight(height);
-    });
-  }
 }
 
 /// A tablet's profile column: the avatar, the name,

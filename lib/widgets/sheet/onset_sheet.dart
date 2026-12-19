@@ -168,10 +168,7 @@ class SheetColors {
   static Color accentOf(BuildContext context) => context.onsetColors.live;
 
   /// Text on [accentOf].
-  static Color onAccentOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? OnsetTokens.backgroundDark
-      : Colors.white;
+  static Color onAccentOf(BuildContext context) => context.onsetColors.onLive;
 
   /// A barely tinted ground for a selected pill.
   static Color accentTintOf(BuildContext context, {double alpha = 0.10}) =>

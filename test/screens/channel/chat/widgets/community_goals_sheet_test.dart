@@ -152,6 +152,29 @@ void main() {
     expect(loads, 1);
   });
 
+  testWidgets('an unanswered contribution asks to check the balance first', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      _goals([communityGoalFixture()]),
+      result: GoalContributionResult.failed,
+    );
+
+    await tester.tap(find.byKey(CommunityGoalTile.contributeKey('goal-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(GoalContributionDialog.sendKey));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Couldn’t reach Twitch. Check your balance before trying again: it '
+        'may have gone through.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a maxed or ended goal offers no contribution', (tester) async {
     await pump(tester, [
       _goals([communityGoalFixture()]).single.withContributedThisStream(2000),

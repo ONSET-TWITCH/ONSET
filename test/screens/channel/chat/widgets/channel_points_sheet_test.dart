@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -10,10 +11,14 @@ import 'package:onset/models/community_points.dart';
 import 'package:onset/screens/channel/chat/widgets/channel_points_sheet.dart';
 import 'package:onset/screens/channel/chat/widgets/prediction_dialogs.dart';
 import 'package:onset/screens/channel/stores/channel_events_store.dart';
+import 'package:onset/screens/settings/stores/auth_store.dart';
 import 'package:onset/screens/settings/stores/twitch_tv_session_store.dart';
 import 'package:onset/services/hermes_client.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
+import 'package:onset/widgets/sheet/sheet_glyph.dart';
 import 'package:provider/provider.dart';
+
+import '../../../../helpers/l10n.dart';
 
 class MockPointsService extends Mock implements TwitchPointsService {}
 
@@ -57,6 +62,8 @@ Prediction _prediction({String status = 'ACTIVE'}) => Prediction(
 );
 
 class _MockTvAuth extends Mock implements TwitchTvAuthService {}
+
+class _MockAuth extends Mock implements AuthStore {}
 
 void main() {
   setUpAll(() => registerFallbackValue(_hydrate));
@@ -125,6 +132,7 @@ void main() {
     WidgetTester tester,
     CommunityPointsContext points, {
     TwitchTvSessionStore? tvSession,
+    AuthStore? auth,
   }) async {
     context = points;
     await store.refreshPoints();
@@ -133,12 +141,15 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      Provider<TwitchTvSessionStore?>.value(
-        value: tvSession,
-        child: MaterialApp(
-          navigatorKey: navigatorKey,
-          home: Scaffold(
-            body: ChannelPointsSheet(points: points, store: store),
+      Provider<AuthStore?>.value(
+        value: auth,
+        child: Provider<TwitchTvSessionStore?>.value(
+          value: tvSession,
+          child: MaterialApp(
+            navigatorKey: navigatorKey,
+            home: Scaffold(
+              body: ChannelPointsSheet(points: points, store: store),
+            ),
           ),
         ),
       ),
@@ -196,6 +207,504 @@ void main() {
       expect(tile(tester, 'Highlight my message'), isNull);
     });
 
+    testWidgets('a reward on cooldown counts down, then can be redeemed', (
+      tester,
+    ) async {
+      final cooling = PointsReward(
+        id: 'cooling',
+        title: 'Hydrate',
+        cost: 100,
+        isInStock: false,
+        cooldownExpiresAt: clock.now().add(
+          const Duration(minutes: 4, seconds: 12),
+        ),
+      );
+      await pump(
+        tester,
+        CommunityPointsContext(balance: 1000, rewards: [cooling]),
+      );
+
+      expect(find.text('Available in 4:12'), findsOneWidget);
+      expect(tile(tester, 'Hydrate'), isNull);
+      await tester.tap(find.text('Hydrate'));
+      await tester.pump();
+      expect(find.text('Spend 100 points?'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Available in 4:11'), findsOneWidget);
+      expect(tile(tester, 'Hydrate'), isNull);
+
+      await tester.pump(const Duration(minutes: 4, seconds: 10));
+      expect(find.text('Available in 0:01'), findsOneWidget);
+      expect(tile(tester, 'Hydrate'), isNull);
+
+      context = const CommunityPointsContext(
+        balance: 1000,
+        rewards: [PointsReward(id: 'cooling', title: 'Hydrate', cost: 100)],
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Available in'), findsNothing);
+      expect(tile(tester, 'Hydrate'), isNotNull);
+      await tester.pump(const Duration(seconds: 6));
+      verify(
+        () => service.fetchContext(
+          userLogin: any(named: 'userLogin'),
+          authToken: any(named: 'authToken'),
+        ),
+      ).called(2);
+      await tester.tap(find.text('Hydrate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Spend 100 points?'), findsOneWidget);
+    });
+
+    testWidgets('the countdown fades out when the cooldown ends, its ticks '
+        'do not', (tester) async {
+      await pump(
+        tester,
+        CommunityPointsContext(
+          balance: 1000,
+          rewards: [
+            PointsReward(
+              id: 'cooling',
+              title: 'Hydrate',
+              cost: 100,
+              isInStock: false,
+              cooldownExpiresAt: clock.now().add(const Duration(seconds: 2)),
+            ),
+          ],
+        ),
+      );
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('Available in'), findsOneWidget);
+      expect(find.text('Available in 0:01'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump(const Duration(milliseconds: 100));
+      final line = find.text('Available in 0:01');
+      expect(line, findsOneWidget);
+      final opacity = tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(of: line, matching: find.byType(FadeTransition))
+                .first,
+          )
+          .opacity
+          .value;
+      expect(opacity, inExclusiveRange(0, 1));
+
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Available in'), findsNothing);
+    });
+
+    testWidgets('a cooled reward stays out of reach until Twitch puts it '
+        'back in stock', (tester) async {
+      final cooling = CommunityPointsContext(
+        balance: 1000,
+        rewards: [
+          PointsReward(
+            id: 'cooling',
+            title: 'Hydrate',
+            cost: 100,
+            isInStock: false,
+            cooldownExpiresAt: clock.now().add(const Duration(seconds: 1)),
+          ),
+        ],
+      );
+      await pump(tester, cooling);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      verify(
+        () => service.fetchContext(
+          userLogin: any(named: 'userLogin'),
+          authToken: any(named: 'authToken'),
+        ),
+      ).called(2);
+      expect(find.textContaining('Available in'), findsNothing);
+      expect(find.text('Sold out for this stream'), findsNothing);
+      expect(tile(tester, 'Hydrate'), isNull);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Sold out for this stream'), findsOneWidget);
+      expect(tile(tester, 'Hydrate'), isNull);
+    });
+
+    testWidgets('a phone clock running ahead asks Twitch once more when the '
+        'wait ends', (tester) async {
+      await pump(
+        tester,
+        CommunityPointsContext(
+          balance: 1000,
+          rewards: [
+            PointsReward(
+              id: 'cooling',
+              title: 'Hydrate',
+              cost: 100,
+              isInStock: false,
+              cooldownExpiresAt: clock.now().add(const Duration(seconds: 1)),
+            ),
+          ],
+        ),
+      );
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      context = const CommunityPointsContext(
+        balance: 1000,
+        rewards: [_hydrate],
+      );
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Sold out for this stream'), findsNothing);
+      expect(tile(tester, 'Hydrate'), isNotNull);
+
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      verify(
+        () => service.fetchContext(
+          userLogin: any(named: 'userLogin'),
+          authToken: any(named: 'authToken'),
+        ),
+      ).called(3);
+    });
+
+    testWidgets('a cooldown long over with no stock back is sold out', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        CommunityPointsContext(
+          balance: 1000,
+          rewards: [
+            PointsReward(
+              id: 'cooled',
+              title: 'Hydrate',
+              cost: 100,
+              isInStock: false,
+              cooldownExpiresAt: clock.now().subtract(
+                const Duration(minutes: 1),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      expect(find.text('Sold out for this stream'), findsOneWidget);
+    });
+
+    testWidgets('missing points come before a cooldown or a sold-out reward', (
+      tester,
+    ) async {
+      final soon = clock.now().add(const Duration(minutes: 1));
+      await pump(
+        tester,
+        CommunityPointsContext(
+          balance: 100,
+          rewards: [
+            const PointsReward(
+              id: 'p',
+              title: 'Stopped',
+              cost: 500,
+              isPaused: true,
+            ),
+            PointsReward(
+              id: 'c',
+              title: 'Cooling',
+              cost: 500,
+              isInStock: false,
+              cooldownExpiresAt: soon,
+            ),
+            const PointsReward(
+              id: 's',
+              title: 'Gone',
+              cost: 600,
+              isInStock: false,
+            ),
+            PointsReward(
+              id: 'a',
+              title: 'Cooling cheap',
+              cost: 50,
+              isInStock: false,
+              cooldownExpiresAt: soon,
+            ),
+            const PointsReward(
+              id: 'g',
+              title: 'Gone cheap',
+              cost: 50,
+              isInStock: false,
+            ),
+          ],
+        ),
+      );
+
+      String reason(String title) => tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.ancestor(
+                of: find.text(title),
+                matching: find.byType(RewardRow),
+              ),
+              matching: find.byType(Text),
+            ),
+          )
+          .last
+          .data!;
+
+      expect(reason('Stopped'), 'Paused');
+      expect(reason('Cooling'), 'You need 400 more points');
+      expect(reason('Gone'), 'You need 500 more points');
+      expect(reason('Cooling cheap'), 'Available in 1:00');
+      expect(reason('Gone cheap'), 'Sold out for this stream');
+    });
+
+    testWidgets('a cooled reward Twitch keeps out of stock is sold out', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        CommunityPointsContext(
+          balance: 1000,
+          rewards: [
+            PointsReward(
+              id: 'cooling',
+              title: 'Hydrate',
+              cost: 100,
+              isInStock: false,
+              cooldownExpiresAt: clock.now().add(const Duration(seconds: 1)),
+            ),
+          ],
+        ),
+      );
+      context = const CommunityPointsContext(
+        balance: 1000,
+        rewards: [
+          PointsReward(
+            id: 'cooling',
+            title: 'Hydrate',
+            cost: 100,
+            isInStock: false,
+          ),
+        ],
+      );
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Sold out for this stream'), findsOneWidget);
+      expect(tile(tester, 'Hydrate'), isNull);
+    });
+
+    testWidgets('an hour-long cooldown shows its hours', (tester) async {
+      await pump(
+        tester,
+        CommunityPointsContext(
+          balance: 1000,
+          rewards: [
+            PointsReward(
+              id: 'long',
+              title: 'Hydrate',
+              cost: 100,
+              isInStock: false,
+              cooldownExpiresAt: clock.now().add(
+                const Duration(hours: 1, minutes: 2, seconds: 15),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      expect(find.text('Available in 1:02:15'), findsOneWidget);
+    });
+
+    testWidgets('a paused or sold-out reward says so and cannot be tapped', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const CommunityPointsContext(
+          balance: 1000,
+          rewards: [
+            PointsReward(id: 'p', title: 'Hydrate', cost: 100, isPaused: true),
+            PointsReward(
+              id: 's',
+              title: 'Request a song',
+              cost: 200,
+              isInStock: false,
+            ),
+            PointsReward(id: 'n', title: 'Pick a game', cost: 300),
+          ],
+        ),
+      );
+
+      expect(find.text('Paused'), findsOneWidget);
+      expect(find.text('Sold out for this stream'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('Paused')).style?.color,
+        SheetColors.of(tester.element(find.text('Paused'))).secondary,
+      );
+      expect(
+        tester
+            .widgetList<AnimatedOpacity>(
+              find.ancestor(
+                of: find.text('Paused'),
+                matching: find.byType(AnimatedOpacity),
+              ),
+            )
+            .map((fade) => fade.opacity),
+        everyElement(1),
+      );
+      expect(
+        tester
+            .widget<AnimatedOpacity>(
+              find.ancestor(
+                of: find.text('Hydrate'),
+                matching: find.byType(AnimatedOpacity),
+              ),
+            )
+            .opacity,
+        0.5,
+      );
+      expect(tile(tester, 'Hydrate'), isNull);
+      expect(tile(tester, 'Request a song'), isNull);
+      expect(tile(tester, 'Pick a game'), isNotNull);
+      final normal = find.ancestor(
+        of: find.text('Pick a game'),
+        matching: find.byType(RewardRow),
+      );
+      expect(
+        find.descendant(of: normal, matching: find.byType(Text)),
+        findsNWidgets(2),
+      );
+    });
+
+    for (final (locale, missing) in [
+      (en, 'You need 4 000 more points'),
+      (fr, 'Il vous manque 4 000 points'),
+    ]) {
+      testWidgets('a reward out of reach says how many points are missing '
+          '(${locale.languageCode})', (tester) async {
+        final semantics = tester.ensureSemantics();
+        const points = CommunityPointsContext(
+          balance: 1000,
+          rewards: [_hydrate, _pricey],
+        );
+        context = points;
+        await store.refreshPoints();
+        await pumpLocalized(
+          tester,
+          Scaffold(
+            body: ChannelPointsSheet(points: points, store: store),
+          ),
+          locale: locale,
+        );
+        await tester.pump();
+
+        expect(find.text(missing), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(missing)), findsOneWidget);
+        expect(
+          tester.widget<Text>(find.text(missing)).style?.color,
+          SheetColors.of(tester.element(find.text(missing))).secondary,
+        );
+        expect(tile(tester, 'Pick a game'), isNull);
+        final hydrate = find.ancestor(
+          of: find.text('Hydrate'),
+          matching: find.byType(RewardRow),
+        );
+        expect(
+          find.descendant(of: hydrate, matching: find.byType(Text)),
+          findsNWidgets(2),
+        );
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('a single missing point is singular', (tester) async {
+      await pump(
+        tester,
+        const CommunityPointsContext(balance: 4999, rewards: [_pricey]),
+      );
+
+      expect(find.text('You need 1 more point'), findsOneWidget);
+    });
+
+    testWidgets('the dialog shows the reward prompt', (tester) async {
+      await pump(
+        tester,
+        const CommunityPointsContext(
+          balance: 1000,
+          rewards: [
+            PointsReward(
+              id: 'song',
+              title: 'Request a song',
+              cost: 200,
+              requiresInput: true,
+              prompt: 'Artist and title, please',
+            ),
+          ],
+        ),
+      );
+
+      await tester.tap(find.text('Request a song'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Artist and title, please'), findsOneWidget);
+    });
+
+    for (final locale in [en, fr]) {
+      testWidgets('unavailable rewards fit a 360 wide phone at text scale 2 '
+          '(${locale.languageCode})', (tester) async {
+        final points = CommunityPointsContext(
+          balance: 100000,
+          rewards: [
+            PointsReward(
+              id: 'c',
+              title: 'A very long reward title that keeps going and going',
+              cost: 10000,
+              cooldownExpiresAt: clock.now().add(
+                const Duration(hours: 1, minutes: 2, seconds: 15),
+              ),
+            ),
+            const PointsReward(
+              id: 'p',
+              title: 'Paused reward with a long title as well',
+              cost: 250000,
+              isPaused: true,
+            ),
+            const PointsReward(
+              id: 's',
+              title: 'Sold out reward',
+              cost: 100000,
+              isInStock: false,
+            ),
+            const PointsReward(
+              id: 'm',
+              title: 'A reward still far out of reach for now',
+              cost: 137550,
+            ),
+          ],
+        );
+        context = points;
+        await store.refreshPoints();
+        await pumpLocalized(
+          tester,
+          Scaffold(
+            body: ChannelPointsSheet(points: points, store: store),
+          ),
+          locale: locale,
+          size: const Size(360, 2400),
+          textScale: 2,
+        );
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(RewardRow), findsNWidgets(4));
+      });
+    }
+
     testWidgets('signed out: nothing can be tapped, and it says why', (
       tester,
     ) async {
@@ -203,6 +712,62 @@ void main() {
 
       expect(find.text('Log in to see your balance.'), findsOneWidget);
       expect(tile(tester, 'Hydrate'), isNull);
+    });
+
+    testWidgets('logged in without the Twitch web token: says the balance '
+        'needs it, not to log in', (tester) async {
+      final auth = _MockAuth();
+      when(() => auth.isLoggedIn).thenReturn(true);
+      when(() => auth.twitchWebToken).thenReturn(null);
+      await pump(
+        tester,
+        const CommunityPointsContext(rewards: [_hydrate]),
+        auth: auth,
+      );
+
+      expect(
+        find.text(
+          'To see your balance, ONSET needs your Twitch web session. '
+          'Log out and log in again to connect it.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Log in to see your balance.'), findsNothing);
+    });
+
+    testWidgets('logged in with an expired Twitch web session: says the '
+        'balance needs it, not to log in', (tester) async {
+      final auth = _MockAuth();
+      when(() => auth.isLoggedIn).thenReturn(true);
+      when(() => auth.twitchWebToken).thenReturn('stale');
+      when(() => auth.webSessionExpired).thenReturn(true);
+      await pump(
+        tester,
+        const CommunityPointsContext(rewards: [_hydrate]),
+        auth: auth,
+      );
+
+      expect(
+        find.text(
+          'To see your balance, ONSET needs your Twitch web session. '
+          'Log out and log in again to connect it.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Log in to see your balance.'), findsNothing);
+    });
+
+    testWidgets('logged out: still asks to log in', (tester) async {
+      final auth = _MockAuth();
+      when(() => auth.isLoggedIn).thenReturn(false);
+      when(() => auth.twitchWebToken).thenReturn(null);
+      await pump(
+        tester,
+        const CommunityPointsContext(rewards: [_hydrate]),
+        auth: auth,
+      );
+
+      expect(find.text('Log in to see your balance.'), findsOneWidget);
     });
 
     testWidgets('a reward that asks for text waits for it', (tester) async {
@@ -232,7 +797,7 @@ void main() {
           userInput: 'Darude',
         ),
       ).called(1);
-      expect(find.text('Done.'), findsOneWidget);
+      expect(find.text('Redeemed “Request a song”'), findsOneWidget);
     });
 
     testWidgets('the message is capped at 200 characters, and counted', (
@@ -272,6 +837,91 @@ void main() {
           authToken: 'tok',
         ),
       ).called(1);
+    });
+
+    testWidgets('a redeem shows it is running, then names the reward above '
+        'the open sheet', (tester) async {
+      final answer = Completer<String?>();
+      when(
+        () => service.redeemReward(
+          channelId: any(named: 'channelId'),
+          reward: any(named: 'reward'),
+          authToken: any(named: 'authToken'),
+          userInput: any(named: 'userInput'),
+        ),
+      ).thenAnswer((_) => answer.future);
+      context = const CommunityPointsContext(
+        balance: 1000,
+        rewards: [_hydrate, _song],
+      );
+      await store.refreshPoints();
+      tester.view
+        ..physicalSize = const Size(800, 1400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showOnsetSheet<void>(
+                  context: context,
+                  builder: (_) =>
+                      ChannelPointsSheet(points: store.points, store: store),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Hydrate'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Redeem'));
+      await tester.pump();
+
+      final hydrate = find.ancestor(
+        of: find.text('Hydrate').first,
+        matching: find.byType(RewardRow),
+      );
+      expect(
+        find.descendant(
+          of: hydrate,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tile(tester, 'Request a song'), isNull);
+      expect(
+        tester
+            .widget<AnimatedOpacity>(
+              find.ancestor(
+                of: find.descendant(
+                  of: find.ancestor(
+                    of: find.text('Request a song'),
+                    matching: find.byType(RewardRow),
+                  ),
+                  matching: find.byType(SheetGlyph),
+                ),
+                matching: find.byType(AnimatedOpacity),
+              ),
+            )
+            .opacity,
+        1,
+      );
+
+      answer.complete(null);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Redeemed “Hydrate”').hitTestable(), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(tile(tester, 'Request a song'), isNotNull);
+      await tester.tap(find.text('Request a song'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your message'), findsOneWidget);
     });
 
     testWidgets('cancel spends nothing', (tester) async {
@@ -337,6 +987,40 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(SnackBarAction, 'Connect'), findsOneWidget);
+    });
+
+    testWidgets('a refusal through the connected Twitch session does not '
+        'ask to connect one', (tester) async {
+      when(
+        () => service.redeemReward(
+          channelId: any(named: 'channelId'),
+          reward: any(named: 'reward'),
+          authToken: any(named: 'authToken'),
+          userInput: any(named: 'userInput'),
+        ),
+      ).thenAnswer((_) async => PointsActionResult.tvSessionRefusedCode);
+      await pump(
+        tester,
+        const CommunityPointsContext(balance: 1000, rewards: [_hydrate]),
+        tvSession: TwitchTvSessionStore(
+          auth: _MockTvAuth(),
+          viewerId: () => '77',
+        ),
+      );
+
+      await tester.tap(find.text('Hydrate'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Redeem'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Twitch refused this with the error “failed integrity check”. '
+          'Try again in a few minutes.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(SnackBarAction), findsNothing);
     });
 
     testWidgets('a channel without rewards says so', (tester) async {
@@ -407,6 +1091,34 @@ void main() {
       expect(
         find.textContaining('Twitch’s anti-bot check refused the bonus'),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('a refusal through the connected Twitch session says so, '
+        'without asking to connect one', (tester) async {
+      when(
+        () => service.claimBonus(
+          channelId: any(named: 'channelId'),
+          claimId: any(named: 'claimId'),
+          authToken: any(named: 'authToken'),
+        ),
+      ).thenAnswer((_) async => PointsActionResult.tvSessionRefusedCode);
+      await pump(tester, withChest);
+
+      await tester.tap(find.text('Collect bonus'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Collect bonus'), findsNothing);
+      expect(
+        find.text(
+          'Twitch refused the bonus with the error “failed integrity check”. '
+          'Reopen the channel in a few minutes to try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Twitch’s anti-bot check refused the bonus'),
+        findsNothing,
       );
     });
   });
@@ -697,6 +1409,34 @@ void main() {
         find.text('Streamers can’t predict on their own channel.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('an integrity refusal offers to connect a Twitch session', (
+      tester,
+    ) async {
+      when(
+        () => service.makePrediction(
+          eventId: any(named: 'eventId'),
+          outcomeId: any(named: 'outcomeId'),
+          points: any(named: 'points'),
+          authToken: any(named: 'authToken'),
+        ),
+      ).thenAnswer((_) async => 'failed integrity check');
+      await pump(
+        tester,
+        CommunityPointsContext(balance: 1000, predictions: [_prediction()]),
+        tvSession: TwitchTvSessionStore(
+          auth: _MockTvAuth(),
+          viewerId: () => '77',
+        ),
+      );
+      await tester.tap(find.text('Yes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bet 10'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('anti-bot check'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'Connect'), findsOneWidget);
     });
   });
 

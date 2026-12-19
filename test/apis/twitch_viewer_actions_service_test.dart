@@ -332,6 +332,29 @@ void main() {
       });
     });
 
+    test(
+      'a long message is cut by characters, never inside an emoji',
+      () async {
+        reply({
+          'data': {
+            'useChatNotificationToken': {'isSuccess': true},
+          },
+        });
+
+        await service.shareResub(
+          channelLogin: 'somechannel',
+          tokenId: 'token-1',
+          message: '😀' * 300,
+          authToken: 'tok',
+        );
+
+        expect(
+          sent()['variables']['message'],
+          '😀' * TwitchViewerActionsService.maxResubMessageLength,
+        );
+      },
+    );
+
     test('isSuccess false is a failure', () async {
       reply({
         'data': {
@@ -349,6 +372,24 @@ void main() {
       );
     });
 
+    test('a base64 token is sent as Twitch gave it', () async {
+      reply({
+        'data': {
+          'useChatNotificationToken': {'isSuccess': true},
+        },
+      });
+
+      expect(
+        await service.shareResub(
+          channelLogin: 'somechannel',
+          tokenId: 'aGk+L3Rva2Vu/x==',
+          authToken: 'tok',
+        ),
+        ViewerActionOutcome.done,
+      );
+      expect(sent()['variables']['tokenID'], 'aGk+L3Rva2Vu/x==');
+    });
+
     test('a bad login or token is never sent', () async {
       expect(
         await service.shareResub(
@@ -361,7 +402,15 @@ void main() {
       expect(
         await service.shareResub(
           channelLogin: 'somechannel',
-          tokenId: 'bad token',
+          tokenId: '',
+          authToken: 'tok',
+        ),
+        ViewerActionOutcome.failed,
+      );
+      expect(
+        await service.shareResub(
+          channelLogin: 'somechannel',
+          tokenId: 'a' * 257,
           authToken: 'tok',
         ),
         ViewerActionOutcome.failed,

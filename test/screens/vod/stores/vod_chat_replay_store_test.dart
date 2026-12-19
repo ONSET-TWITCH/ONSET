@@ -76,6 +76,7 @@ void main() {
     List<Duration> backoff = const [Duration.zero, Duration.zero],
     Duration seekDebounce = Duration.zero,
     Duration minFetchGap = Duration.zero,
+    bool ownsAssets = true,
   }) {
     final s = VodChatReplayStore(
       vod: vod ?? _vod(),
@@ -87,6 +88,7 @@ void main() {
       backoff: backoff,
       seekDebounce: seekDebounce,
       minFetchGap: minFetchGap,
+      ownsAssets: ownsAssets,
     );
     created = s;
     return s;
@@ -594,4 +596,18 @@ void main() {
     expect(requests, [0]);
     verify(() => assets.dispose()).called(1);
   });
+
+  test(
+    'a live chat\'s assets are borrowed, never loaded nor released',
+    () async {
+      store = build(ownsAssets: false);
+      await settle();
+      store.dispose();
+      created = null;
+      await settle();
+
+      verifyNever(() => assets.init());
+      verifyNever(() => assets.dispose());
+    },
+  );
 }

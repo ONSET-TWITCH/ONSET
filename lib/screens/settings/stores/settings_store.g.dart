@@ -70,6 +70,11 @@ SettingsStore _$SettingsStoreFromJson(
           ?.map((e) => e as String)
           .toList() ??
       []
+  ..dismissedResubTokens =
+      (json['dismissedResubTokens'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      []
   ..hideViewerCount = json['hideViewerCount'] as bool? ?? false
   ..streamPreviews = json['streamPreviews'] as bool? ?? true
   ..mutePreviews = json['mutePreviews'] as bool? ?? true
@@ -309,6 +314,7 @@ Map<String, dynamic> _$SettingsStoreToJson(
   'feedbackPromptAtOpen': instance.feedbackPromptAtOpen,
   'feedbackPromptDone': instance.feedbackPromptDone,
   'seenNewFeatures': instance.seenNewFeatures,
+  'dismissedResubTokens': instance.dismissedResubTokens,
   'hideViewerCount': instance.hideViewerCount,
   'streamPreviews': instance.streamPreviews,
   'mutePreviews': instance.mutePreviews,
@@ -950,6 +956,28 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     _$seenNewFeaturesAtom.reportWrite(value, super.seenNewFeatures, () {
       super.seenNewFeatures = value;
     });
+  }
+
+  late final _$dismissedResubTokensAtom = Atom(
+    name: '_SettingsStoreBase.dismissedResubTokens',
+    context: context,
+  );
+
+  @override
+  List<String> get dismissedResubTokens {
+    _$dismissedResubTokensAtom.reportRead();
+    return super.dismissedResubTokens;
+  }
+
+  @override
+  set dismissedResubTokens(List<String> value) {
+    _$dismissedResubTokensAtom.reportWrite(
+      value,
+      super.dismissedResubTokens,
+      () {
+        super.dismissedResubTokens = value;
+      },
+    );
   }
 
   late final _$hideViewerCountAtom = Atom(
@@ -3026,6 +3054,18 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
   }
 
   @override
+  void dismissResub(String tokenId) {
+    final _$actionInfo = _$_SettingsStoreBaseActionController.startAction(
+      name: '_SettingsStoreBase.dismissResub',
+    );
+    try {
+      return super.dismissResub(tokenId);
+    } finally {
+      _$_SettingsStoreBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void markNotInterested(String userId, String name) {
     final _$actionInfo = _$_SettingsStoreBaseActionController.startAction(
       name: '_SettingsStoreBase.markNotInterested',
@@ -3193,6 +3233,7 @@ appOpens: ${appOpens},
 feedbackPromptAtOpen: ${feedbackPromptAtOpen},
 feedbackPromptDone: ${feedbackPromptDone},
 seenNewFeatures: ${seenNewFeatures},
+dismissedResubTokens: ${dismissedResubTokens},
 hideViewerCount: ${hideViewerCount},
 streamPreviews: ${streamPreviews},
 mutePreviews: ${mutePreviews},

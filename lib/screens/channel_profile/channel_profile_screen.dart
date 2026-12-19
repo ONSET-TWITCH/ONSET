@@ -37,6 +37,7 @@ import 'package:onset/utils/modal_bottom_sheet.dart';
 import 'package:onset/utils/settings_lookup.dart';
 import 'package:onset/utils/share_link.dart';
 import 'package:onset/widgets/alert_message.dart';
+import 'package:onset/widgets/measured_height.dart';
 import 'package:onset/widgets/sheet/sheet_glyph.dart';
 import 'package:onset/widgets/skeleton_loader.dart';
 import 'package:onset/widgets/state_views.dart';
@@ -694,7 +695,7 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen>
               tabsHeight: tabsHeight,
               title: name,
               banner: ProfileBanner(profile: profile),
-              content: ProfileMeasured(
+              content: MeasuredHeight(
                 onHeight: _onHeaderHeight,
                 child: ProfileHeader(
                   login: widget.login,

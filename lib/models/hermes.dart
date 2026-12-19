@@ -61,11 +61,11 @@ class HermesMessage {
     }
   }
 
-  /// How often the server expects to hear from us, from the `welcome` frame.
+  /// How often the server sends a keepalive, from the `welcome` frame.
   ///
   /// Measured at 15 seconds. Read rather than hardcoded so a server-side change
   /// does not silently turn into dropped connections — but clamped, because a
-  /// zero would arm a zero-interval ping timer and a zero silence timeout.
+  /// zero would arm a zero silence timeout.
   Duration? get keepaliveInterval {
     final seconds = _welcome?['keepaliveSec'];
     if (seconds is! num) return null;

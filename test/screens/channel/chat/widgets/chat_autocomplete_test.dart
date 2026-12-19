@@ -202,6 +202,20 @@ void main() {
     expect(text.text, 'gg @kaelith ');
   });
 
+  testWidgets('a 40 dp mention chip takes taps over 48 dp', (tester) async {
+    text.text = 'gg @ka';
+    when(() => chat.showMentionAutocomplete).thenReturn(true);
+    when(() => chat.matchingChatters).thenReturn(const ['kaelith']);
+    await pump(tester);
+    final pill = find.ancestor(
+      of: find.text('@kaelith'),
+      matching: find.byType(InkWell),
+    );
+    expect(tester.getSize(pill.first).height, 40);
+    await tester.tapAt(tester.getRect(pill.first).topCenter.translate(0, -3));
+    expect(text.text, 'gg @kaelith ');
+  });
+
   testWidgets('send pops in with text, and only then', (tester) async {
     await pump(tester);
     expect(find.byTooltip('Send'), findsNothing);

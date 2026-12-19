@@ -174,6 +174,8 @@ const _endsWithSentence = {
 /// Names and words that keep their capital inside an English sentence.
 const _properNouns = {
   'VIPs',
+  'VOD',
+  'VODs',
   'ONSET',
   'Twitch',
   'Hype',

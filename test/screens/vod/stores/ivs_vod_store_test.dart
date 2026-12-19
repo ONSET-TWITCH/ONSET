@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' show reaction;
 import 'package:mocktail/mocktail.dart';
@@ -14,6 +15,8 @@ import 'package:onset/screens/vod/stores/ivs_vod_store.dart';
 import 'package:onset/screens/vod/vod_overlay.dart';
 import 'package:onset/screens/vod/vod_player_controller.dart';
 import 'package:onset/screens/vod/widgets/vod_video.dart';
+import 'package:onset/services/audio_focus.dart';
+import 'package:onset/services/background_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../fixtures/vod_responses.dart';
@@ -1405,6 +1408,175 @@ void main() {
       await settle();
 
       expect(native.callsNamed('pause'), isEmpty);
+    });
+  });
+
+  group('outside the app', () {
+    const audioChannel = MethodChannel('onset/background-audio-vod-test');
+    const focusChannel = MethodChannel('onset/audio-focus-vod-test');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late List<MethodCall> audioCalls;
+    late List<String> focusCalls;
+
+    setUp(() {
+      audioCalls = [];
+      focusCalls = [];
+      messenger
+        ..setMockMethodCallHandler(audioChannel, (call) async {
+          audioCalls.add(call);
+          return null;
+        })
+        ..setMockMethodCallHandler(focusChannel, (call) async {
+          focusCalls.add(call.method);
+          return call.method == 'request' ? true : null;
+        });
+    });
+
+    tearDown(() {
+      messenger
+        ..setMockMethodCallHandler(audioChannel, null)
+        ..setMockMethodCallHandler(focusChannel, null);
+    });
+
+    Future<IvsVodStore> start() async {
+      final s = IvsVodStore(
+        vodId: '123',
+        vodService: service,
+        settingsStore: settingsStore,
+        knownLength: const Duration(hours: 2),
+        recoveryPolicy: instantPolicy(),
+        mediaTitle: 'Streamer',
+        mediaSubtitle: 'Live right now',
+        backgroundAudio: BackgroundAudio(
+          channel: audioChannel,
+          supported: true,
+        ),
+        audioFocus: AudioFocus(channel: focusChannel, supported: true),
+        backgroundPauseDelay: Duration.zero,
+      );
+      created = s;
+      await s.ready;
+      await settleMany();
+      return s;
+    }
+
+    Future<void> press(String action) => messenger.handlePlatformMessage(
+      audioChannel.name,
+      audioChannel.codec.encodeMethodCall(
+        MethodCall('command', {'action': action}),
+      ),
+      (_) {},
+    );
+
+    test('the media notification shows the video once it plays', () async {
+      settingsStore.backgroundAudio = true;
+      store = await start();
+      expect(audioCalls, isEmpty);
+
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+      expect(audioCalls.last.method, 'show');
+      expect((audioCalls.last.arguments as Map)['title'], 'Streamer');
+      expect((audioCalls.last.arguments as Map)['subtitle'], 'Live right now');
+      expect((audioCalls.last.arguments as Map)['playing'], isTrue);
+
+      await press('pause');
+      await settle();
+      expect(native.callsNamed('pause'), hasLength(1));
+      await native.emit({'type': 'state', 'state': 'READY'});
+      await settle();
+      expect((audioCalls.last.arguments as Map)['playing'], isFalse);
+
+      await press('play');
+      await settle();
+      expect(native.callsNamed('play'), hasLength(1));
+
+      store.dispose();
+      created = null;
+      await settle();
+      expect(audioCalls.last.method, 'hide');
+    });
+
+    test('no notification without background audio', () async {
+      store = await start();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+
+      expect(audioCalls, isEmpty);
+    });
+
+    test('headphones only: the speaker pauses it in the background', () async {
+      settingsStore
+        ..backgroundAudio = true
+        ..backgroundAudioHeadphonesOnly = true;
+      var headphones = false;
+      messenger.setMockMethodCallHandler(focusChannel, (call) async {
+        focusCalls.add(call.method);
+        if (call.method == 'headphonesConnected') return headphones;
+        return call.method == 'request' ? true : null;
+      });
+      store = await start();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+
+      headphones = true;
+      await store.handleAppBackground();
+      expect(native.callsNamed('pause'), isEmpty);
+
+      headphones = false;
+      await store.handleAppBackground();
+      expect(native.callsNamed('pause'), hasLength(1));
+    });
+
+    test('the sound is held while it plays, and let go', () async {
+      store = await start();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+      expect(focusCalls, ['request']);
+
+      await native.emit({'type': 'state', 'state': 'READY'});
+      await settle();
+      expect(focusCalls, ['request', 'abandon']);
+    });
+
+    test('a call pauses it, its end plays it again', () async {
+      store = await start();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+
+      await messenger.handlePlatformMessage(
+        focusChannel.name,
+        focusChannel.codec.encodeMethodCall(
+          const MethodCall('change', {'state': 'lossTransient'}),
+        ),
+        (_) {},
+      );
+      expect(native.callsNamed('pause'), hasLength(1));
+      await native.emit({'type': 'state', 'state': 'READY'});
+      await messenger.handlePlatformMessage(
+        focusChannel.name,
+        focusChannel.codec.encodeMethodCall(
+          const MethodCall('change', {'state': 'gain'}),
+        ),
+        (_) {},
+      );
+      expect(native.callsNamed('play'), hasLength(1));
+    });
+
+    test('another player on top has the notification and the sound', () async {
+      settingsStore.backgroundAudio = true;
+      store = await start();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+      audioCalls.clear();
+      focusCalls.clear();
+
+      store.setFocused(false);
+      await settle();
+
+      expect(audioCalls.single.method, 'hide');
+      expect(focusCalls, ['abandon']);
     });
   });
 }

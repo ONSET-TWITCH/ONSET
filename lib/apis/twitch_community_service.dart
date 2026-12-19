@@ -5,6 +5,7 @@ import 'package:onset/constants.dart';
 import 'package:onset/models/channel_leaderboards.dart';
 import 'package:onset/models/chat_identity.dart';
 import 'package:onset/models/community_goal.dart';
+import 'package:onset/models/creator_goal.dart';
 import 'package:onset/models/drop_campaign.dart';
 import 'package:onset/models/emote_traits.dart';
 import 'package:onset/models/legendary_collection.dart';
@@ -183,6 +184,34 @@ class TwitchCommunityService extends BaseApiClient {
       '...CommunityPointsImageFragment } amountNeeded pointsContributed '
       'smallContribution perStreamUserMaximumContribution isInStock startedAt '
       'endedAt type }';
+
+  static const _creatorGoalsQuery =
+      'query OnsetCreatorGoals(\$id: ID!) { user(id: \$id) { channel { goals '
+      '{ edges { node { id state contributionType currentContributions '
+      'targetContributions description } } } } } }';
+
+  Future<List<CreatorGoal>?> getCreatorGoals({
+    required String channelId,
+  }) async {
+    if (!_numericId.hasMatch(channelId)) return null;
+    final body = await _ask('OnsetCreatorGoals', _creatorGoalsQuery, {
+      'id': channelId,
+    });
+    if (body case {
+      'data': {
+        'user': {'channel': {'goals': {'edges': final List<dynamic> edges}}},
+      },
+    }) {
+      return [
+        for (final edge in edges)
+          if (edge case {
+            'node': final Map<dynamic, dynamic> node,
+          } when node['state'] == 'ACTIVE')
+            ?CreatorGoal.tryParse(node),
+      ];
+    }
+    return null;
+  }
 
   static const _goalContributionsQuery =
       'query CommunityGoalUserContributionsQuery(\$id: ID!) { user(id: \$id) '

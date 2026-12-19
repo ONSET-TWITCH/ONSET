@@ -24,6 +24,21 @@ mixin _$ChannelEventsStore on ChannelEventsStoreBase, Store {
     () => super.canShareResub,
     name: 'ChannelEventsStoreBase.canShareResub',
   )).value;
+  Computed<bool>? _$showResubBannerComputed;
+
+  @override
+  bool get showResubBanner => (_$showResubBannerComputed ??= Computed<bool>(
+    () => super.showResubBanner,
+    name: 'ChannelEventsStoreBase.showResubBanner',
+  )).value;
+  Computed<List<CreatorGoal>>? _$bannerGoalsComputed;
+
+  @override
+  List<CreatorGoal> get bannerGoals =>
+      (_$bannerGoalsComputed ??= Computed<List<CreatorGoal>>(
+        () => super.bannerGoals,
+        name: 'ChannelEventsStoreBase.bannerGoals',
+      )).value;
 
   late final _$_sharingWatchStreakAtom = Atom(
     name: 'ChannelEventsStoreBase._sharingWatchStreak',
@@ -413,6 +428,26 @@ mixin _$ChannelEventsStore on ChannelEventsStoreBase, Store {
     );
   }
 
+  late final _$_redeemingRewardIdAtom = Atom(
+    name: 'ChannelEventsStoreBase._redeemingRewardId',
+    context: context,
+  );
+
+  String? get redeemingRewardId {
+    _$_redeemingRewardIdAtom.reportRead();
+    return super._redeemingRewardId;
+  }
+
+  @override
+  String? get _redeemingRewardId => redeemingRewardId;
+
+  @override
+  set _redeemingRewardId(String? value) {
+    _$_redeemingRewardIdAtom.reportWrite(value, super._redeemingRewardId, () {
+      super._redeemingRewardId = value;
+    });
+  }
+
   late final _$_goalsAtom = Atom(
     name: 'ChannelEventsStoreBase._goals',
     context: context,
@@ -430,6 +465,24 @@ mixin _$ChannelEventsStore on ChannelEventsStoreBase, Store {
   set _goals(List<CreatorGoal> value) {
     _$_goalsAtom.reportWrite(value, super._goals, () {
       super._goals = value;
+    });
+  }
+
+  late final _$_hiddenGoalsAtom = Atom(
+    name: 'ChannelEventsStoreBase._hiddenGoals',
+    context: context,
+  );
+
+  @override
+  Set<String> get _hiddenGoals {
+    _$_hiddenGoalsAtom.reportRead();
+    return super._hiddenGoals;
+  }
+
+  @override
+  set _hiddenGoals(Set<String> value) {
+    _$_hiddenGoalsAtom.reportWrite(value, super._hiddenGoals, () {
+      super._hiddenGoals = value;
     });
   }
 
@@ -623,6 +676,18 @@ mixin _$ChannelEventsStore on ChannelEventsStoreBase, Store {
   }
 
   @override
+  void dismissGoal(String id) {
+    final _$actionInfo = _$ChannelEventsStoreBaseActionController.startAction(
+      name: 'ChannelEventsStoreBase.dismissGoal',
+    );
+    try {
+      return super.dismissGoal(id);
+    } finally {
+      _$ChannelEventsStoreBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void clearCelebration() {
     final _$actionInfo = _$ChannelEventsStoreBaseActionController.startAction(
       name: 'ChannelEventsStoreBase.clearCelebration',
@@ -650,7 +715,9 @@ mixin _$ChannelEventsStore on ChannelEventsStoreBase, Store {
   String toString() {
     return '''
 canShareWatchStreak: ${canShareWatchStreak},
-canShareResub: ${canShareResub}
+canShareResub: ${canShareResub},
+showResubBanner: ${showResubBanner},
+bannerGoals: ${bannerGoals}
     ''';
   }
 }

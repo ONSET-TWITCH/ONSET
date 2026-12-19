@@ -33,6 +33,24 @@ class VodForbiddenException extends ApiException {
   final String? reason;
 }
 
+@immutable
+class LiveArchive {
+  const LiveArchive({required this.streamId, this.vodId});
+
+  final String streamId;
+
+  final String? vodId;
+}
+
+@immutable
+class RecordingPlaylist {
+  const RecordingPlaylist({required this.mediaUrl, required this.length});
+
+  final String mediaUrl;
+
+  final Duration length;
+}
+
 /// Why usher refused a VOD playlist.
 enum VodPlaybackProblem {
   subscriberOnly,
@@ -180,10 +198,35 @@ class TwitchVodService extends BaseApiClient {
       'mutation UpdateUserViewedVideo(\$input: UpdateUserViewedVideoInput!) '
       '{ updateUserViewedVideo(input: \$input) { video { id } } }';
 
+  static const _liveArchiveQuery =
+      'query LiveArchive(\$login: String!) { user(login: \$login) { '
+      'stream { id archiveVideo { id status } } } }';
+
+  static final _login = RegExp(r'^[a-z0-9_]{1,25}$');
+
+  static final _totalSecs = RegExp(r'#EXT-X-TWITCH-TOTAL-SECS:([0-9.]+)');
+
+  static final _bandwidth = RegExp(r'BANDWIDTH=([0-9]+)');
+
+  static const _headBytes = 'bytes=0-2047';
+
   static const _tokenQuery =
       'query VodToken(\$id: ID!) { videoPlaybackAccessToken(id: \$id, '
       'params: {platform: "web", playerBackend: "mediaplayer", '
       'playerType: "site"}) { value signature } }';
+
+  static const _vodMetaQuery =
+      'query VodMeta(\$id: ID!) { video(id: \$id) { '
+      'broadcastType createdAt seekPreviewsURL owner { login } } }';
+
+  static const _bypassQualities = [
+    'chunked',
+    '1080p60',
+    '720p60',
+    '480p30',
+    '360p30',
+    '160p30',
+  ];
 
   final Dio _http;
   final PlaybackTokenCache _tokens;
@@ -694,8 +737,8 @@ class TwitchVodService extends BaseApiClient {
     }
   }
 
-  /// Usher master playlist URL for the VOD (token + signature). Throws
-  /// [VodForbiddenException] when the token denies playback.
+  /// Usher master playlist URL for the VOD (token + signature). When the
+  /// token denies playback, retries anonymously before building the URL.
   ///
   /// [anonymous] skips the viewer's web token (when usher keeps refusing
   /// the tokens asked with it).
@@ -705,13 +748,23 @@ class TwitchVodService extends BaseApiClient {
     bool anonymous = false,
   }) async {
     final id = normalizeVodId(vodId);
-    final token = await _getToken(
+    var token = await _getToken(
       id,
       forceFresh: forceFreshToken,
       anonymous: anonymous,
     );
-    final access = VodAccessInfo.fromTokenValue(token.value);
-    if (access.forbidden) throw VodForbiddenException(access.reason);
+    var access = VodAccessInfo.fromTokenValue(token.value);
+    var blocked = access.forbidden || access.restrictedBitrates.isNotEmpty;
+    if (blocked && !anonymous) {
+      token = await _getToken(id, forceFresh: true, anonymous: true);
+      access = VodAccessInfo.fromTokenValue(token.value);
+      blocked = access.forbidden || access.restrictedBitrates.isNotEmpty;
+    }
+    if (blocked) {
+      final bypassUrl = await _tryVodCdnBypass(id);
+      if (bypassUrl != null) return bypassUrl;
+      throw VodForbiddenException(access.reason);
+    }
     final params = vodUsherQueryParameters(
       signature: token.signature,
       token: token.value,
@@ -721,6 +774,151 @@ class TwitchVodService extends BaseApiClient {
         .map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}')
         .join('&');
     return '$_usherVodBase/$id.m3u8?$query';
+  }
+
+  Future<String?> _tryVodCdnBypass(String id) async {
+    try {
+      final data = await _gql('VodMeta', _vodMetaQuery, {'id': id});
+      final video = data['video'];
+      if (video is! Map) return null;
+      final previewsUrl = video['seekPreviewsURL'] as String?;
+      final broadcastType = (video['broadcastType'] as String?)?.toLowerCase();
+      final createdAt = video['createdAt'] as String?;
+      final owner = video['owner'] is Map
+          ? (video['owner'] as Map)['login'] as String?
+          : null;
+      if (previewsUrl == null || broadcastType == null) return null;
+      final previewUri = Uri.tryParse(previewsUrl);
+      if (previewUri == null) return null;
+      final domain = previewUri.host;
+      final segments = previewUri.pathSegments;
+      final storyIdx = segments.indexWhere((s) => s.contains('storyboards'));
+      if (storyIdx < 1) return null;
+      final vodSpecialId = segments[storyIdx - 1];
+      final isOldUpload = broadcastType == 'upload' &&
+          createdAt != null &&
+          DateTime.tryParse(createdAt)
+                  ?.isBefore(DateTime.now().subtract(const Duration(days: 7))) ==
+              true;
+      for (final quality in _bypassQualities) {
+        final String url;
+        switch (broadcastType) {
+          case 'highlight':
+            url =
+                'https://$domain/$vodSpecialId/$quality/highlight-$id.m3u8';
+          case 'upload' when isOldUpload && owner != null:
+            url =
+                'https://$domain/$owner/$id/$vodSpecialId/$quality/index-dvr.m3u8';
+          default:
+            url =
+                'https://$domain/$vodSpecialId/$quality/index-dvr.m3u8';
+        }
+        try {
+          final response = await _http.head<void>(
+            url,
+            options: Options(validateStatus: (_) => true),
+          );
+          final status = response.statusCode ?? 0;
+          if (status >= 200 && status < 300) return url;
+        } catch (_) {
+          continue;
+        }
+      }
+      return null;
+    } catch (e) {
+      debugPrint('CDN bypass failed: ${e.runtimeType}');
+      return null;
+    }
+  }
+
+  Future<LiveArchive?> getLiveArchive(String login) async {
+    final name = login.toLowerCase();
+    if (!_login.hasMatch(name)) return null;
+    final data = await _gql('LiveArchive', _liveArchiveQuery, {'login': name});
+    final user = data['user'];
+    final stream = user is Map ? user['stream'] : null;
+    if (stream is! Map || stream['id'] is! String) return null;
+    final archive = stream['archiveVideo'];
+    final recording =
+        archive is Map &&
+        archive['status'] == 'RECORDING' &&
+        archive['id'] is String;
+    return LiveArchive(
+      streamId: stream['id'] as String,
+      vodId: recording ? tryNormalizeVodId(archive['id'] as String) : null,
+    );
+  }
+
+  Future<RecordingPlaylist?> openRecordingPlaylist(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return null;
+    if (uri.host != 'usher.ttvnw.net') {
+      if (uri.path.endsWith('.m3u8') &&
+          uri.host.endsWith('.cloudfront.net')) {
+        final length = await recordingLength(url);
+        if (length == null) return null;
+        return RecordingPlaylist(mediaUrl: url, length: length);
+      }
+      return null;
+    }
+    try {
+      final response = await _http.get<String>(
+        url,
+        options: Options(
+          validateStatus: (_) => true,
+          responseType: ResponseType.plain,
+        ),
+      );
+      final status = response.statusCode ?? 0;
+      if (status < 200 || status >= 300) return null;
+      final mediaUrl = _lightestMedia(response.data ?? '');
+      if (mediaUrl == null) return null;
+      final length = await recordingLength(mediaUrl);
+      if (length == null) return null;
+      return RecordingPlaylist(mediaUrl: mediaUrl, length: length);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Duration?> recordingLength(String mediaUrl) async {
+    if (Uri.tryParse(mediaUrl)?.scheme != 'https') return null;
+    try {
+      final response = await _http.get<String>(
+        mediaUrl,
+        options: Options(
+          headers: {'Range': _headBytes},
+          responseType: ResponseType.plain,
+        ),
+      );
+      final seconds = double.tryParse(
+        _totalSecs.firstMatch(response.data ?? '')?.group(1) ?? '',
+      );
+      if (seconds == null || seconds <= 0) return null;
+      return Duration(milliseconds: (seconds * 1000).round());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _lightestMedia(String master) {
+    String? best;
+    int? bestBandwidth;
+    int? pending;
+    for (final line in const LineSplitter().convert(master)) {
+      if (line.startsWith('#EXT-X-STREAM-INF:')) {
+        pending = int.tryParse(_bandwidth.firstMatch(line)?.group(1) ?? '');
+      } else if (line.isNotEmpty && !line.startsWith('#')) {
+        if (Uri.tryParse(line)?.scheme == 'https' &&
+            (bestBandwidth == null ||
+                (pending != null && pending < bestBandwidth))) {
+          best = line;
+          bestBandwidth = pending ?? bestBandwidth ?? 0;
+        }
+        pending = null;
+      }
+    }
+    return best;
   }
 
   /// Asks usher why a playlist is refused. Never throws and never logs the
@@ -1012,7 +1210,8 @@ class TwitchVodService extends BaseApiClient {
     );
     // A refused token is not kept: once the video opens to the viewer
     // (subscribed, unblocked), the next try must ask again.
-    if (!VodAccessInfo.fromTokenValue(value).forbidden) {
+    final info = VodAccessInfo.fromTokenValue(value);
+    if (!info.forbidden && info.restrictedBitrates.isEmpty) {
       _tokens.put(key, accessToken);
     }
     return accessToken;

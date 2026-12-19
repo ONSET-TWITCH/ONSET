@@ -79,7 +79,6 @@ class HermesClient {
 
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _socketSubscription;
-  Timer? _keepaliveTimer;
   Timer? _silenceTimer;
   Timer? _reconnectTimer;
 
@@ -111,7 +110,7 @@ class HermesClient {
   var _paused = false;
 
   /// Closes the socket while the app is in the background, keeping the wanted
-  /// topics for [resume]. Saves the pings and reconnects of a socket nobody
+  /// topics for [resume]. Saves the reconnects of a socket nobody
   /// is looking at (background audio, picture-in-picture).
   void pause() {
     if (_disposed || _paused) return;
@@ -317,7 +316,6 @@ class HermesClient {
   void _onWelcome(HermesMessage message) {
     _reconnectAttempts = 0;
     _keepalive = message.keepaliveInterval ?? _defaultKeepalive;
-    _armKeepalive();
 
     // Subscriptions do not survive a new session: the ids are per-session, so
     // the old map is stale rather than merely incomplete.
@@ -389,17 +387,6 @@ class HermesClient {
     );
   }
 
-  void _armKeepalive() {
-    _keepaliveTimer?.cancel();
-    // Comfortably inside the server's window, so a late tick is not fatal.
-    final interval = Duration(
-      milliseconds: (_keepalive.inMilliseconds * 0.6).round(),
-    );
-    _keepaliveTimer = Timer.periodic(interval, (_) {
-      _send({'id': _newId(), 'type': 'ping', 'timestamp': _timestamp()});
-    });
-  }
-
   void _armSilenceTimer() {
     _silenceTimer?.cancel();
     _silenceTimer = Timer(_keepalive * _silenceFactor, () {
@@ -432,8 +419,6 @@ class HermesClient {
 
   void _teardownSocket() {
     _sessionReady = false;
-    _keepaliveTimer?.cancel();
-    _keepaliveTimer = null;
     _silenceTimer?.cancel();
     _silenceTimer = null;
 

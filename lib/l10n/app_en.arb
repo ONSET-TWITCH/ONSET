@@ -1131,6 +1131,46 @@
   "@liveCatchUpJumpToLive": {
     "description": "Live catch-up option (Settings › Video): skip to live after a stall. Also in the live video stats."
   },
+  "liveRewind": "Rewind",
+  "@liveRewind": {
+    "description": "The live player's button (bottom row, beside Picture-in-picture) that goes back in the stream, as close to the live edge as its recording allows (about 20 seconds). Not a fixed 10 seconds. Tooltip and screen reader label."
+  },
+  "liveRewindLive": "Live",
+  "@liveRewindLive": {
+    "description": "The button over a rewound live that goes back to the live edge. One short word."
+  },
+  "liveRewindBackToLive": "Back to live",
+  "@liveRewindBackToLive": {
+    "description": "Tooltip of the « Live » button over a rewound live, and the action of the banner above the chat while the live is rewound."
+  },
+  "liveRewindBehind": "\u2212{time}",
+  "@liveRewindBehind": {
+    "description": "The pill over a rewound live (where the latency usually is): how far behind the live the viewer is. A minus sign (U+2212), then the time as M:SS or H:MM:SS.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "2:31"
+      }
+    }
+  },
+  "liveRewindBehindSemantics": "{time} behind the live edge",
+  "@liveRewindBehindSemantics": {
+    "description": "What a screen reader says for that pill. time is M:SS or H:MM:SS.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "2:31"
+      }
+    }
+  },
+  "liveRewindUnavailable": "Couldn’t rewind this stream.",
+  "@liveRewindUnavailable": {
+    "description": "Snackbar when the recording of the live could not be played, so the viewer stays on the live."
+  },
+  "liveRewindLiveChat": "Live chat",
+  "@liveRewindLiveChat": {
+    "description": "The banner above the chat while the stream is rewound: what the chat shows (the live chat, not the chat replay), and the button that switches the chat to it, without moving the video. Short."
+  },
   "settingsBufferProfile": "Buffer profile",
   "@settingsBufferProfile": {
     "description": "Settings › Video › Low-latency player: how much video the player keeps ahead."
@@ -1695,7 +1735,7 @@
   "@settingsCommunityHighlights": {
     "description": "Settings › Chat › Alerts: the switch for pinned polls, predictions and so on above chat."
   },
-  "settingsCommunityHighlightsDetail": "Shows polls, predictions, pinned messages, gift bombs, and raids above chat.",
+  "settingsCommunityHighlightsDetail": "Shows polls, predictions, pinned messages, gift bombs, raids, creator goals, and your resub to share above chat.",
   "@settingsCommunityHighlightsDetail": {
     "description": "Settings › Chat › Alerts: what « Show community highlights » does."
   },
@@ -5288,6 +5328,10 @@
   "latencyReasonStalls": "stalls after catching up",
   "@latencyReasonStalls": {
     "description": "Why auto latency stopped: playing faster kept causing stalls. Lower case."
+  },
+  "latencyReasonDrainStalls": "stalls while draining",
+  "@latencyReasonDrainStalls": {
+    "description": "Why auto latency stopped: on a stream without low latency, draining the buffer caused a stall, so it stays off for the stream. Lower case."
   },
   "latencyReasonStuckFast": "the player stayed at {rate}×",
   "@latencyReasonStuckFast": {
@@ -9764,6 +9808,10 @@
   "@pointsLogInForBalance": {
     "description": "The channel points sheet when the viewer is not logged in."
   },
+  "pointsWebTokenForBalance": "To see your balance, ONSET needs your Twitch web session. Log out and log in again to connect it.",
+  "@pointsWebTokenForBalance": {
+    "description": "The channel points sheet when the viewer is logged in to ONSET but ONSET has no Twitch web session (web token), which the balance needs."
+  },
   "pointsPredictionOpen": "Prediction — open",
   "@pointsPredictionOpen": {
     "description": "The heading of the prediction in the channel points sheet, while it takes bets."
@@ -9795,6 +9843,10 @@
   "pointsBonusBlocked": "Twitch’s anti-bot check refused the bonus. Connect a Twitch session in Settings › Account, then reopen the channel.",
   "@pointsBonusBlocked": {
     "description": "Error message. The channel points sheet when Twitch refuses the bonus to the app."
+  },
+  "pointsBonusBlockedTvSession": "Twitch refused the bonus with the error “failed integrity check”. Reopen the channel in a few minutes to try again.",
+  "@pointsBonusBlockedTvSession": {
+    "description": "Error message. The channel points sheet when Twitch refuses the bonus even through the connected Twitch session."
   },
   "pointsCollectBonus": "Collect bonus",
   "@pointsCollectBonus": {
@@ -9938,9 +9990,61 @@
   "@pointsRedeem": {
     "description": "The button that redeems a reward."
   },
-  "pointsResult": "{status, select, success{Done.} integrityRefused{Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.} notAuthenticated{Twitch rejected the login. Log in again to spend points.} network{Couldn’t reach Twitch. Try again.} other{Twitch refused: {reason}}}",
+  "pointsRedeemed": "Redeemed “{reward}”",
+  "@pointsRedeemed": {
+    "description": "Snackbar once a channel points reward was redeemed. reward is the reward's title as the streamer wrote it.",
+    "placeholders": {
+      "reward": {
+        "type": "String",
+        "example": "Request a song"
+      }
+    }
+  },
+  "pointsRedeemRefused": "{code, select, NOT_FOUND{This reward no longer exists.} FORBIDDEN{You can’t redeem this reward on this channel.} NOT_ENOUGH_POINTS{You don’t have enough points for this reward.} PROPERTIES_MISMATCH{This reward just changed. Check it, then try again.} DUPLICATE_TRANSACTION{This redemption already went through.} TRANSACTION_IN_PROGRESS{This redemption is already in progress.} DISABLED{The streamer turned this reward off.} STREAM_NOT_LIVE{This reward can only be redeemed while the channel is live.} MAX_PER_STREAM{This reward is sold out for this stream.} USER_BANNED{You’re banned from this channel, so you can’t redeem rewards.} CHANNEL_SETTINGS{Your message contains a phrase this channel blocks.} MESSAGE_IS_COMMAND{Your message can’t start with “/”.} MAX_PER_USER_PER_STREAM{You’ve redeemed this reward as many times as this stream allows.} GLOBAL_COOLDOWN{This reward is on cooldown. Try again in a moment.} other{Twitch refused: {code}}}",
+  "@pointsRedeemRefused": {
+    "description": "Snackbar when Twitch refuses to redeem a channel points reward. code is Twitch's error code: the known ones get their own words, any other is shown as it is.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "MAX_PER_USER_PER_STREAM"
+      }
+    }
+  },
+  "pointsRewardCooldown": "Available in {time}",
+  "@pointsRewardCooldown": {
+    "description": "Under a channel points reward on cooldown, ticking every second until it can be redeemed again. One line in a 360 dp row.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "4:12"
+      }
+    }
+  },
+  "pointsRewardPaused": "Paused",
+  "@pointsRewardPaused": {
+    "description": "Under a channel points reward the streamer paused: it can't be redeemed for now."
+  },
+  "pointsRewardSoldOut": "Sold out for this stream",
+  "@pointsRewardSoldOut": {
+    "description": "Under a channel points reward that reached its limit for the current live: it can't be redeemed until the next one. One line in a 360 dp row."
+  },
+  "pointsRewardMissing": "{count, plural, one{You need {points} more point} other{You need {points} more points}}",
+  "@pointsRewardMissing": {
+    "description": "Under a channel points reward the viewer can't afford yet: how many points they still need. count is that number, points the same number as the row writes its cost. One line in a 360 dp row.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "37550"
+      },
+      "points": {
+        "type": "String",
+        "example": "37 550"
+      }
+    }
+  },
+  "pointsResult": "{status, select, success{Done.} integrityRefused{Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.} tvSessionRefused{Twitch refused this with the error “failed integrity check”. Try again in a few minutes.} tvSessionExpired{Your Twitch session expired. Reconnect it, then try again.} notAuthenticated{Twitch rejected the login. Log in again to spend points.} network{Couldn’t reach Twitch. Check your balance before trying again: it may have gone through.} other{Twitch refused: {reason}}}",
   "@pointsResult": {
-    "description": "Snackbar after spending channel points (a reward, a bet, the bonus). status is PointsActionStatus.name; reason is Twitch's own code for an unknown refusal (never translated), or pointsNoReason.",
+    "description": "Snackbar after spending channel points (a reward, a bet, the bonus). status is PointsActionStatus.name (integrityRefused: Twitch’s anti-bot check refused it and no Twitch session is connected; tvSessionRefused: refused even through the connected Twitch session; tvSessionExpired: Twitch rejected the connected Twitch session); reason is Twitch's own code for an unknown refusal (never translated), or pointsNoReason.",
     "placeholders": {
       "status": {
         "type": "String",
@@ -11632,13 +11736,17 @@
   "@goalKindFollowers": {
     "description": "The title of a creator goal counting followers, on the goal banner and in its dialog."
   },
+  "goalKindBits": "Bits goal",
+  "@goalKindBits": {
+    "description": "The title of a creator goal counting the Bits cheered since it started, on the goal banner and in its dialog. Bits is Twitch's name for its virtual currency and stays in English."
+  },
   "goalKindOther": "Goal",
   "@goalKindOther": {
     "description": "The title of a creator goal of a kind ONSET does not know, on the goal banner and in its dialog."
   },
   "goalOrdinal": "{index}/{count}",
   "@goalOrdinal": {
-    "description": "Numbers a goal when the channel runs several at once, before its title on the goal banner (« 1/2 · Sub goal »).",
+    "description": "Numbers a goal when the channel runs several at once, read by screen readers before its title on the goal banner (« 1/2, Sub goal »); not shown on screen.",
     "placeholders": {
       "index": {
         "type": "int",
@@ -11668,11 +11776,15 @@
   },
   "goalReachedTitle": "Goal reached",
   "@goalReachedTitle": {
-    "description": "The title of the dialog that opens when the channel reaches a creator goal, and of the goal banner once the goal is reached."
+    "description": "The snack bar that says the channel reached a creator goal, the title of the goal's dialog once reached, and the words in place of the numbers (« 250 of 250 ») on a reached goal's banner above chat: keep it short."
   },
   "goalReachedBody": "The channel reached this goal. Thanks to everyone who chipped in!",
   "@goalReachedBody": {
     "description": "The text of the goal reached dialog."
+  },
+  "goalHide": "Hide goal",
+  "@goalHide": {
+    "description": "Tooltip and screen-reader label of the close button on a creator goal banner above chat. The goal stays hidden until the viewer leaves the channel."
   },
   "vodSeekValueChapter": "{value}, {chapter}",
   "@vodSeekValueChapter": {
@@ -12117,7 +12229,7 @@
   },
   "goalReachedDetails": "Details",
   "@goalReachedDetails": {
-    "description": "The snack bar that says a goal was reached while the video fills the screen or the viewer types: opens the goal."
+    "description": "The action of the snack bar that says a goal was reached: opens the goal."
   },
   "pollVoteSend": "Vote",
   "@pollVoteSend": {
@@ -12165,7 +12277,7 @@
   },
   "resubShareTitle": "{months, plural, one{Share your {months}-month sub} other{Share your {months}-month sub}}",
   "@resubShareTitle": {
-    "description": "Title of the card atop the channel points panel when Twitch lets the viewer announce their sub anniversary (resub) in this chat.",
+    "description": "Title of the card atop the channel points panel, and of the banner above chat, when Twitch lets the viewer announce their sub anniversary (resub) in this chat. The banner is narrow: it may wrap to two lines.",
     "placeholders": {
       "months": {
         "type": "int",
@@ -12187,7 +12299,7 @@
   },
   "resubShareSend": "Share",
   "@resubShareSend": {
-    "description": "The resub share dialog's button that posts the resub in chat."
+    "description": "The resub share dialog's button that posts the resub in chat, and the button of the banner above chat that opens that dialog."
   },
   "resubSharedInChat": "Your sub was shared in chat.",
   "@resubSharedInChat": {
@@ -12495,7 +12607,7 @@
   "@communityGoalLogIn": {
     "description": "Line in the community goals sheet for a logged-out viewer."
   },
-  "goalContributionResult": "{status, select, contributed{Thank you! Your points went to the goal.} notEnoughPoints{You don’t have enough points for this.} maxPerStream{You’ve given the most allowed for this stream. Try again next stream.} notOpen{This goal isn’t taking points right now.} refused{Twitch declined this contribution.} integrityRefused{Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.} signedOut{Log in again to contribute from ONSET.} other{Couldn’t reach Twitch. Try again.}}",
+  "goalContributionResult": "{status, select, contributed{Thank you! Your points went to the goal.} notEnoughPoints{You don’t have enough points for this.} maxPerStream{You’ve given the most allowed for this stream. Try again next stream.} notOpen{This goal isn’t taking points right now.} refused{Twitch declined this contribution.} integrityRefused{Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.} signedOut{Log in again to contribute from ONSET.} other{Couldn’t reach Twitch. Check your balance before trying again: it may have gone through.}}",
   "@goalContributionResult": {
     "description": "Snack bar after giving channel points to a community goal.",
     "placeholders": {

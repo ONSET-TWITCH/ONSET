@@ -413,6 +413,16 @@ void main() {
     });
   });
 
+  test('dismissed resub offers keep the last 20', () {
+    final store = SettingsStore.fromJson({});
+    for (var i = 0; i < 25; i++) {
+      store.dismissResub('t$i');
+    }
+    store.dismissResub('t24');
+
+    expect(store.dismissedResubTokens, [for (var i = 5; i < 25; i++) 't$i']);
+  });
+
   group('collapseGiftBombs', () {
     test('is on for a new install (no settings saved yet)', () {
       expect(SettingsStore.fromJson({}).collapseGiftBombs, isTrue);

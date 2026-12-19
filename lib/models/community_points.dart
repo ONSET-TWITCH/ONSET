@@ -28,6 +28,11 @@ class PointsReward {
   /// friends, which need an emote chosen first.
   final String? automaticType;
 
+  final String? prompt;
+  final bool isPaused;
+  final bool isInStock;
+  final DateTime? cooldownExpiresAt;
+
   const PointsReward({
     required this.id,
     required this.title,
@@ -37,6 +42,10 @@ class PointsReward {
     this.backgroundColor,
     this.imageUrl,
     this.automaticType,
+    this.prompt,
+    this.isPaused = false,
+    this.isInStock = true,
+    this.cooldownExpiresAt,
   });
 
   bool get isAutomatic => automaticType != null;
@@ -50,6 +59,16 @@ class PointsReward {
 
   /// Whether [balance] is enough to redeem this.
   bool affordableWith(int? balance) => balance != null && balance >= cost;
+
+  Duration cooldownLeft(DateTime now) {
+    final ends = cooldownExpiresAt;
+    if (ends == null || !ends.isAfter(now)) return Duration.zero;
+    final millis = ends.difference(now).inMilliseconds;
+    return Duration(seconds: (millis + 999) ~/ 1000);
+  }
+
+  bool availableAt(DateTime now) =>
+      !isPaused && isInStock && cooldownLeft(now) == Duration.zero;
 
   static PointsReward? tryParse(Map<String, dynamic> json) {
     final id = json['id'];
@@ -65,6 +84,12 @@ class PointsReward {
       requiresInput: json['isUserInputRequired'] as bool? ?? false,
       backgroundColor: _hexColor(json['backgroundColor'] as String?),
       imageUrl: image is Map<String, dynamic> ? image['url'] as String? : null,
+      prompt: json['prompt'] is String ? json['prompt'] as String : null,
+      isPaused: json['isPaused'] == true,
+      isInStock: json['isInStock'] != false,
+      cooldownExpiresAt: json['cooldownExpiresAt'] is String
+          ? DateTime.tryParse(json['cooldownExpiresAt'] as String)
+          : null,
     );
   }
 
@@ -317,6 +342,10 @@ enum PointsActionStatus {
 
   /// A refusal we have not seen before. [PointsActionResult.rawCode] has it.
   unknown,
+
+  tvSessionRefused,
+
+  tvSessionExpired,
 }
 
 /// The outcome of spending points.
@@ -336,7 +365,15 @@ class PointsActionResult {
   /// Ours, not Twitch's: nothing was sent, so nothing was refused.
   static const busyCode = 'busy';
 
+  static const tvSessionRefusedCode = 'tv_session_refused';
+
+  static const tvSessionExpiredCode = 'tv_session_expired';
+
   bool get isSuccess => status == PointsActionStatus.success;
+
+  bool get needsTvConnect =>
+      status == PointsActionStatus.integrityRefused ||
+      status == PointsActionStatus.tvSessionExpired;
 
   /// Classifies what [_mutate] returned.
   ///
@@ -349,6 +386,13 @@ class PointsActionResult {
   /// a wrong guess here silently relabels a real error.
   factory PointsActionResult.fromError(String? code) {
     if (code == null) return ok;
+
+    if (code == tvSessionRefusedCode) {
+      return PointsActionResult(PointsActionStatus.tvSessionRefused, code);
+    }
+    if (code == tvSessionExpiredCode) {
+      return PointsActionResult(PointsActionStatus.tvSessionExpired, code);
+    }
 
     final normalised = code.toLowerCase();
 
@@ -378,6 +422,16 @@ class PointsActionResult {
           status: status.name,
           reason: rawCode ?? l.pointsNoReason,
         );
+
+  String redeemText(AppLocalizations l, {required String reward}) {
+    if (isSuccess) return l.pointsRedeemed(reward: reward);
+    final code = rawCode;
+    return status == PointsActionStatus.unknown &&
+            code != null &&
+            code != busyCode
+        ? l.pointsRedeemRefused(code: code)
+        : text(l);
+  }
 
   /// [text] in the language on screen.
   String get message => text(L10n.current);

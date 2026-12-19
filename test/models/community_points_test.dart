@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/community_points.dart';
 
 import '../fixtures/prediction_gql_payloads.dart';
@@ -48,7 +49,8 @@ void main() {
     );
     expect(
       PointsActionResult.fromError('request_failed').message,
-      'Couldn’t reach Twitch. Try again.',
+      'Couldn’t reach Twitch. Check your balance before trying again: it may '
+      'have gone through.',
     );
     expect(
       PointsActionResult.fromError('NOT_ENOUGH_POINTS').message,
@@ -58,6 +60,106 @@ void main() {
       const PointsActionResult(PointsActionStatus.unknown).message,
       'Twitch refused: no reason given',
     );
+  });
+
+  test('a refusal through the connected Twitch session does not ask to '
+      'connect one, and an expired session asks to reconnect it', () {
+    final french = lookupAppLocalizations(const Locale('fr'));
+    final refused = PointsActionResult.fromError(
+      PointsActionResult.tvSessionRefusedCode,
+    );
+    final expired = PointsActionResult.fromError(
+      PointsActionResult.tvSessionExpiredCode,
+    );
+
+    expect(refused.status, PointsActionStatus.tvSessionRefused);
+    expect(
+      refused.message,
+      'Twitch refused this with the error “failed integrity check”. '
+      'Try again in a few minutes.',
+    );
+    expect(
+      refused.text(french),
+      'Twitch a refusé cette action avec l’erreur '
+      '«\u00a0failed integrity check\u00a0». '
+      'Réessayez dans quelques minutes.',
+    );
+    expect(refused.needsTvConnect, isFalse);
+    expect(expired.status, PointsActionStatus.tvSessionExpired);
+    expect(
+      expired.redeemText(L10n.english, reward: 'Hydrate'),
+      'Your Twitch session expired. Reconnect it, then try again.',
+    );
+    expect(
+      expired.text(french),
+      'Votre session Twitch a expiré. Reconnectez-la, puis réessayez.',
+    );
+    expect(expired.needsTvConnect, isTrue);
+    expect(
+      PointsActionResult.fromError('failed integrity check').needsTvConnect,
+      isTrue,
+    );
+    expect(PointsActionResult.fromError('unauthorized').needsTvConnect, isFalse);
+  });
+
+  test('a redeem names its reward, words the refusals Twitch documents, '
+      'and keeps any other code', () {
+    final english = L10n.english;
+    final french = lookupAppLocalizations(const Locale('fr'));
+    String redeem(String? code, [AppLocalizations? l]) =>
+        PointsActionResult.fromError(
+          code,
+        ).redeemText(l ?? english, reward: 'Hydrate');
+
+    expect(redeem(null), 'Redeemed “Hydrate”');
+    expect(
+      redeem(null, french),
+      'Récompense échangée\u00a0: «\u00a0Hydrate\u00a0»',
+    );
+    expect(
+      redeem('MAX_PER_USER_PER_STREAM'),
+      'You’ve redeemed this reward as many times as this stream allows.',
+    );
+    expect(
+      redeem('NOT_ENOUGH_POINTS', french),
+      'Vous n’avez pas assez de points pour cette récompense.',
+    );
+    expect(
+      redeem('PROPERTIES_MISMATCH'),
+      'This reward just changed. Check it, then try again.',
+    );
+    expect(
+      redeem('PROPERTIES_MISMATCH', french),
+      'Cette récompense vient de changer. Vérifiez-la, puis réessayez.',
+    );
+    for (final code in const [
+      'NOT_FOUND',
+      'FORBIDDEN',
+      'NOT_ENOUGH_POINTS',
+      'PROPERTIES_MISMATCH',
+      'DUPLICATE_TRANSACTION',
+      'TRANSACTION_IN_PROGRESS',
+      'DISABLED',
+      'STREAM_NOT_LIVE',
+      'MAX_PER_STREAM',
+      'USER_BANNED',
+      'CHANNEL_SETTINGS',
+      'MESSAGE_IS_COMMAND',
+      'MAX_PER_USER_PER_STREAM',
+      'GLOBAL_COOLDOWN',
+    ]) {
+      for (final l in [english, french]) {
+        expect(redeem(code, l), isNot(contains(code)), reason: code);
+      }
+    }
+    expect(redeem('SOMETHING_NEW'), 'Twitch refused: SOMETHING_NEW');
+    expect(
+      redeem('SOMETHING_NEW', french),
+      'Twitch a refusé\u00a0: SOMETHING_NEW',
+    );
+    expect(redeem('busy'), 'Already in progress.');
+    expect(redeem('request_failed'), contains('Check your balance'));
+    expect(redeem('failed integrity check'), contains('anti-bot'));
   });
 
   group('PointsReward.tryParse', () {
@@ -77,6 +179,125 @@ void main() {
       expect(reward.imageUrl, isNull);
       expect(reward.isAutomatic, isFalse);
       expect(reward.isRedeemable, isTrue);
+      expect(reward.prompt, isNull);
+      expect(reward.isPaused, isFalse);
+      expect(reward.isInStock, isTrue);
+      expect(reward.cooldownExpiresAt, isNull);
+      expect(reward.availableAt(DateTime.utc(2026)), isTrue);
+    });
+
+    test('reads the prompt and the availability', () {
+      final reward = PointsReward.tryParse({
+        'id': 'r',
+        'title': 'T',
+        'prompt': 'Say hi',
+        'isPaused': true,
+        'isInStock': false,
+        'cooldownExpiresAt': '2026-12-15T20:04:12Z',
+      })!;
+
+      expect(reward.prompt, 'Say hi');
+      expect(reward.isPaused, isTrue);
+      expect(reward.isInStock, isFalse);
+      expect(reward.cooldownExpiresAt, DateTime.utc(2026, 12, 15, 20, 4, 12));
+    });
+
+    test('wrongly typed availability never drops the reward', () {
+      final reward = PointsReward.tryParse({
+        'id': 'r',
+        'title': 'T',
+        'prompt': 5,
+        'isPaused': 'yes',
+        'isInStock': null,
+        'cooldownExpiresAt': 'soon',
+      })!;
+
+      expect(reward.prompt, isNull);
+      expect(reward.isPaused, isFalse);
+      expect(reward.isInStock, isTrue);
+      expect(reward.cooldownExpiresAt, isNull);
+    });
+
+    test('a cooldown counts whole seconds up, and ends at its time', () {
+      final ends = DateTime.utc(2026, 12, 15, 20, 4, 12);
+      final reward = PointsReward.tryParse({
+        'id': '969a0a2b-c7d6-4896-921f-5b1681ece658',
+        'title': 'VlP king of the hill',
+        'cost': 500000,
+        'isEnabled': true,
+        'isUserInputRequired': false,
+        'backgroundColor': '#3E98F7',
+        'image': null,
+        'isPaused': false,
+        'isInStock': false,
+        'cooldownExpiresAt': '2026-12-15T20:04:12Z',
+      })!;
+
+      expect(
+        reward.cooldownLeft(ends.subtract(const Duration(milliseconds: 1))),
+        const Duration(seconds: 1),
+      );
+      expect(
+        reward.cooldownLeft(ends.subtract(const Duration(minutes: 4))),
+        const Duration(minutes: 4),
+      );
+      expect(
+        reward.availableAt(ends.subtract(const Duration(seconds: 1))),
+        isFalse,
+      );
+      expect(reward.cooldownLeft(ends), Duration.zero);
+      expect(reward.availableAt(ends), isFalse);
+      expect(
+        reward.cooldownLeft(ends.add(const Duration(hours: 1))),
+        Duration.zero,
+      );
+    });
+
+    test('a cooled reward is available again only once Twitch puts it back '
+        'in stock, since it may also have reached its stream limit', () {
+      final now = DateTime.utc(2026, 12, 15, 22, 46, 34);
+      expect(
+        PointsReward(
+          id: '8c265bad',
+          title: 'T',
+          cost: 1,
+          isInStock: false,
+          cooldownExpiresAt: DateTime.utc(2026, 12, 15, 22, 38, 20),
+        ).availableAt(now),
+        isFalse,
+      );
+      expect(
+        PointsReward.tryParse({
+          'id': '8c265bad',
+          'title': 'T',
+          'isInStock': true,
+          'cooldownExpiresAt': null,
+        })!.availableAt(now),
+        isTrue,
+      );
+    });
+
+    test('a paused or sold-out reward is not available', () {
+      final now = DateTime.utc(2026);
+
+      expect(
+        const PointsReward(
+          id: 'r',
+          title: 'T',
+          cost: 1,
+          isPaused: true,
+        ).availableAt(now),
+        isFalse,
+      );
+      expect(
+        const PointsReward(
+          id: 'r',
+          title: 'T',
+          cost: 1,
+          isInStock: false,
+        ).availableAt(now),
+        isFalse,
+      );
     });
 
     test('reads the colour and the image', () {

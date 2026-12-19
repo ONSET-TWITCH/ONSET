@@ -4,6 +4,7 @@ enum CreatorGoalKind {
   newSubs,
   newSubPoints,
   followers,
+  bits,
   other,
 }
 
@@ -54,6 +55,7 @@ class CreatorGoal {
     'NEW_SUBS' => CreatorGoalKind.newSubs,
     'NEW_SUB_POINTS' => CreatorGoalKind.newSubPoints,
     'FOLLOWERS' => CreatorGoalKind.followers,
+    'NEW_BITS' => CreatorGoalKind.bits,
     _ => CreatorGoalKind.other,
   };
 

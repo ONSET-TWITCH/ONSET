@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:onset/apis/base_api_client.dart';
 import 'package:onset/apis/twitch_api.dart' show ClipEligibilityRefusal;
 import 'package:onset/apis/twitch_tv_session_interceptor.dart';
@@ -12,6 +13,7 @@ import 'package:onset/models/community_goal.dart';
 import 'package:onset/models/drop_campaign.dart';
 import 'package:onset/models/follow_result.dart';
 import 'package:onset/models/gif_picker.dart';
+import 'package:onset/models/resub_notification.dart';
 import 'package:onset/models/unban_request.dart';
 import 'package:onset/models/weekly_rewards.dart';
 
@@ -162,7 +164,7 @@ class TwitchViewerActionsService extends BaseApiClient {
     String? message,
   }) {
     final login = channelLogin.toLowerCase();
-    if (!_login.hasMatch(login) || !_opaqueId.hasMatch(tokenId)) {
+    if (!_login.hasMatch(login) || !ResubNotification.isUsableToken(tokenId)) {
       return _failedAtOnce(authToken);
     }
     final text = message?.trim() ?? '';
@@ -175,9 +177,7 @@ class TwitchViewerActionsService extends BaseApiClient {
         'channelLogin': login,
         'tokenID': tokenId,
         if (text.isNotEmpty)
-          'message': text.length > maxResubMessageLength
-              ? text.substring(0, maxResubMessageLength)
-              : text,
+          'message': text.characters.take(maxResubMessageLength).toString(),
       },
       succeeded: (payload) => payload['isSuccess'] == true,
     );

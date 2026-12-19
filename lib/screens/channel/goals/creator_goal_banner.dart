@@ -3,9 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/creator_goal.dart';
-import 'package:onset/theme.dart';
+import 'package:onset/screens/channel/community_highlights/widgets/highlight_card_shell.dart';
 import 'package:onset/utils/context_extensions.dart';
+import 'package:onset/widgets/motion/motion.dart';
+import 'package:onset/widgets/motion/reduce_motion.dart';
+import 'package:onset/widgets/motion/rolling_number.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
+import 'package:onset/widgets/sheet/sheet_glyph.dart';
 
 String creatorGoalTitle(AppLocalizations l, CreatorGoalKind kind) =>
     switch (kind) {
@@ -14,13 +18,15 @@ String creatorGoalTitle(AppLocalizations l, CreatorGoalKind kind) =>
       CreatorGoalKind.newSubs => l.goalKindNewSubs,
       CreatorGoalKind.newSubPoints => l.goalKindNewSubPoints,
       CreatorGoalKind.followers => l.goalKindFollowers,
+      CreatorGoalKind.bits => l.goalKindBits,
       CreatorGoalKind.other => l.goalKindOther,
     };
 
 class CreatorGoalBanner extends StatelessWidget {
-  const CreatorGoalBanner({super.key, required this.goals});
+  const CreatorGoalBanner({super.key, required this.goals, this.onDismiss});
 
   final List<CreatorGoal> Function() goals;
+  final ValueChanged<String>? onDismiss;
 
   static const maxShown = 2;
 
@@ -44,6 +50,10 @@ class CreatorGoalBanner extends StatelessWidget {
                 goal: goal,
                 ordinal: all.length > 1 ? index + 1 : null,
                 count: all.length,
+                onDismiss: switch (onDismiss) {
+                  final dismiss? => () => dismiss(goal.id),
+                  null => null,
+                },
               ),
           ],
         ),
@@ -58,86 +68,136 @@ class CreatorGoalRow extends StatelessWidget {
     required this.goal,
     this.ordinal,
     this.count = 1,
+    this.onDismiss,
   });
 
   final CreatorGoal goal;
   final int? ordinal;
   final int count;
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final colors = SheetColors.of(context);
+    final live = context.onsetColors.live;
     final reached = goal.isReached;
-    final title = reached ? l.goalReachedTitle : creatorGoalTitle(l, goal.kind);
+    final title = reached
+        ? l.goalReachedTitle
+        : goal.description.isEmpty
+        ? null
+        : l.goalKindOther;
+    final name = goal.description.isEmpty
+        ? creatorGoalTitle(l, goal.kind)
+        : goal.description;
     final ordinalText = switch (ordinal) {
       final index? => l.goalOrdinal(index: index, count: count),
       null => null,
     };
     final progress = l.goalProgress(current: goal.current, target: goal.target);
-    void open() {
-      HapticFeedback.selectionClick();
-      showCreatorGoalDetails(context, goal);
-    }
-
-    return Semantics(
-      button: true,
-      onTap: open,
-      label: [?ordinalText, title, progress].join(', '),
-      excludeSemantics: true,
-      child: Material(
-        color: colors.dialog.withValues(alpha: 0.94),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(OnsetTokens.radiusCard),
-          side: BorderSide(
-            color: reached
-                ? context.onsetColors.live.withValues(alpha: 0.45)
-                : colors.ring,
-            width: OnsetTokens.hairlineWidth,
+    const numbersStyle = TextStyle(fontSize: 12.5, height: 1.2);
+    final numbers = ExcludeSemantics(
+      child: reached
+          ? Text(
+              l.goalReachedTitle,
+              style: SheetText.tabular(
+                numbersStyle.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colors.text,
+                ),
+              ),
+            )
+          : RollingNumber(
+              progress,
+              style: numbersStyle.copyWith(
+                fontWeight: FontWeight.w400,
+                color: colors.secondary,
+              ),
+            ),
+    );
+    final bar = _GoalBar(progress: goal.progress, reached: reached);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide =
+            constraints.maxWidth >= MediaQuery.textScalerOf(context).scale(300);
+        return HighlightCardShell(
+          icon: Icons.flag_rounded,
+          glyph: reached ? SheetGlyphKind.check : SheetGlyphKind.flag,
+          accent: reached ? live : null,
+          tint: reached ? live.withValues(alpha: 0.14) : null,
+          title: '',
+          status: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: ExcludeSemantics(
+                    child: Text(
+                      name,
+                      maxLines: goal.description.isEmpty ? 6 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: SheetText.body.copyWith(
+                        color: colors.text,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (wide) numbers,
+            ],
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: open,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 6,
-              children: [
-                Row(
-                  spacing: 8,
+          semanticsLabel: [?ordinalText, ?title, name, progress].join(', '),
+          expanded: false,
+          onToggle: () {
+            HapticFeedback.selectionClick();
+            showCreatorGoalDetails(context, goal);
+          },
+          onDismiss: onDismiss,
+          dismissTooltip: l.goalHide,
+          headline: wide
+              ? bar
+              : Row(
+                  spacing: 10,
                   children: [
-                    Icon(
-                      reached ? Icons.check_circle_rounded : Icons.flag_rounded,
-                      size: 16,
-                      color: reached
-                          ? context.onsetColors.live
-                          : colors.secondary,
-                    ),
-                    Expanded(
-                      child: Text(
-                        [?ordinalText, title].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SheetText.rowDetail.copyWith(
-                          color: colors.text,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      progress,
-                      style: SheetText.rowDetail.copyWith(
-                        color: colors.secondary,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
+                    Expanded(child: bar),
+                    numbers,
                   ],
                 ),
-                _GoalBar(progress: goal.progress),
-              ],
-            ),
+        );
+      },
+    );
+  }
+}
+
+class _GoalBar extends StatelessWidget {
+  const _GoalBar({required this.progress, required this.reached});
+
+  final double progress;
+  final bool reached;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = SheetColors.of(context);
+    final duration = motionDuration(context, const Duration(milliseconds: 420));
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(2),
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(
+          end: reached ? context.onsetColors.live : colors.secondary,
+        ),
+        duration: duration,
+        curve: OnsetMotion.standard,
+        builder: (context, color, _) => TweenAnimationBuilder<double>(
+          tween: Tween(end: progress),
+          duration: duration,
+          curve: OnsetMotion.standard,
+          builder: (context, value, _) => LinearProgressIndicator(
+            value: value,
+            minHeight: 4,
+            color: color,
+            backgroundColor: colors.ring,
           ),
         ),
       ),
@@ -145,44 +205,15 @@ class CreatorGoalRow extends StatelessWidget {
   }
 }
 
-class _GoalBar extends StatelessWidget {
-  const _GoalBar({required this.progress});
-
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(2),
-    child: SizedBox(
-      height: 4,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: progress),
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-        builder: (context, value, _) => LinearProgressIndicator(
-          value: value,
-          minHeight: 4,
-          color: context.onsetColors.live,
-          backgroundColor: SheetColors.of(context).ring,
-        ),
-      ),
-    ),
-  );
-}
-
-enum GoalReachedPresentation { dialog, notice, none }
+enum GoalReachedPresentation { notice, none }
 
 GoalReachedPresentation goalReachedPresentation({
   required bool routeCurrent,
   required bool resumed,
   required bool pip,
-  required bool fullScreen,
-  required bool typing,
-}) {
-  if (!routeCurrent || !resumed || pip) return GoalReachedPresentation.none;
-  if (fullScreen || typing) return GoalReachedPresentation.notice;
-  return GoalReachedPresentation.dialog;
-}
+}) => !routeCurrent || !resumed || pip
+    ? GoalReachedPresentation.none
+    : GoalReachedPresentation.notice;
 
 Future<void> showCreatorGoalDetails(BuildContext context, CreatorGoal goal) =>
     showDialog<void>(
@@ -212,7 +243,7 @@ class CreatorGoalDialog extends StatelessWidget {
               goal.description,
               style: SheetText.row.copyWith(color: colors.text),
             ),
-          _GoalBar(progress: goal.progress),
+          _GoalBar(progress: goal.progress, reached: reached),
           Text(
             l.goalProgress(current: goal.current, target: goal.target),
             style: SheetText.rowDetail.copyWith(color: colors.secondary),

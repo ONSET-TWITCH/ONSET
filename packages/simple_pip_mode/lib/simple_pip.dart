@@ -52,9 +52,7 @@ class SimplePip {
       'autoEnter': autoEnter,
       'seamlessResize': seamlessResize,
     };
-    final bool? enteredSuccessfully =
-        await _channel.invokeMethod('enterPipMode', params);
-    return enteredSuccessfully ?? false;
+    return _invoke('enterPipMode', params);
   }
 
   /// Request setting automatic PIP mode.
@@ -69,18 +67,14 @@ class SimplePip {
       'autoEnter': autoEnter,
       'seamlessResize': seamlessResize,
     };
-    final bool? setSuccessfully =
-        await _channel.invokeMethod('setAutoPipMode', params);
-    return setSuccessfully ?? false;
+    return _invoke('setAutoPipMode', params);
   }
 
   /// Updates the current actions layout with a preset layout
   /// The preset layout is defined by [PipActionsLayout] and it's equivalent enum inside Android src
   Future<bool> setPipActionsLayout(PipActionsLayout layout) async {
     Map params = {'layout': layout.name};
-    final bool? setSuccessfully =
-        await _channel.invokeMethod('setPipLayout', params);
-    return setSuccessfully ?? false;
+    return _invoke('setPipLayout', params);
   }
 
   /// Updates the actions [PipAction.play] and [PipAction.pause]
@@ -97,9 +91,16 @@ class SimplePip {
   /// Only affects media actions layout presets or presets that uses [PipAction.play] or [PipAction.pause] actions.
   Future<bool> setIsPlaying(bool isPlaying) async {
     Map params = {'isPlaying': isPlaying};
-    final bool? setSuccessfully =
-        await _channel.invokeMethod('setIsPlaying', params);
-    return setSuccessfully ?? false;
+    return _invoke('setIsPlaying', params);
+  }
+
+  Future<bool> _invoke(String method, Map params) async {
+    try {
+      final bool? done = await _channel.invokeMethod(method, params);
+      return done ?? false;
+    } on PlatformException {
+      return false;
+    }
   }
 
   SimplePip({this.onPipEntered, this.onPipExited, this.onPipAction}) {

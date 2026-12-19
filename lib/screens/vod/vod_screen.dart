@@ -7,10 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart';
 import 'package:onset/apis/twitch_vod_service.dart';
+import 'package:onset/l10n/enum_labels.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/vod.dart';
 import 'package:onset/models/vod_chapter.dart';
 import 'package:onset/screens/channel/chat/stores/chat_assets_store.dart';
+import 'package:onset/screens/channel/landscape_chat_cycle.dart';
 import 'package:onset/screens/channel/video/audience_labels.dart';
 import 'package:onset/screens/channel/video/content_warning_gate.dart';
 import 'package:onset/screens/channel/video/live_progress.dart';
@@ -43,6 +45,7 @@ import 'package:onset/theme.dart';
 import 'package:onset/utils/content_labels.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/pip_callbacks.dart';
+import 'package:onset/widgets/announce.dart';
 import 'package:onset/widgets/draggable_divider.dart';
 import 'package:simple_pip_mode/actions/pip_actions_layout.dart';
 import 'package:simple_pip_mode/pip_widget.dart';
@@ -135,6 +138,8 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
   late final SettingsStore _settings = context.settingsStore;
   late final TwitchVodService _service = context.twitchVodService;
   late final MiniPlayerStore _miniPlayer = context.miniPlayerStore;
+
+  late final _chatCycle = LandscapeChatCycle(_settings);
 
   final _pipKey = GlobalKey<PipWidgetState>();
 
@@ -479,6 +484,10 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
       settingsStore: _settings,
       startAt: startAt ?? Duration.zero,
       knownLength: Duration(seconds: vod.lengthSeconds),
+      mediaTitle: vod.ownerDisplayName.isEmpty
+          ? vod.ownerLogin
+          : vod.ownerDisplayName,
+      mediaSubtitle: vod.title,
     );
     void fallback() {
       if (!mounted || !identical(_player, store)) return;
@@ -604,18 +613,16 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Double-tap in landscape, like live: overlay → side column → hidden.
   void _cycleLandscapeChatMode() {
     HapticFeedback.lightImpact();
-    if (!_settings.fullScreen) {
-      _settings
-        ..fullScreen = true
-        ..fullScreenChatOverlay = false;
-    } else if (_settings.fullScreenChatOverlay) {
-      _settings.fullScreen = false;
-    } else {
-      _settings.fullScreenChatOverlay = true;
-    }
+    _chatCycle.next();
+    announce(context, _chatCycle.current.label(context.l10n));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.isPortrait) _chatCycle.reset();
   }
 
   void _syncSystemUi({required bool immersive}) {
@@ -859,6 +866,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
         final chatWidth = _settings.chatWidth;
         final leftSide = _settings.landscapeChatLeftSide;
         final cutout = _settings.landscapeCutout;
+        final plainSide = _chatCycle.plainSide;
 
         final playerArea = _buildPlayerArea(landscape: true, hasChat: hasChat);
         final tablet = context.isLargeScreen;
@@ -980,7 +988,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
                 final video = Expanded(
-                  child: tablet
+                  child: tablet && !plainSide
                       ? _buildTabletVideoColumn(playerArea)
                       : playerArea,
                 );
@@ -1042,6 +1050,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
       _player?.dispose();
       _replay?.dispose();
       _upNext?.dispose();
+      _chatCycle.dispose();
       // A video replaced by the next one leaves the system bars and the
       // rotation to the screen now on top.
       if (_hasFocus) {

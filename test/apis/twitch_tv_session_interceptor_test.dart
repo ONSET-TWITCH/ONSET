@@ -6,6 +6,7 @@ import 'package:onset/apis/twitch_report_service.dart';
 import 'package:onset/apis/twitch_tv_session_interceptor.dart';
 import 'package:onset/apis/twitch_viewer_actions_service.dart';
 import 'package:onset/constants.dart';
+import 'package:onset/models/community_points.dart';
 import 'package:onset/models/follow_result.dart';
 import 'package:onset/models/report.dart';
 import 'package:onset/models/twitch_tv_session.dart';
@@ -296,6 +297,43 @@ void main() {
       ).followChannel(channelId: '1000', authToken: 'web-token');
       expect(result, FollowResult.tvSessionExpired);
       expect(rejections, 1);
+    });
+
+    Future<PointsActionStatus> claim() async => PointsActionResult.fromError(
+      await TwitchPointsService(
+        dio,
+      ).claimBonus(channelId: '1', claimId: 'c', authToken: 'web-token'),
+    ).status;
+
+    test('a points refusal without a TV session asks for one', () async {
+      credentials = null;
+      reply(200, {
+        'errors': [
+          {'message': 'failed integrity check'},
+        ],
+      });
+      expect(await claim(), PointsActionStatus.integrityRefused);
+    });
+
+    test('a points refusal through the TV session is Twitch’s', () async {
+      reply(200, {
+        'errors': [
+          {'message': 'failed integrity check'},
+        ],
+      });
+      expect(await claim(), PointsActionStatus.tvSessionRefused);
+    });
+
+    test('a points 401 through the TV session is an expired session', () async {
+      reply(401, {'error': 'Unauthorized'});
+      expect(await claim(), PointsActionStatus.tvSessionExpired);
+      expect(rejections, 1);
+    });
+
+    test('a points 401 on the web session still asks to log in', () async {
+      credentials = null;
+      reply(401, {'error': 'Unauthorized'});
+      expect(await claim(), PointsActionStatus.notAuthenticated);
     });
 
     test('a bonus claim goes through the TV session', () async {

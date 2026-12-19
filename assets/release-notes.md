@@ -1,5 +1,34 @@
 <!-- ONSET release notes: one "## v1.2.0" entry per version, newest first, its date on the next line. -->
 
+## v1.3.2
+
+December 19, 2026
+
+Rewind a live stream, subscriber-only VODs play for everyone, and your watch streaks and channel points hold up in the native player.
+
+### New
+
+- **Live rewind:** tap the rewind button on a live stream to jump back, scrub through the recording with the seek bar, skip ten seconds at a time, and return to live when you want. Chat replays the moment you rewound to, with a banner to switch between the replay and live chat. It keeps playing in the background and in picture-in-picture, and coming back to live puts you right back at the same low latency.
+- **Subscriber-only VODs open for everyone:** VODs that were locked behind a subscription now play without one.
+- **Share your sub anniversary from chat:** when Twitch lets you share your resub, a card shows above the message field, with Twitch emotes in your message if you want.
+
+### Improvements
+
+- Watch streaks and channel points now count when you watch in ONSET’s own player. It sends the same minute-watched signal as the official app, so your streaks stay alive and your channel points keep adding up.
+- Creator goals show the moment you open a channel, on one compact line above chat with their progress bar.
+- On a tablet in landscape, chat can sit beside the video instead of over it, so nothing covers the stream.
+- The channel points list now says why a reward can’t be redeemed: paused, not enough points, on cooldown with a countdown, or sold out for this stream.
+- When Twitch refuses a reward or an action, ONSET explains why in plain words instead of showing Twitch’s error code.
+- Typing @ in chat suggests the streamer first, even before they’ve written anything.
+
+### Fixes
+
+- Rewards that have a description no longer fail with a “properties_mismatch” error.
+- The connection that brings polls, predictions, goals and channel points no longer gets cut by Twitch over and over.
+- 7TV name paints, badges and personal emotes show again in busy chats.
+- Emote suggestions no longer lag one keystroke behind after a mention.
+- A long resub message with emojis is no longer cut in the middle of an emoji.
+
 ## v1.3.1
 
 December 15, 2026

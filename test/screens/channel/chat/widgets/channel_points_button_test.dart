@@ -90,6 +90,14 @@ void main() {
       expect(find.text('1.3M'), findsOneWidget);
     });
 
+    testWidgets('a 44 dp pill in a 48 dp target', (tester) async {
+      await show(tester, const CommunityPointsContext(balance: 1250000));
+      expect(tester.getSize(find.byType(InkWell)).height, 44);
+      final target = tester.getSize(find.byType(ChannelPointsButton));
+      expect(target.width, greaterThanOrEqualTo(48));
+      expect(target.height, greaterThanOrEqualTo(48));
+    });
+
     testWidgets('a chest outranks a prediction, which outranks the artwork', (
       tester,
     ) async {

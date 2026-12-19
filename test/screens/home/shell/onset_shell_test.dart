@@ -606,6 +606,7 @@ void main() {
         (badge.decoration! as BoxDecoration).color,
         const Color(0xFF6B9E00),
       );
+      expect(_textColor(tester, '2'), OnsetTokens.backgroundDark);
       expect(tester.takeException(), isNull);
     });
   });

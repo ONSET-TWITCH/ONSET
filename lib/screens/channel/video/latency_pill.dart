@@ -6,6 +6,7 @@ import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/channel/video/latency_stats.dart';
 import 'package:onset/screens/channel/video/player_controller.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
+import 'package:onset/screens/vod/vod_time.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 
@@ -29,9 +30,16 @@ String playerLatencyLabel(PlayerController store, AppLocalizations l) =>
 /// latency can always be read on a real device (a project rule); a tap
 /// opens the IVS video stats, a long press says what it measures.
 class LatencyPill extends StatelessWidget {
-  const LatencyPill({super.key, required this.store, this.large = false});
+  const LatencyPill({
+    super.key,
+    required this.store,
+    this.large = false,
+    this.behind,
+  });
 
   final PlayerController store;
+
+  final Duration Function()? behind;
 
   /// The tablet size (28 high instead of 26).
   final bool large;
@@ -48,7 +56,11 @@ class LatencyPill extends StatelessWidget {
 
   /// The widest the pill gets ("188.8s", « 188,8 s », "↻ 9/9"), so the
   /// controls' top row can keep its place without drawing a second pill.
-  static double slotWidth(BuildContext context, {bool large = false}) {
+  static double slotWidth(
+    BuildContext context, {
+    bool large = false,
+    bool rewound = false,
+  }) {
     final scaler = MediaQuery.textScalerOf(context);
     double measure(String text) {
       final painter = TextPainter(
@@ -63,8 +75,11 @@ class LatencyPill extends StatelessWidget {
     }
 
     final text = math.max(
-      measure(displayLatency('188.8s', context.l10n)),
-      measure('↻ 9/9'),
+      math.max(
+        measure(displayLatency('188.8s', context.l10n)),
+        measure('↻ 9/9'),
+      ),
+      rewound ? measure(context.l10n.liveRewindBehind(time: '9:59:59')) : 0.0,
     );
     // Padding, the dot and its gap, the hairline.
     return (large ? 10 : 9) * 2 + 6 + 6 + text + 1;
@@ -91,10 +106,17 @@ class LatencyPill extends StatelessWidget {
           onTap: ivs?.toggleStats,
           child: Observer(
             builder: (context) {
-              final label = playerLatencyLabel(store, context.l10n);
+              final l = context.l10n;
+              final behind = this.behind?.call();
+              final time = behind == null ? null : formatVodTime(behind);
+              final label = time == null
+                  ? playerLatencyLabel(store, l)
+                  : l.liveRewindBehind(time: time);
               return Semantics(
                 button: ivs != null,
-                label: context.l10n.latencyPillSemantics(latency: label),
+                label: time == null
+                    ? l.latencyPillSemantics(latency: label)
+                    : l.liveRewindBehindSemantics(time: time),
                 excludeSemantics: true,
                 child: Container(
                   height: height,

@@ -310,7 +310,10 @@ abstract class ChatAssetsStoreBase with Store {
         twitchApi
             .getBadgesChannel(id: channelId)
             .then((badges) => _channelTwitchBadges = badges)
-            .catchError(onBadgeError),
+            .catchError((Object error) {
+              onBadgeError(error);
+              return _channelTwitchBadges;
+            }),
     ]);
   }
 

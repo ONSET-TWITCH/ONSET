@@ -30,6 +30,7 @@ import 'package:onset/apis/twitch_mod_logs_service.dart';
 import 'package:onset/apis/twitch_points_service.dart';
 import 'package:onset/apis/twitch_report_service.dart';
 import 'package:onset/apis/twitch_social_service.dart';
+import 'package:onset/apis/twitch_spade_service.dart';
 import 'package:onset/apis/twitch_tv_auth_service.dart';
 import 'package:onset/apis/twitch_tv_session_interceptor.dart';
 import 'package:onset/apis/twitch_viewer_actions_service.dart';
@@ -217,6 +218,14 @@ void main() async {
   // Followed categories: the web token is added per request, to GQL only.
   final twitchFollowedCategoriesService = TwitchFollowedCategoriesService(
     anonymousGqlDio,
+  );
+  final twitchSpadeService = TwitchSpadeService(
+    Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 8),
+      ),
+    ),
   );
   // Watch streaks: the web token is added per request, to GQL only.
   final twitchWatchStreakService = TwitchWatchStreakService(anonymousGqlDio);
@@ -437,6 +446,9 @@ void main() async {
         ),
         Provider<TwitchWatchStreakService>.value(
           value: twitchWatchStreakService,
+        ),
+        Provider<TwitchSpadeService>.value(
+          value: twitchSpadeService,
         ),
         Provider<TwitchViewerActionsService>.value(
           value: twitchViewerActionsService,

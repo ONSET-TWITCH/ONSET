@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:onset/apis/twitch_api.dart';
@@ -7,12 +10,19 @@ import 'package:onset/models/vod.dart';
 import 'package:onset/screens/channel/chat/stores/chat_store.dart';
 import 'package:onset/screens/channel/tablet_video_column.dart';
 import 'package:onset/screens/channel/video/latency_pill.dart';
+import 'package:onset/screens/channel/video/player_glyph.dart';
+import 'package:onset/screens/channel/video/stores/live_rewind_store.dart';
 import 'package:onset/screens/channel/video/video_overlay.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
+import 'package:onset/screens/vod/vod_overlay.dart';
+import 'package:onset/screens/vod/vod_player_controller.dart';
+import 'package:onset/screens/vod/widgets/video_glyph.dart';
+import 'package:onset/screens/vod/widgets/vod_seek_bar.dart';
 import 'package:onset/theme.dart';
 import 'package:provider/provider.dart';
 
 import '../../../helpers/fake_player.dart';
+import '../../../helpers/fake_rewind.dart';
 import '../../../helpers/l10n.dart';
 import '../../../helpers/no_mask_blur.dart';
 
@@ -44,6 +54,7 @@ void main() {
     bool dark = true,
     bool? infoBelow,
     Vod? latestBroadcast,
+    LiveRewindStore? rewind,
   }) async {
     tester.view.physicalSize = screen;
     tester.view.devicePixelRatio = 1;
@@ -54,6 +65,7 @@ void main() {
       chatStore: chat,
       settingsStore: player.settingsStore,
       latestBroadcast: latestBroadcast,
+      rewind: rewind,
     );
     await tester.pumpWidget(
       Provider<TwitchApi>.value(
@@ -90,6 +102,7 @@ void main() {
     testWidgets('has every control of the live player, without overflow', (
       tester,
     ) async {
+      await tester.runAsync(loadInter);
       final player = FakePlayer(stream: fakeStream());
       for (final dark in [true, false]) {
         await pump(
@@ -306,6 +319,458 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     await done(tester);
+  });
+
+  group('live rewind', () {
+    late MockRewindVodService service;
+    late List<FakeRewindVod> vods;
+    final stores = <LiveRewindStore>[];
+
+    setUp(() {
+      service = MockRewindVodService();
+      vods = [];
+      stores.clear();
+    });
+
+    Future<void> finish(WidgetTester tester) async {
+      for (final store in stores) {
+        store.dispose();
+      }
+      await done(tester);
+    }
+
+    LiveRewindStore rewindStore() {
+      final store = LiveRewindStore(
+        live: FakeRewindLive(),
+        vodService: service,
+        createVod: (_, startAt) {
+          final vod = FakeRewindVod(startAt);
+          vods.add(vod);
+          return vod;
+        },
+      );
+      stores.add(store);
+      return store;
+    }
+
+    testWidgets('no rewind button while the live cannot be rewound', (
+      tester,
+    ) async {
+      when(
+        () => service.getLiveArchive('streamer'),
+      ).thenAnswer((_) async => null);
+      final player = FakePlayer(stream: fakeStream());
+      await pump(
+        tester,
+        player,
+        screen: const Size(390, 844),
+        video: const Size(390, 220),
+      );
+      expect(find.byTooltip('Rewind'), findsNothing);
+
+      await pump(
+        tester,
+        player,
+        screen: const Size(390, 844),
+        video: const Size(390, 220),
+        rewind: rewindStore(),
+      );
+      await tester.pump(LiveRewindStoreBase.checkDelay);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byTooltip('Rewind'), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('the rewind button sits in the bottom row once eligible', (
+      tester,
+    ) async {
+      stubEligibleRewind(service);
+      final player = FakePlayer(stream: fakeStream());
+      final rewind = rewindStore();
+      await pump(
+        tester,
+        player,
+        screen: const Size(360, 780),
+        video: const Size(360, 202),
+        rewind: rewind,
+      );
+      await tester.pump(LiveRewindStoreBase.checkDelay);
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(tester.takeException(), isNull);
+      final button = tester.getRect(find.byTooltip('Rewind'));
+      final pip = tester.getRect(find.byTooltip('Enter picture-in-picture'));
+      expect(button.center.dy, closeTo(pip.center.dy, 0.01));
+      expect(button.right, lessThanOrEqualTo(pip.left + 0.01));
+
+      await tester.tap(find.byTooltip('Rewind'));
+      await tester.pump();
+      expect(rewind.mode, RewindMode.entering);
+      expect(vods, hasLength(1));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(
+        find.descendant(
+          of: find.byTooltip('Rewind'),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Rewind'));
+      await tester.pump();
+      expect(vods, hasLength(1));
+      await finish(tester);
+    });
+
+    testWidgets('rewound: the bar, the skips and the way back to live', (
+      tester,
+    ) async {
+      stubEligibleRewind(service);
+      final player = FakePlayer(stream: fakeStream());
+      final rewind = rewindStore();
+      for (final (screen, video) in [
+        (const Size(360, 780), const Size(360, 202)),
+        (const Size(844, 390), const Size(844, 390)),
+      ]) {
+        await pump(
+          tester,
+          player,
+          screen: screen,
+          video: video,
+          rewind: rewind,
+        );
+        await tester.pump(LiveRewindStoreBase.checkDelay);
+        await tester.pump(const Duration(milliseconds: 250));
+        if (rewind.mode == RewindMode.live) {
+          unawaited(rewind.rewind());
+          await tester.pump();
+          vods.last.status = VodPlaybackStatus.playing;
+          await tester.pump();
+        }
+
+        expect(tester.takeException(), isNull);
+        for (final tip in [
+          'Rewind 10 seconds',
+          'Skip ahead 10 seconds',
+          'Back to live',
+          'Pause',
+          'Back',
+        ]) {
+          expect(find.byTooltip(tip), findsOneWidget, reason: tip);
+        }
+        for (final tip in ['Rewind', 'Clip', 'Refresh', 'Stream uptime']) {
+          expect(find.byTooltip(tip), findsNothing, reason: tip);
+        }
+        expect(find.byType(VodSeekBar), findsOneWidget);
+        final slot = tester.getSize(find.byKey(VideoOverlay.latencySlotKey));
+        expect(
+          slot.width,
+          LatencyPill.slotWidth(
+            tester.element(find.byKey(VideoOverlay.latencySlotKey)),
+            large: PlayerChromeMetrics.of(
+              tester.element(find.byType(VideoOverlay)),
+            ).large,
+            rewound: true,
+          ),
+        );
+      }
+
+      final vod = vods.single;
+      await tester.tap(find.byTooltip('Rewind 10 seconds'));
+      expect(vod.seeks.last, vod.startAt - LiveRewindStoreBase.rewindStep);
+      await tester.tap(find.byTooltip('Pause'));
+      await tester.pump();
+      expect(find.byTooltip('Play'), findsOneWidget);
+      expect(player.calls, isNot(contains('pausePlay')));
+
+      final chip = tester.getSize(
+        find
+            .descendant(
+              of: find.byTooltip('Back to live'),
+              matching: find.byType(GestureDetector),
+            )
+            .first,
+      );
+      expect(chip.height, greaterThanOrEqualTo(48));
+      expect(chip.width, greaterThanOrEqualTo(48));
+      final semantics = tester.ensureSemantics();
+      expect(find.bySemanticsLabel('Back to live'), findsOneWidget);
+      semantics.dispose();
+
+      await tester.tap(find.byTooltip('Back to live'));
+      await tester.pump();
+      expect(rewind.mode, RewindMode.returning);
+      final seeks = vod.seeks.length;
+      await tester.tap(find.byTooltip('Rewind 10 seconds'));
+      await tester.pump();
+      expect(vod.seeks, hasLength(seeks));
+      expect(
+        find.descendant(
+          of: find.byTooltip('Back to live'),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      await finish(tester);
+    });
+
+    testWidgets('rewound after the broadcast ended: still the recording', (
+      tester,
+    ) async {
+      stubEligibleRewind(service);
+      final player = FakePlayer(stream: fakeStream());
+      final rewind = rewindStore();
+      await pump(
+        tester,
+        player,
+        screen: const Size(390, 844),
+        video: const Size(390, 220),
+        rewind: rewind,
+      );
+      await tester.pump(LiveRewindStoreBase.checkDelay);
+      await tester.pump(const Duration(milliseconds: 250));
+      unawaited(rewind.rewind());
+      await tester.pump();
+      vods.single.status = VodPlaybackStatus.playing;
+      player.stream = null;
+      player.offlineChannel = fakeOfflineChannel;
+      await tester.pump();
+
+      expect(find.byType(VodSeekBar), findsOneWidget);
+      expect(find.byTooltip('Back to live'), findsOneWidget);
+      expect(find.text('Last stream'), findsNothing);
+      await finish(tester);
+    });
+
+    Future<LiveRewindStore> rewoundOn(
+      WidgetTester tester, {
+      Size screen = const Size(360, 780),
+      Size video = const Size(360, 202),
+    }) async {
+      stubEligibleRewind(service);
+      final rewind = rewindStore();
+      await pump(
+        tester,
+        FakePlayer(stream: fakeStream()),
+        screen: screen,
+        video: video,
+        rewind: rewind,
+      );
+      await tester.pump(LiveRewindStoreBase.checkDelay);
+      unawaited(rewind.rewind());
+      await tester.pump();
+      vods.single.status = VodPlaybackStatus.playing;
+      await tester.pump();
+      return rewind;
+    }
+
+    Color glyphColor(WidgetTester tester, String tooltip) {
+      final glyph = find.descendant(
+        of: find.byTooltip(tooltip),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is PlayerGlyph || widget is VideoGlyph,
+        ),
+      );
+      return switch (tester.widget(glyph)) {
+        final PlayerGlyph glyph => glyph.color,
+        final VideoGlyph glyph => glyph.color,
+        _ => throw StateError(tooltip),
+      };
+    }
+
+    testWidgets('on the way back the controls look off, the chip keeps size', (
+      tester,
+    ) async {
+      final rewind = await rewoundOn(tester);
+      Size chip() => tester.getSize(
+        find
+            .descendant(
+              of: find.byTooltip('Back to live'),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final before = chip();
+      for (final tip in [
+        'Rewind 10 seconds',
+        'Pause',
+        'Skip ahead 10 seconds',
+      ]) {
+        expect(glyphColor(tester, tip).a, 1, reason: tip);
+      }
+
+      await tester.tap(find.byTooltip('Back to live'));
+      await tester.pump();
+      expect(rewind.mode, RewindMode.returning);
+
+      expect(chip(), before);
+      for (final tip in [
+        'Rewind 10 seconds',
+        'Pause',
+        'Skip ahead 10 seconds',
+      ]) {
+        expect(glyphColor(tester, tip).a, closeTo(0.4, 0.01), reason: tip);
+      }
+      await tester.tap(find.byTooltip('Quality and settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VodSettingsSheet), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('scrubbing fades the skips and play out from under the time', (
+      tester,
+    ) async {
+      await rewoundOn(tester);
+      double opacity() => tester
+          .widget<AnimatedOpacity>(
+            find
+                .ancestor(
+                  of: find.byTooltip('Pause'),
+                  matching: find.byType(AnimatedOpacity),
+                )
+                .first,
+          )
+          .opacity;
+      expect(opacity(), 1);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(VodSeekBar)),
+      );
+      await gesture.moveBy(const Offset(30, 0));
+      await tester.pump();
+      expect(opacity(), 0);
+
+      await gesture.up();
+      await tester.pump();
+      expect(opacity(), 1);
+      await finish(tester);
+    });
+
+    testWidgets('a small phone drops the name rather than cutting it', (
+      tester,
+    ) async {
+      await tester.runAsync(loadInter);
+      await rewoundOn(
+        tester,
+        screen: const Size(320, 700),
+        video: const Size(320, 180),
+      );
+
+      expect(tester.takeException(), isNull);
+      for (final paragraph in tester.renderObjectList<RenderParagraph>(
+        find.text('Streamer'),
+      )) {
+        expect(paragraph.didExceedMaxLines, isFalse);
+      }
+      await finish(tester);
+    });
+
+    testWidgets('the live edge ticking moves only the bar', (tester) async {
+      final rewind = await rewoundOn(tester);
+      final stack = find
+          .descendant(
+            of: find.byType(VideoOverlay),
+            matching: find.byType(Stack),
+          )
+          .first;
+      final overlay = tester.widget(stack);
+      final edge = tester.widget<VodSeekBar>(find.byType(VodSeekBar)).duration;
+
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(
+        tester.widget<VodSeekBar>(find.byType(VodSeekBar)).duration,
+        greaterThan(edge),
+      );
+      expect(tester.widget(stack), same(overlay));
+      rewind.returnToLive();
+      await finish(tester);
+    });
+  });
+
+  group('live rewind settings', () {
+    testWidgets('rewound, the settings act on the recording', (tester) async {
+      final service = MockRewindVodService();
+      stubEligibleRewind(service);
+      final vods = <FakeRewindVod>[];
+      final rewind = LiveRewindStore(
+        live: FakeRewindLive(),
+        vodService: service,
+        createVod: (_, startAt) {
+          final vod = FakeRewindVod(startAt);
+          vods.add(vod);
+          return vod;
+        },
+      );
+      final settings = SettingsStore.fromJson({})..showLatency = false;
+      final player = FakePlayer(settings: settings, stream: fakeStream());
+      await pump(
+        tester,
+        player,
+        screen: const Size(390, 844),
+        video: const Size(390, 220),
+        rewind: rewind,
+      );
+      await tester.pump(LiveRewindStoreBase.checkDelay);
+      unawaited(rewind.rewind());
+      await tester.pump();
+      vods.single.status = VodPlaybackStatus.playing;
+      await tester.pump();
+
+      expect(find.byKey(VideoOverlay.latencySlotKey), findsOneWidget);
+      await tester.tap(find.byTooltip('Quality and settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VodSettingsSheet), findsOneWidget);
+      await tester.tap(find.text('720p60').last);
+      await tester.pumpAndSettle();
+      expect(vods.single.picked.last, '720p60');
+      expect(
+        player.calls.where((call) => call.startsWith('quality ')),
+        isEmpty,
+      );
+      rewind.dispose();
+      await done(tester);
+    });
+
+    testWidgets('the recording\'s sheet closes when the recording goes', (
+      tester,
+    ) async {
+      final service = MockRewindVodService();
+      stubEligibleRewind(service);
+      final vods = <FakeRewindVod>[];
+      final rewind = LiveRewindStore(
+        live: FakeRewindLive(),
+        vodService: service,
+        createVod: (_, startAt) {
+          final vod = FakeRewindVod(startAt);
+          vods.add(vod);
+          return vod;
+        },
+      );
+      final player = FakePlayer(stream: fakeStream());
+      await pump(
+        tester,
+        player,
+        screen: const Size(390, 844),
+        video: const Size(390, 220),
+        rewind: rewind,
+      );
+      await tester.pump(LiveRewindStoreBase.checkDelay);
+      unawaited(rewind.rewind());
+      await tester.pump();
+      vods.single.status = VodPlaybackStatus.playing;
+      await tester.pump();
+      await tester.tap(find.byTooltip('Quality and settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VodSettingsSheet), findsOneWidget);
+
+      rewind.dropToLive();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VodSettingsSheet), findsNothing);
+      expect(find.byType(VideoOverlay), findsOneWidget);
+      rewind.dispose();
+      await done(tester);
+    });
   });
 
   group('phone landscape full screen', () {

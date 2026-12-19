@@ -20,6 +20,7 @@ const _sameInBothLanguages = {
   'vodSeekValueChapter': 'Two placeholders joined by a comma.',
   'chatUserCardCounts': 'Two placeholders joined by a middle dot.',
   'goalOrdinal': 'Two numbers joined by a slash.',
+  'liveRewindBehind': 'A minus sign before a time.',
   'profileTabCollections': '"Collections" is the French word too.',
   'chatBubblesRaids': '"Raids" is the French word too.',
   'channelPrefsNotifications': '"Notifications" is the French word too.',

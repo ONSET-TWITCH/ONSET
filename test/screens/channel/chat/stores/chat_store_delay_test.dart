@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/irc.dart';
 import 'package:onset/screens/channel/chat/stores/chat_store.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
@@ -105,6 +106,73 @@ void main() {
       async.elapse(const Duration(milliseconds: 10));
       store.addMessages();
       expect(chatLines(store), hasLength(1));
+
+      store.dispose();
+      async.elapse(const Duration(seconds: 30));
+    });
+  });
+
+  for (final (name, configure) in [
+    ('a manual delay', (SettingsStore s) => s),
+    (
+      'an auto-synced delay',
+      (SettingsStore s) => s
+        ..autoSyncChatDelay = true
+        ..syncedChatDelay = 2,
+    ),
+  ]) {
+    test('with $name active at connect, chat shows on its own', () {
+      fakeAsync((async) {
+        configure(settings);
+        final store = createStore();
+        async.flushMicrotasks();
+        final irc = sockets.single;
+
+        irc.receive(
+          ':tmi.twitch.tv 001 justinfan888 :Welcome, GLHF!\r\n'
+          ':justinfan888!justinfan888@justinfan888.tmi.twitch.tv JOIN #channel',
+        );
+        irc.receive(_privmsg);
+        async.elapse(const Duration(seconds: 1));
+        expect(chatLines(store), isEmpty, reason: 'still held');
+
+        async.elapse(const Duration(seconds: 4));
+        expect(
+          store.messages.where((m) => m.tags['id'] == 'msg-1'),
+          hasLength(1),
+        );
+
+        store.dispose();
+        async.elapse(const Duration(seconds: 30));
+      });
+    });
+  }
+
+  test('with a delay active at connect, the welcome shows at once and the '
+      'countdown stays below it', () {
+    fakeAsync((async) {
+      final store = createStore();
+      async.flushMicrotasks();
+      final irc = sockets.single;
+
+      irc.receive(':tmi.twitch.tv 001 justinfan888 :Welcome, GLHF!');
+      irc.receive(_privmsg);
+      async.elapse(const Duration(seconds: 1));
+      final l = L10n.english;
+      expect(
+        store.messages.map((m) => m.message),
+        containsAllInOrder([
+          l.chatWelcome(name: 'Channel'),
+          l.chatSyncIn(seconds: 2),
+        ]),
+      );
+      expect(chatLines(store), isEmpty, reason: 'still held');
+
+      async.elapse(const Duration(seconds: 3));
+      expect(
+        store.messages.where((m) => m.tags['id'] == 'msg-1'),
+        hasLength(1),
+      );
 
       store.dispose();
       async.elapse(const Duration(seconds: 30));

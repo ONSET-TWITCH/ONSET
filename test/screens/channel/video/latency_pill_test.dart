@@ -7,6 +7,7 @@ import 'package:onset/screens/channel/video/player_controller.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
 
 import '../../../helpers/fake_player.dart';
+import '../../../helpers/fake_rewind.dart';
 
 class MockIvsVideoStore extends Mock implements IvsVideoStore {}
 
@@ -78,5 +79,50 @@ void main() {
     // …and asks nothing of the player.
     expect(player.calls, isEmpty);
     await tester.pumpAndSettle(const Duration(seconds: 2));
+  });
+
+  testWidgets('rewound, it says how far behind the live the viewer is', (
+    tester,
+  ) async {
+    final vod = FakeRewindVod(const Duration(minutes: 10));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: LatencyPill(
+              store: FakePlayer(),
+              behind: () =>
+                  const Duration(minutes: 12, seconds: 31) - vod.position,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('\u22122:31'), findsOneWidget);
+    expect(find.bySemanticsLabel('2:31 behind the live edge'), findsOneWidget);
+    expect(find.text('2.1s'), findsNothing);
+
+    vod.position = const Duration(minutes: 11);
+    await tester.pump();
+    expect(find.text('\u22121:31'), findsOneWidget);
+  });
+
+  testWidgets('its slot has room for an hour behind the live', (tester) async {
+    late double live;
+    late double rewound;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            live = LatencyPill.slotWidth(context);
+            rewound = LatencyPill.slotWidth(context, rewound: true);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+
+    expect(rewound, greaterThan(live));
   });
 }

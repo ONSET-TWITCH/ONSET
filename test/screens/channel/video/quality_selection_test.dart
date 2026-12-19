@@ -10,6 +10,12 @@ void main() {
       expect(normalizeQualityName(' Audio_Only '), 'audio_only');
       expect(normalizeQualityName('Audio only'), 'audio_only');
     });
+
+    test('drops the web player\'s resolution badge', () {
+      expect(normalizeQualityName('1440p602k(Source)'), '1440p60');
+      expect(normalizeQualityName('2160p60 4K (Source)'), '2160p60');
+      expect(normalizeQualityName('1440p2k'), '1440p');
+    });
   });
 
   group('pickInitialQuality', () {
@@ -66,6 +72,72 @@ void main() {
           lastQuality: '720p60',
         ),
         isNull,
+      );
+    });
+  });
+
+  group('live and recorded names', () {
+    test('a live pick carries over to the recording', () {
+      expect(
+        pickInitialQuality(
+          available: const ['1080p60', '720p60', '480p', '360p', 'Audio Only'],
+          defaultToHighest: false,
+          lastQuality: '480p30',
+        ),
+        '480p',
+      );
+      expect(
+        pickInitialQuality(
+          available: const ['1080p60', '480p30', 'audio_only'],
+          defaultToHighest: false,
+          lastQuality: '480p',
+        ),
+        '480p30',
+      );
+    });
+
+    test('audio only matches whatever the player calls it', () {
+      expect(
+        pickInitialQuality(
+          available: const ['1080p60', 'Audio Only'],
+          defaultToHighest: false,
+          lastQuality: 'audio_only',
+          keepAudioOnly: true,
+        ),
+        'Audio Only',
+      );
+      expect(qualityLabel('Audio Only', L10n.english), 'Audio only');
+      expect(isAudioOnlyQuality('Audio Only'), isTrue);
+      expect(isAudioOnlyQuality('480p'), isFalse);
+    });
+
+    test('a 60 fps pick never lands on 30 fps', () {
+      expect(
+        pickInitialQuality(
+          available: const ['720p60', '720p'],
+          defaultToHighest: false,
+          lastQuality: '720p60',
+        ),
+        '720p60',
+      );
+    });
+
+    test('highest skips the portrait renditions', () {
+      expect(
+        pickInitialQuality(
+          available: const ['1080p60-portrait', '1080p60', '720p60'],
+          defaultToHighest: true,
+          lastQuality: null,
+        ),
+        '1080p60',
+      );
+      expect(
+        pickInitialQuality(
+          available: const ['720p60-portrait'],
+          defaultToHighest: true,
+          lastQuality: null,
+        ),
+        '720p60-portrait',
       );
     });
   });
@@ -128,6 +200,7 @@ void main() {
       expect(isQualityDownSwitch('720p30', '720p60'), isFalse);
       expect(isQualityDownSwitch('source', '720p60'), isFalse);
       expect(isQualityDownSwitch('720p60', 'chunked'), isFalse);
+      expect(isQualityDownSwitch('1440p602k(Source)', '1440p60'), isFalse);
     });
   });
 }

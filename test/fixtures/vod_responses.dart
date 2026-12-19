@@ -194,6 +194,49 @@ const vodTokenForbiddenValue =
     '"chansub":{"restricted_bitrates":["chunked","720p60"]},'
     '"expires":4102444800,"vod_id":1000000001}';
 
+/// A subscriber-only VOD: playback is not forbidden, but every bitrate is
+/// restricted, so usher refuses a non-subscriber on each one.
+const vodTokenSubOnlyValue =
+    '{"authorization":{"forbidden":false,"reason":""},'
+    '"chansub":{"restricted_bitrates":'
+    '["chunked","1080p60","720p60","480p30","360p30","160p30"]},'
+    '"expires":4102444800,"vod_id":1000000001,"version":3}';
+
+const vodTokenSubOnlyResponse = {
+  'data': {
+    'videoPlaybackAccessToken': {
+      'value': vodTokenSubOnlyValue,
+      'signature': 'subsig',
+    },
+  },
+};
+
+/// The metadata query answer, with the storyboards URL the CDN bypass reads.
+const vodMetaResponse = {
+  'data': {
+    'video': {
+      'broadcastType': 'ARCHIVE',
+      'createdAt': '2026-10-12T17:33:44Z',
+      'seekPreviewsURL':
+          'https://d3stzm2eumvgb4.cloudfront.net/abc_streamer_1/storyboards/1000000001-info.json',
+      'owner': {'login': 'streamer'},
+    },
+  },
+};
+
+/// Metadata for a HIGHLIGHT, whose CDN path differs from an archive's.
+const vodMetaHighlightResponse = {
+  'data': {
+    'video': {
+      'broadcastType': 'HIGHLIGHT',
+      'createdAt': '2026-10-12T17:33:44Z',
+      'seekPreviewsURL':
+          'https://d3stzm2eumvgb4.cloudfront.net/abc_streamer_1/storyboards/1000000001-info.json',
+      'owner': {'login': 'streamer'},
+    },
+  },
+};
+
 /// A token asked with the viewer's web token: it names the viewer.
 const vodTokenAuthValue =
     '{"authorization":{"forbidden":false,"reason":""},'
@@ -240,3 +283,76 @@ const usherGeoBlockedBody = [
     'type': 'error',
   },
 ];
+
+const liveArchiveRecordingResponse = {
+  'data': {
+    'user': {
+      'stream': {
+        'id': '319796132854',
+        'archiveVideo': {
+          'id': '2961346106',
+          'status': 'RECORDING',
+          'lengthSeconds': 447,
+          'createdAt': '2026-12-17T17:01:17Z',
+        },
+      },
+    },
+  },
+};
+
+const liveArchiveRecordedResponse = {
+  'data': {
+    'user': {
+      'stream': {
+        'id': '319796132854',
+        'archiveVideo': {
+          'id': '2961346106',
+          'status': 'RECORDED',
+          'lengthSeconds': 447,
+          'createdAt': '2026-12-17T17:01:17Z',
+        },
+      },
+    },
+  },
+};
+
+const liveArchiveNoVodsResponse = {
+  'data': {
+    'user': {
+      'stream': {'id': '319796132854', 'archiveVideo': null},
+    },
+  },
+};
+
+const liveArchiveOfflineResponse = {
+  'data': {
+    'user': {'stream': null},
+  },
+};
+
+const recordingMasterPlaylist = '''#EXTM3U
+#EXT-X-TWITCH-INFO:ORIGIN="s3",B="false",REGION="NA",CLUSTER="cloudfront_vod"
+#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID="chunked",NAME="1080p60",AUTOSELECT=NO,DEFAULT=NO
+#EXT-X-STREAM-INF:BANDWIDTH=6353648,CODECS="avc1.64002A,mp4a.40.2",RESOLUTION=1920x1080,VIDEO="chunked",FRAME-RATE=60.000
+https://d1m7jfoe9zdc1j.cloudfront.net/abc_streamer_1/chunked/index-dvr.m3u8
+#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID="audio_only",NAME="Audio Only",AUTOSELECT=NO,DEFAULT=NO
+#EXT-X-STREAM-INF:BANDWIDTH=218080,CODECS="mp4a.40.2",VIDEO="audio_only"
+https://d1m7jfoe9zdc1j.cloudfront.net/abc_streamer_1/audio_only/index-dvr.m3u8
+#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID="480p30",NAME="480p",AUTOSELECT=YES,DEFAULT=YES
+#EXT-X-STREAM-INF:BANDWIDTH=1200000,CODECS="avc1.4D401F,mp4a.40.2",RESOLUTION=852x480,VIDEO="480p30",FRAME-RATE=30.000
+https://d1m7jfoe9zdc1j.cloudfront.net/abc_streamer_1/480p30/index-dvr.m3u8
+''';
+
+const recordingMediaHead = '''#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-TARGETDURATION:12
+#ID3-EQUIV-TDTG:2026-12-17T17:15:29
+#EXT-X-PLAYLIST-TYPE:EVENT
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-TWITCH-ELAPSED-SECS:0.000
+#EXT-X-TWITCH-TOTAL-SECS:105663.783
+#EXT-X-PROGRAM-DATE-TIME:2026-12-16T11:54:26.066Z
+#EXTINF:10.000,
+0.ts
+#EXTINF:10.000,
+1.t''';

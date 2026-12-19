@@ -25,6 +25,8 @@ class EmoteMenuSection extends StatefulWidget {
 
   final String? followerInfo;
 
+  final ValueChanged<Emote>? onEmote;
+
   const EmoteMenuSection({
     super.key,
     required this.chatStore,
@@ -32,6 +34,7 @@ class EmoteMenuSection extends StatefulWidget {
     this.disabled = false,
     this.usable = const {},
     this.followerInfo,
+    this.onEmote,
   });
 
   @override
@@ -84,7 +87,9 @@ class _EmoteMenuSectionState extends State<EmoteMenuSection>
     return EmoteCell(
       emote: emote,
       locked: locked,
-      onTap: locked ? details : () => widget.chatStore.addEmote(emote),
+      onTap: locked
+          ? details
+          : () => (widget.onEmote ?? widget.chatStore.addEmote)(emote),
       onLongPress: () {
         HapticFeedback.lightImpact();
         details();

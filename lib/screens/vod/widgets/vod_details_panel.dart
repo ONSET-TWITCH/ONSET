@@ -320,7 +320,8 @@ class _Actions extends StatelessWidget {
                   label: switch (quality) {
                     // The option's word in the middle of the pill's words.
                     'Auto' => l.vodQualityPillAuto,
-                    kAudioOnlyQuality => l.vodQualityPillAudioOnly,
+                    _ when isAudioOnlyQuality(quality) =>
+                      l.vodQualityPillAudioOnly,
                     _ => l.vodQualityPill(quality: quality),
                   },
                   onTap: () => _openSettings(context, player),

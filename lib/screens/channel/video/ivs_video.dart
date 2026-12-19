@@ -5,6 +5,9 @@ import 'package:onset/screens/channel/video/captions.dart';
 import 'package:onset/screens/channel/video/player_glyph.dart';
 import 'package:onset/screens/channel/video/quality_selection.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
+import 'package:onset/screens/channel/video/stores/live_rewind_store.dart';
+import 'package:onset/screens/vod/stores/ivs_vod_store.dart';
+import 'package:onset/screens/vod/widgets/vod_video.dart';
 import 'package:onset/theme.dart';
 
 /// Renders the IVS player into a Flutter [Texture] (instead of a SurfaceView)
@@ -94,6 +97,37 @@ class IvsTextureVideo extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class LiveRewindVideo extends StatelessWidget {
+  const LiveRewindVideo({
+    super.key,
+    required this.videoStore,
+    required this.rewind,
+  });
+
+  final IvsVideoStore videoStore;
+  final LiveRewindStore rewind;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        IvsTextureVideo(videoStore: videoStore),
+        Observer(
+          builder: (_) => switch (rewind.vod) {
+            final IvsVodStore vod when rewind.vodVisible => AnimatedOpacity(
+              opacity: rewind.fading ? 0 : 1,
+              duration: LiveRewindStoreBase.fadeDuration,
+              child: VodVideo(store: vod, fillScreen: videoStore.fillScreen),
+            ),
+            _ => const SizedBox.shrink(),
+          },
+        ),
+      ],
     );
   }
 }

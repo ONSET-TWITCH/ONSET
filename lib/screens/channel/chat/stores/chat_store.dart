@@ -92,8 +92,9 @@ abstract class ChatStoreBase with Store {
   /// Splits an IRC frame into the lines handled at once and the lines held
   /// by the chat delay. Kept apart line by line, so a held message sharing
   /// a frame with a bypass line is not shown early. A `PING` must be
-  /// answered at once (a late PONG costs the connection) and a `RECONNECT`
-  /// is about the connection, not the chat; the commands in
+  /// answered at once (a late PONG costs the connection), a `RECONNECT` is
+  /// about the connection, not the chat, and the `001` welcome starts the
+  /// timer that releases held lines; the commands in
   /// [_delayBypassCommands] give the viewer immediate feedback.
   @visibleForTesting
   static ({String now, String held}) splitDelayedIrc(String data) {
@@ -112,7 +113,7 @@ abstract class ChatStoreBase with Store {
     if (line.startsWith('@')) {
       return parts.length >= 3 && _delayBypassCommands.contains(parts[2]);
     }
-    return parts.length >= 2 && parts[1] == 'RECONNECT';
+    return parts.length >= 2 && (parts[1] == 'RECONNECT' || parts[1] == '001');
   }
 
   Duration get _chatDelay =>
@@ -1268,6 +1269,12 @@ abstract class ChatStoreBase with Store {
   @observable
   IRCMessage? replyingToMessage;
 
+  @readonly
+  var _promptHeight = 0.0;
+
+  @action
+  void reportPromptHeight(double height) => _promptHeight = height;
+
   /// Emotes matching the current autocomplete search term.
   @computed
   List<Emote> get matchingEmotes {
@@ -1301,9 +1308,12 @@ abstract class ChatStoreBase with Store {
         .last
         .replaceFirst('@', '')
         .toLowerCase();
-    return chatDetailsStore.chatUsers
-        .where((chatter) => chatter.contains(searchTerm))
-        .toList();
+    return [
+      if (channelName.contains(searchTerm)) channelName,
+      ...chatDetailsStore.chatUsers.where(
+        (chatter) => chatter != channelName && chatter.contains(searchTerm),
+      ),
+    ];
   }
 
   /// Slash commands matching what is typed ("/co" suggests /color).
@@ -1336,7 +1346,7 @@ abstract class ChatStoreBase with Store {
       height += restriction.barHeight;
     }
 
-    return height;
+    return height + _promptHeight;
   }
 
   ChatStoreBase({
@@ -1505,15 +1515,15 @@ abstract class ChatStoreBase with Store {
     textController.addListener(() {
       _inputText = textController.text;
 
+      _showMentionAutocomplete =
+          textFieldFocusNode.hasFocus &&
+          textController.text.split(' ').last.startsWith('@');
       _showEmoteAutocomplete =
           !_showMentionAutocomplete &&
           textFieldFocusNode.hasFocus &&
           textController.text.split(' ').last.isNotEmpty;
 
       _showSendButton = textController.text.isNotEmpty;
-      _showMentionAutocomplete =
-          textFieldFocusNode.hasFocus &&
-          textController.text.split(' ').last.startsWith('@');
     });
   }
 
@@ -1851,6 +1861,7 @@ abstract class ChatStoreBase with Store {
           _pendingArrival = null;
           messageBuffer.add(IRCMessage.raidWelcome(arrival));
         }
+        if (!_hasConnected && _hasActiveChatDelay) _startChatDelayCountdown();
 
         // Activate the message buffer.
         // Cancel any existing timer before creating a new one to prevent duplicates on reconnect.
@@ -2375,8 +2386,9 @@ abstract class ChatStoreBase with Store {
       ..ready.ignore();
     _armIrcWatchdog();
 
-    // Only show chat delay countdown on initial connection or video toggle, not on reconnects
-    if (!isReconnect && _hasActiveChatDelay) {
+    // Only show chat delay countdown here on a manual reconnect, not on
+    // automatic ones: the first connection shows it below the welcome
+    if (!isReconnect && _hasConnected && _hasActiveChatDelay) {
       _startChatDelayCountdown();
     }
 
@@ -2779,7 +2791,12 @@ abstract class ChatStoreBase with Store {
 
   /// Adds the given [emote] to the chat textfield.
   @action
-  void addEmote(Emote emote, {bool autocompleteMode = false}) {
+  void addEmote(
+    Emote emote, {
+    bool autocompleteMode = false,
+    TextEditingController? into,
+  }) {
+    final textController = into ?? this.textController;
     if (textController.text.isEmpty || textController.text.endsWith(' ')) {
       textController.text += '${emote.name} ';
     } else if (autocompleteMode &&

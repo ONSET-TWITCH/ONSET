@@ -20,7 +20,10 @@ class VodSeekBar extends StatefulWidget {
     this.mutedSegments = const [],
     this.chapters = const [],
     this.onScrubbing,
+    this.bubbleText,
   });
+
+  final String Function(Duration at)? bubbleText;
 
   final List<VodChapter> chapters;
 
@@ -181,7 +184,9 @@ class _VodSeekBarState extends State<VodSeekBar> {
                       ),
                       width: _bubbleWidth,
                       child: _TimeBubble(
-                        text: formatVodTime(_timeAt(drag)),
+                        text:
+                            widget.bubbleText?.call(_timeAt(drag)) ??
+                            formatVodTime(_timeAt(drag)),
                         chapter: chapterAt(
                           widget.chapters,
                           _timeAt(drag),

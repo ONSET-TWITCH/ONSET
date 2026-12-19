@@ -23,17 +23,25 @@ void main() {
     expect(ResubNotification.tryParse('nonsense'), isNull);
   });
 
-  test('refuses a token that could not be sent back safely', () {
-    final body = {
-      'data': {
-        'user': {
-          'self': {
-            'resubNotification': {'months': 3, 'token': 'bad token!'},
-          },
+  Map<String, Object?> withToken(String token) => {
+    'data': {
+      'user': {
+        'self': {
+          'resubNotification': {'months': 3, 'token': token},
         },
       },
-    };
+    },
+  };
 
-    expect(ResubNotification.tryParse(body), isNull);
+  test('keeps any token Twitch sends, base64 included', () {
+    expect(
+      ResubNotification.tryParse(withToken('aGk+L3Rva2Vu/x=='))?.tokenId,
+      'aGk+L3Rva2Vu/x==',
+    );
+  });
+
+  test('refuses an empty or oversized token', () {
+    expect(ResubNotification.tryParse(withToken('')), isNull);
+    expect(ResubNotification.tryParse(withToken('a' * 257)), isNull);
   });
 }

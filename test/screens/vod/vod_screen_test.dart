@@ -724,6 +724,28 @@ void main() {
       await close(tester);
     });
 
+    testWidgets(
+      'a tablet: the double-tap side column fills the video, no details',
+      (tester) async {
+        settings
+          ..fullScreen = true
+          ..fullScreenChatOverlay = true;
+        await pump(tester, size: const Size(1280, 854));
+        await ready(tester);
+
+        tester.widget<VodOverlay>(find.byType(VodOverlay)).onCycleChatMode!();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(VodDetailsPanel), findsNothing);
+        expect(find.byType(VodChatReplay), findsOneWidget);
+        final video = tester.getRect(find.byType(VodOverlay));
+        final chat = tester.getRect(find.byType(VodChatReplay));
+        expect(video.top, closeTo(0, 0.5), reason: 'video fills its column');
+        expect(video.right, lessThanOrEqualTo(chat.left + 0.5));
+        await close(tester);
+      },
+    );
+
     testWidgets('the tablet keeps the full screen modes', (tester) async {
       settings.fullScreen = true;
       await pump(tester, size: const Size(1280, 854));

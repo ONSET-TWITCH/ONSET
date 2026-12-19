@@ -9,7 +9,8 @@ class ResubNotification {
     this.isGift = false,
   });
 
-  static final _safeToken = RegExp(r'^[A-Za-z0-9_:\-]{1,128}$');
+  static bool isUsableToken(String token) =>
+      token.isNotEmpty && token.length <= 256;
 
   static ResubNotification? tryParse(Object? body) {
     if (body is! Map || body['errors'] != null) return null;
@@ -21,7 +22,7 @@ class ResubNotification {
     if (notification is! Map) return null;
     final token = notification['token'];
     final months = notification['months'];
-    if (token is! String || !_safeToken.hasMatch(token)) return null;
+    if (token is! String || !isUsableToken(token)) return null;
     if (months is! int || months < 1) return null;
     return ResubNotification(
       months: months,

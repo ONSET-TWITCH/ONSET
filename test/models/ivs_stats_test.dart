@@ -74,6 +74,11 @@ void main() {
       expect(stats.width, 1280);
     });
 
+    test('treats an implausible frame rate as unknown', () {
+      expect(IvsStats.fromEvent({'fps': 2560}).fps, isNull);
+      expect(IvsStats.fromEvent({'fps': 240}).fps, 240);
+    });
+
     test('ignores wrongly typed values', () {
       final stats = IvsStats.fromEvent({
         'bitrate': 'fast',

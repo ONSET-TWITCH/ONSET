@@ -860,6 +860,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveCatchUpJumpToLive => 'Jump to live';
 
   @override
+  String get liveRewind => 'Rewind';
+
+  @override
+  String get liveRewindLive => 'Live';
+
+  @override
+  String get liveRewindBackToLive => 'Back to live';
+
+  @override
+  String liveRewindBehind({required String time}) {
+    return '−$time';
+  }
+
+  @override
+  String liveRewindBehindSemantics({required String time}) {
+    return '$time behind the live edge';
+  }
+
+  @override
+  String get liveRewindUnavailable => 'Couldn’t rewind this stream.';
+
+  @override
+  String get liveRewindLiveChat => 'Live chat';
+
+  @override
   String get settingsBufferProfile => 'Buffer profile';
 
   @override
@@ -1323,7 +1348,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCommunityHighlightsDetail =>
-      'Shows polls, predictions, pinned messages, gift bombs, and raids above chat.';
+      'Shows polls, predictions, pinned messages, gift bombs, raids, creator goals, and your resub to share above chat.';
 
   @override
   String get settingsCelebrations => 'Show celebrations';
@@ -4090,6 +4115,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get latencyReasonStalls => 'stalls after catching up';
+
+  @override
+  String get latencyReasonDrainStalls => 'stalls while draining';
 
   @override
   String latencyReasonStuckFast({required String rate}) {
@@ -7703,6 +7731,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pointsLogInForBalance => 'Log in to see your balance.';
 
   @override
+  String get pointsWebTokenForBalance =>
+      'To see your balance, ONSET needs your Twitch web session. Log out and log in again to connect it.';
+
+  @override
   String get pointsPredictionOpen => 'Prediction — open';
 
   @override
@@ -7728,6 +7760,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pointsBonusBlocked =>
       'Twitch’s anti-bot check refused the bonus. Connect a Twitch session in Settings › Account, then reopen the channel.';
+
+  @override
+  String get pointsBonusBlockedTvSession =>
+      'Twitch refused the bonus with the error “failed integrity check”. Reopen the channel in a few minutes to try again.';
 
   @override
   String get pointsCollectBonus => 'Collect bonus';
@@ -7817,14 +7853,72 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pointsRedeem => 'Redeem';
 
   @override
+  String pointsRedeemed({required String reward}) {
+    return 'Redeemed “$reward”';
+  }
+
+  @override
+  String pointsRedeemRefused({required String code}) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'NOT_FOUND': 'This reward no longer exists.',
+      'FORBIDDEN': 'You can’t redeem this reward on this channel.',
+      'NOT_ENOUGH_POINTS': 'You don’t have enough points for this reward.',
+      'PROPERTIES_MISMATCH':
+          'This reward just changed. Check it, then try again.',
+      'DUPLICATE_TRANSACTION': 'This redemption already went through.',
+      'TRANSACTION_IN_PROGRESS': 'This redemption is already in progress.',
+      'DISABLED': 'The streamer turned this reward off.',
+      'STREAM_NOT_LIVE':
+          'This reward can only be redeemed while the channel is live.',
+      'MAX_PER_STREAM': 'This reward is sold out for this stream.',
+      'USER_BANNED':
+          'You’re banned from this channel, so you can’t redeem rewards.',
+      'CHANNEL_SETTINGS': 'Your message contains a phrase this channel blocks.',
+      'MESSAGE_IS_COMMAND': 'Your message can’t start with “/”.',
+      'MAX_PER_USER_PER_STREAM':
+          'You’ve redeemed this reward as many times as this stream allows.',
+      'GLOBAL_COOLDOWN': 'This reward is on cooldown. Try again in a moment.',
+      'other': 'Twitch refused: $code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String pointsRewardCooldown({required String time}) {
+    return 'Available in $time';
+  }
+
+  @override
+  String get pointsRewardPaused => 'Paused';
+
+  @override
+  String get pointsRewardSoldOut => 'Sold out for this stream';
+
+  @override
+  String pointsRewardMissing({required int count, required String points}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You need $points more points',
+      one: 'You need $points more point',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String pointsResult({required String status, required String reason}) {
     String _temp0 = intl.Intl.selectLogic(status, {
       'success': 'Done.',
       'integrityRefused':
           'Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.',
+      'tvSessionRefused':
+          'Twitch refused this with the error “failed integrity check”. Try again in a few minutes.',
+      'tvSessionExpired':
+          'Your Twitch session expired. Reconnect it, then try again.',
       'notAuthenticated':
           'Twitch rejected the login. Log in again to spend points.',
-      'network': 'Couldn’t reach Twitch. Try again.',
+      'network':
+          'Couldn’t reach Twitch. Check your balance before trying again: it may have gone through.',
       'other': 'Twitch refused: $reason',
     });
     return '$_temp0';
@@ -9125,6 +9219,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalKindFollowers => 'Follower goal';
 
   @override
+  String get goalKindBits => 'Bits goal';
+
+  @override
   String get goalKindOther => 'Goal';
 
   @override
@@ -9150,6 +9247,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get goalReachedBody =>
       'The channel reached this goal. Thanks to everyone who chipped in!';
+
+  @override
+  String get goalHide => 'Hide goal';
 
   @override
   String vodSeekValueChapter({required String value, required String chapter}) {
@@ -9816,7 +9916,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'integrityRefused':
           'Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.',
       'signedOut': 'Log in again to contribute from ONSET.',
-      'other': 'Couldn’t reach Twitch. Try again.',
+      'other':
+          'Couldn’t reach Twitch. Check your balance before trying again: it may have gone through.',
     });
     return '$_temp0';
   }

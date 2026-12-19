@@ -192,18 +192,68 @@ void main() {
       expect(sent['cost'], 100);
       expect(sent['transactionID'], isA<String>());
       expect(sent['transactionID'], isNotEmpty);
-      expect(sent.containsKey('prompt'), isFalse);
+      expect(sent.containsKey('prompt'), isTrue);
+      expect(sent['prompt'], isNull);
+      expect(sent.containsKey('textInput'), isFalse);
     });
 
-    test('a prompt is sent only when given', () async {
+    test(
+      'a reward with a prompt sends it back exactly, without text',
+      () async {
+        const reward = PointsReward(
+          id: 'r2',
+          title: 'Stretch',
+          cost: 300,
+          prompt: '  Stand up and stretch!\n',
+        );
+
+        await service.redeemReward(
+          channelId: '42',
+          reward: reward,
+          authToken: 'tok',
+        );
+
+        final sent = input(requests.single);
+        expect(sent['prompt'], '  Stand up and stretch!\n');
+        expect(sent['title'], 'Stretch');
+        expect(sent['cost'], 300);
+        expect(sent.containsKey('textInput'), isFalse);
+      },
+    );
+
+    test('a reward that asks for text sends its prompt and the text', () async {
+      const reward = PointsReward(
+        id: 'r3',
+        title: 'Request a song',
+        cost: 500,
+        requiresInput: true,
+        prompt: 'Artist and title',
+      );
+
+      await service.redeemReward(
+        channelId: '42',
+        reward: reward,
+        authToken: 'tok',
+        userInput: 'Darude - Sandstorm',
+      );
+
+      final sent = input(requests.single);
+      expect(sent['prompt'], 'Artist and title');
+      expect(sent['textInput'], 'Darude - Sandstorm');
+    });
+
+    test('empty text is not sent, the prompt still is', () async {
       await service.redeemReward(
         channelId: '42',
         reward: _reward,
         authToken: 'tok',
-        userInput: 'hello',
+        userInput: '',
       );
 
-      expect(input(requests.single)['prompt'], 'hello');
+      final sent = input(requests.single);
+      expect(sent.containsKey('prompt'), isTrue);
+      expect(sent['prompt'], isNull);
+      expect(sent.containsKey('textInput'), isFalse);
     });
 
     test('every spend gets its own transaction id', () async {
@@ -266,6 +316,50 @@ void main() {
       );
       expect(requests.single.headers['Authorization'], 'OAuth tok');
       expect((body(requests.single)['variables'] as Map)['login'], 'streamer');
+    });
+
+    test('asks for the prompt and what makes a reward available', () async {
+      reply(pointsContextFull);
+
+      await service.fetchContext(userLogin: 'streamer');
+
+      final query = (body(requests.single)['query'] as String).replaceAll(
+        RegExp(r'\s+'),
+        ' ',
+      );
+      for (final field in [
+        'prompt',
+        'isPaused',
+        'isInStock',
+        'cooldownExpiresAt',
+      ]) {
+        expect(query, contains(field), reason: field);
+      }
+      for (final field in [
+        'globalCooldownSetting',
+        'maxPerStreamSetting',
+        'maxPerUserPerStreamSetting',
+        'redemptionsRedeemedCurrentStream',
+      ]) {
+        expect(query, isNot(contains(field)), reason: field);
+      }
+    });
+
+    test('reads the prompt and the availability of each reward', () async {
+      reply(pointsContextFull);
+
+      final context = await service.fetchContext(userLogin: 'streamer');
+
+      final big = context.rewards.firstWhere((r) => r.id == 'custom-big');
+      expect(big.prompt, 'Name the game');
+      expect(big.isPaused, isFalse);
+      expect(big.isInStock, isTrue);
+      expect(big.cooldownExpiresAt, DateTime.utc(2026, 12, 15, 20, 4, 12));
+      final small = context.rewards.firstWhere((r) => r.id == 'custom-small');
+      expect(small.prompt, isNull);
+      expect(small.isPaused, isFalse);
+      expect(small.isInStock, isTrue);
+      expect(small.cooldownExpiresAt, isNull);
     });
 
     test('merges built-in and custom rewards, enabled only, by cost', () async {

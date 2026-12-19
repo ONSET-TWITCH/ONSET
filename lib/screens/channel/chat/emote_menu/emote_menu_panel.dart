@@ -11,12 +11,14 @@ class EmoteMenuPanel extends StatelessWidget {
   final ChatStore chatStore;
   final List<Emote>? emotes;
   final Map<String, List<Emote>>? twitchEmotes;
+  final ValueChanged<Emote>? onEmote;
 
   const EmoteMenuPanel({
     super.key,
     required this.chatStore,
     this.emotes,
     this.twitchEmotes,
+    this.onEmote,
   });
 
   @override
@@ -81,6 +83,7 @@ class EmoteMenuPanel extends StatelessWidget {
                         channel: chatStore.displayName,
                       )
                     : null,
+                onEmote: onEmote,
               ),
             )
             .toList(),

@@ -284,6 +284,14 @@ class OnsetColors extends ThemeExtension<OnsetColors> {
     required this.subNoticeText,
   });
 
+  Color get onLive {
+    final luminance = live.computeLuminance();
+    final dark = OnsetTokens.backgroundDark.computeLuminance();
+    return (luminance + 0.05) / (dark + 0.05) >= 1.05 / (luminance + 0.05)
+        ? OnsetTokens.backgroundDark
+        : Colors.white;
+  }
+
   static const light = OnsetColors(
     // Was Twitch's own #9146ff. Shifted to a colder violet so the app stops
     // borrowing the identity it is trying to move away from.
@@ -629,7 +637,7 @@ class OnsetThemes {
         style: FilledButton.styleFrom(
           elevation: 0,
           backgroundColor: onsetColors.live,
-          foregroundColor: isDark ? OnsetTokens.backgroundDark : Colors.white,
+          foregroundColor: onsetColors.onLive,
           disabledBackgroundColor: colorScheme.onSurface.withValues(
             alpha: 0.12,
           ),
@@ -650,7 +658,7 @@ class OnsetThemes {
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
-                ? (isDark ? OnsetTokens.backgroundDark : Colors.white)
+                ? onsetColors.onLive
                 : colorScheme.onSurface,
           ),
           side: WidgetStatePropertyAll(
@@ -676,9 +684,8 @@ class OnsetThemes {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? (isDark ? OnsetTokens.backgroundDark : Colors.white)
-              : null,
+          (states) =>
+              states.contains(WidgetState.selected) ? onsetColors.onLive : null,
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (states) =>
@@ -699,9 +706,7 @@ class OnsetThemes {
           (states) =>
               states.contains(WidgetState.selected) ? onsetColors.live : null,
         ),
-        checkColor: WidgetStatePropertyAll(
-          isDark ? OnsetTokens.backgroundDark : Colors.white,
-        ),
+        checkColor: WidgetStatePropertyAll(onsetColors.onLive),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(

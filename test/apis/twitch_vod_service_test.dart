@@ -388,7 +388,9 @@ void main() {
                     'owner': {'id': '1', 'login': 'a', 'displayName': 'A'},
                   },
                 },
-                {'node': {'title': 'no id'}},
+                {
+                  'node': {'title': 'no id'},
+                },
               ],
             },
           },
@@ -457,7 +459,10 @@ void main() {
       expect(first.firstVideoId, '1000000009');
       expect(first.thumbnailUrl, 'https://example.com/t.jpg');
       expect(first.lengthSeconds, 7200);
-      expect((gqlRequests.last.data as Map)['operationName'], 'ChannelCollections');
+      expect(
+        (gqlRequests.last.data as Map)['operationName'],
+        'ChannelCollections',
+      );
       expect((gqlRequests.last.data as Map)['variables'], {'channelId': '42'});
     });
 
@@ -556,18 +561,113 @@ void main() {
       expect(gqlRequests, hasLength(2));
     });
 
-    test('a forbidden token throws VodForbiddenException', () async {
+    test('a forbidden token retries anonymously and throws when still forbidden',
+        () async {
       reply(vodTokenForbiddenResponse);
 
-      expect(
-        () => service.getVodUsherUrl(vodId: '1000000001'),
-        throwsA(
-          isA<VodForbiddenException>().having(
-            (e) => e.reason,
-            'reason',
-            'geoblocked',
-          ),
+      await expectLater(
+        service.getVodUsherUrl(vodId: '1000000001'),
+        throwsA(isA<VodForbiddenException>()),
+      );
+      expect(gqlRequests, hasLength(3));
+    });
+
+    test('a forbidden token retries anonymously and succeeds when free',
+        () async {
+      var calls = 0;
+      final seqDio = Dio(BaseOptions());
+      final seqRequests = <RequestOptions>[];
+      seqDio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (o, h) {
+            seqRequests.add(o);
+            h.resolve(
+              Response(
+                requestOptions: o,
+                statusCode: 200,
+                data: ++calls == 1
+                    ? vodTokenForbiddenResponse
+                    : vodTokenResponse,
+              ),
+            );
+          },
         ),
+      );
+      final seqService = TwitchVodService(seqDio);
+
+      final url = await seqService.getVodUsherUrl(vodId: '1000000001');
+      expect(Uri.parse(url).host, 'usher.ttvnw.net');
+      expect(seqRequests, hasLength(2));
+    });
+
+    test('a subscriber-only vod falls back to the cdn, not forbidden', () async {
+      final seqDio = Dio(BaseOptions());
+      seqDio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (o, h) {
+            final body = o.method == 'POST' ? '${o.data}' : '';
+            if (o.method == 'HEAD') {
+              h.resolve(Response(requestOptions: o, statusCode: 200));
+            } else if (body.contains('VodMeta')) {
+              h.resolve(
+                Response(requestOptions: o, statusCode: 200, data: vodMetaResponse),
+              );
+            } else {
+              h.resolve(
+                Response(
+                  requestOptions: o,
+                  statusCode: 200,
+                  data: vodTokenSubOnlyResponse,
+                ),
+              );
+            }
+          },
+        ),
+      );
+      final seqService = TwitchVodService(seqDio);
+
+      final url = await seqService.getVodUsherUrl(vodId: '1000000001');
+      expect(
+        url,
+        'https://d3stzm2eumvgb4.cloudfront.net/abc_streamer_1/chunked/index-dvr.m3u8',
+      );
+    });
+
+    test('a subscriber-only highlight uses the highlight cdn path', () async {
+      final seqDio = Dio(BaseOptions());
+      seqDio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (o, h) {
+            final body = o.method == 'POST' ? '${o.data}' : '';
+            if (o.method == 'HEAD') {
+              final ok = o.uri.path.contains('/highlight-1000000001.m3u8');
+              h.resolve(Response(requestOptions: o, statusCode: ok ? 200 : 404));
+            } else if (body.contains('VodMeta')) {
+              h.resolve(
+                Response(
+                  requestOptions: o,
+                  statusCode: 200,
+                  data: vodMetaHighlightResponse,
+                ),
+              );
+            } else {
+              h.resolve(
+                Response(
+                  requestOptions: o,
+                  statusCode: 200,
+                  data: vodTokenSubOnlyResponse,
+                ),
+              );
+            }
+          },
+        ),
+      );
+      final seqService = TwitchVodService(seqDio);
+
+      final url = await seqService.getVodUsherUrl(vodId: '1000000001');
+      expect(
+        url,
+        'https://d3stzm2eumvgb4.cloudfront.net/abc_streamer_1/chunked/highlight-1000000001.m3u8',
       );
     });
 
@@ -602,7 +702,7 @@ void main() {
           throwsA(isA<VodForbiddenException>()),
         );
       }
-      expect(gqlRequests, hasLength(2));
+      expect(gqlRequests, hasLength(6));
     });
 
     test('a token usher refused can be forgotten', () async {
@@ -957,6 +1057,136 @@ void main() {
         await service.diagnoseVodPlaylist(url),
         VodPlaybackProblem.unknown,
       );
+    });
+  });
+
+  group('getLiveArchive', () {
+    test('the broadcast and the video it is recording into', () async {
+      reply(liveArchiveRecordingResponse);
+
+      final archive = await service.getLiveArchive('Streamer');
+
+      expect(archive?.streamId, '319796132854');
+      expect(archive?.vodId, '2961346106');
+      expect(lastVariables(), {'login': 'streamer'});
+    });
+
+    test('no video while the archive is not recording', () async {
+      for (final body in [
+        liveArchiveRecordedResponse,
+        liveArchiveNoVodsResponse,
+      ]) {
+        reply(body);
+        final archive = await service.getLiveArchive('streamer');
+        expect(archive?.streamId, '319796132854');
+        expect(archive?.vodId, isNull);
+      }
+    });
+
+    test('null when the channel is offline', () async {
+      reply(liveArchiveOfflineResponse);
+
+      expect(await service.getLiveArchive('streamer'), isNull);
+    });
+
+    test('never asks for a login that is not one', () async {
+      expect(await service.getLiveArchive('a b/c'), isNull);
+      expect(allRequests, isEmpty);
+    });
+  });
+
+  group('openRecordingPlaylist', () {
+    const url = 'https://usher.ttvnw.net/vod/2961346106.m3u8?sig=x&token=y';
+    const audio =
+        'https://d1m7jfoe9zdc1j.cloudfront.net/abc_streamer_1/audio_only/index-dvr.m3u8';
+    const m3u8 = {
+      Headers.contentTypeHeader: ['application/vnd.apple.mpegurl'],
+    };
+
+    test('reads the length from the lightest playlist\'s head', () async {
+      adapter
+        ..onGet(
+          url,
+          (s) => s.reply(200, recordingMasterPlaylist, headers: m3u8),
+        )
+        ..onGet(audio, (s) => s.reply(206, recordingMediaHead, headers: m3u8));
+
+      final playlist = await service.openRecordingPlaylist(url);
+
+      expect(playlist?.mediaUrl, audio);
+      expect(
+        playlist?.length,
+        const Duration(seconds: 105663, milliseconds: 783),
+      );
+      final ranged = allRequests.last;
+      expect(ranged.uri.toString(), audio);
+      expect(ranged.headers['Range'], 'bytes=0-2047');
+    });
+
+    test('null when usher refuses the video', () async {
+      adapter.onGet(url, (s) => s.reply(403, usherRestrictedBody));
+
+      expect(await service.openRecordingPlaylist(url), isNull);
+      expect(allRequests, hasLength(1));
+    });
+
+    test('null when the head has no length', () async {
+      adapter
+        ..onGet(
+          url,
+          (s) => s.reply(200, recordingMasterPlaylist, headers: m3u8),
+        )
+        ..onGet(
+          audio,
+          (s) => s.reply(206, '#EXTM3U\n#EXTINF:10.000,\n0.ts', headers: m3u8),
+        );
+
+      expect(await service.openRecordingPlaylist(url), isNull);
+    });
+
+    test('never fetches anything but usher, then https', () async {
+      expect(
+        await service.openRecordingPlaylist('https://evil.example/vod/1.m3u8'),
+        isNull,
+      );
+      adapter.onGet(
+        url,
+        (s) => s.reply(
+          200,
+          '#EXTM3U\nhttp://plain.example/a.m3u8\n',
+          headers: m3u8,
+        ),
+      );
+      expect(await service.openRecordingPlaylist(url), isNull);
+      expect(allRequests, hasLength(1));
+    });
+
+    test('a network failure is null, never a throw', () async {
+      adapter.onGet(
+        url,
+        (s) => s.throws(
+          0,
+          DioException.connectionError(
+            requestOptions: RequestOptions(path: url),
+            reason: 'offline',
+          ),
+        ),
+      );
+
+      expect(await service.openRecordingPlaylist(url), isNull);
+    });
+
+    test('the length again, from the same playlist', () async {
+      adapter.onGet(
+        audio,
+        (s) => s.reply(206, recordingMediaHead, headers: m3u8),
+      );
+
+      expect(
+        await service.recordingLength(audio),
+        const Duration(seconds: 105663, milliseconds: 783),
+      );
+      expect(await service.recordingLength('http://plain.example/a'), isNull);
     });
   });
 

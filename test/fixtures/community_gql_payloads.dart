@@ -175,3 +175,116 @@ const followingShoutoutStatusResponse = {
     },
   },
 };
+
+const creatorGoalsResponse = {
+  'data': {
+    'user': {
+      'channel': {
+        'goals': {
+          'edges': [
+            {
+              'node': {
+                'id': '3NAiO67h6fbhlqp65sHT9D09NaB',
+                'state': 'ACTIVE',
+                'contributionType': 'NEW_SUBS',
+                'currentContributions': 366,
+                'targetContributions': 100,
+                'description': null,
+              },
+            },
+            {
+              'node': {
+                'id': '3N2k7W4WtRAc5vIPLn3XtR4xj3N',
+                'state': 'FINISHED',
+                'contributionType': 'NEW_SUBS',
+                'currentContributions': 322,
+                'targetContributions': 100,
+                'description': null,
+              },
+            },
+            {
+              'node': {
+                'id': '3MywqNxU8SCWsSwS0gpsnXmWvwv',
+                'state': 'FINISHED',
+                'contributionType': 'NEW_SUBS',
+                'currentContributions': 263,
+                'targetContributions': 100,
+                'description': null,
+              },
+            },
+            {
+              'node': {
+                'id': '3M2UcCsRuZnFk3v71ZcuB2m2nk1',
+                'state': 'FINISHED',
+                'contributionType': 'NEW_SUBS',
+                'currentContributions': 452,
+                'targetContributions': 100,
+                'description': null,
+              },
+            },
+            {
+              'node': {
+                'id': '3LzdQY8zGI543b6MM7nOaWMNb3h',
+                'state': 'FINISHED',
+                'contributionType': 'NEW_SUBS',
+                'currentContributions': 220,
+                'targetContributions': 100,
+                'description': null,
+              },
+            },
+            {
+              'node': {
+                'id': '3LorxmjPmzRxQG18IcOC6Yo5tyR',
+                'state': 'FINISHED',
+                'contributionType': 'NEW_SUBS',
+                'currentContributions': 199,
+                'targetContributions': 100,
+                'description': null,
+              },
+            },
+            {
+              'node': {
+                'id': '3LgCXNSKk8Q1cvNNYBeRE18vAeS',
+                'state': 'FINISHED',
+                'contributionType': 'NEW_SUBS',
+                'currentContributions': 319,
+                'targetContributions': 100,
+                'description': null,
+              },
+            },
+            {
+              'node': {
+                'id': '3LgCXO6W3fvKyCm4RBYJIWDU3cd',
+                'state': 'ACTIVE',
+                'contributionType': 'FOLLOWERS',
+                'currentContributions': 2473500,
+                'targetContributions': 2480000,
+                'description': null,
+              },
+            },
+            {
+              'node': {
+                'id': '3LdBIQPt4gl5UkO2CFZ9bNGMvop',
+                'state': 'FINISHED',
+                'contributionType': 'NEW_SUBS',
+                'currentContributions': 120,
+                'targetContributions': 100,
+                'description': null,
+              },
+            },
+            {
+              'node': {
+                'id': '3LX2bpsjBSPk5ox30IFKZCeA46g',
+                'state': 'FINISHED',
+                'contributionType': 'NEW_SUBS',
+                'currentContributions': 216,
+                'targetContributions': 100,
+                'description': null,
+              },
+            },
+          ],
+        },
+      },
+    },
+  },
+};

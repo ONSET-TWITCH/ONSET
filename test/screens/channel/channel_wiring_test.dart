@@ -126,7 +126,13 @@ void main() {
         '_videoStore.setContentGate(_contentGate);',
       ),
     );
-    expect(code, contains('onPipAction:(_)=>pipPlayPause(_videoStore),'));
+    expect(
+      code,
+      contains(
+        'onPipAction:(_){finalvod=_rewoundVod;'
+        'vod!=null?vod.togglePlay():pipPlayPause(_videoStore);},',
+      ),
+    );
     expect(
       code,
       contains(
@@ -135,6 +141,68 @@ void main() {
     );
     // A fallback engine starts where the warning stands.
     expect(code, contains('..setContentGate(_contentGate);'));
+  });
+
+  test('live rewind: IVS only, one video slot, the live kept safe', () {
+    expect(
+      code,
+      contains('if(storeisIvsVideoStore)_rewind=_buildRewind(store);'),
+    );
+    expect(code, contains('finalrewind?=>LiveRewindVideo(key:_videoKey,'));
+    expect(code, contains('rewind:_rewind,'));
+    expect(
+      code,
+      contains('Provider<LiveRewindStore?>.value(value:_rewind,child:Stack('),
+    );
+    expect(code, contains('createReplay:_buildReplay,'));
+    expect(code, contains('assetsStore:chat.assetsStore,'));
+    expect(code, contains('ownsAssets:false,'));
+    expect(code, contains('boolget_canSwitchToBroadcast=>!_rewinding&&'));
+    expect(
+      code,
+      contains('if(storeis!IvsVideoStore)returnfalse;_rewind?.dropToLive();'),
+    );
+    expect(code, contains('_rewind?.dispose();_rewind=null;store.dispose();'));
+    expect(code, contains('_rewind?.dispose();if(!_handedOff){'));
+    expect(
+      code,
+      contains(
+        'if(!store.paused)store.handlePausePlay();'
+        'rewind?.dropToLive(resume:false);',
+      ),
+    );
+    expect(code, contains('finalrewind=_rewind?..covered=true;'));
+    expect(code, contains('_rewind?.covered=false;'));
+    expect(
+      code,
+      contains(
+        'if(_rewoundVodcasefinalIvsVodStorevod){'
+        'unawaited(vod.handleAppBackground());',
+      ),
+    );
+    expect(
+      code,
+      contains(
+        '..onSettled=(){'
+        'if(mounted&&WidgetsBinding.instance.lifecycleState=='
+        'AppLifecycleState.paused){_backgroundFrontPlayer();}};',
+      ),
+    );
+    expect(count('_backgroundFrontPlayer();'), 2);
+    expect(
+      code,
+      contains(
+        'DateTime.tryParse(_videoStore.streamInfo?.startedAt??\'\')??'
+        'clock.now(),',
+      ),
+    );
+    expect(
+      code,
+      contains(
+        '(settingsStore.showLatency&&_videoStore.streamInfo!=null||'
+        'rewound!=null)&&',
+      ),
+    );
   });
 
   test('the video stats are drawn in every layout', () {
@@ -230,5 +298,40 @@ void main() {
 
   test('the bar height is read under the top overlay only', () {
     expect(code, contains('Observer(builder:(_)=>ChannelChatTopOverlay('));
+  });
+
+  test('creator goals follow the community highlights setting', () {
+    expect(
+      code,
+      contains(
+        'goals:settingsStore.showCommunityHighlights'
+        '?()=>_eventsStore.bannerGoals:null,',
+      ),
+    );
+    expect(
+      code,
+      contains(
+        'void_showGoalReached(CreatorGoalgoal){if(!mounted||'
+        '!context.settingsStore.showCommunityHighlights)return;',
+      ),
+    );
+  });
+
+  test('the resub prompt is no longer in the top stack', () {
+    expect(code, isNot(contains('resubShare')));
+  });
+
+  test('the resub prompt sits right above the chat input', () {
+    expect(
+      _code(
+        File(
+          'lib/screens/channel/chat/widgets/chat_bottom_bar.dart',
+        ).readAsStringSync(),
+      ),
+      contains(
+        'finalbottomBarContent=Column(children:['
+        'ResubShareBanner(chatStore:chatStore),',
+      ),
+    );
   });
 }

@@ -170,12 +170,7 @@ class SettingsColors {
 
   /// What reads on [accentOf]: near-black on a light accent, white on a dark
   /// one (whichever contrasts more).
-  static Color onAccentOf(BuildContext context) {
-    final luminance = accentOf(context).computeLuminance();
-    final onBlack = (luminance + 0.05) / 0.05;
-    final onWhite = 1.05 / (luminance + 0.05);
-    return onBlack >= onWhite ? OnsetTokens.backgroundDark : Colors.white;
-  }
+  static Color onAccentOf(BuildContext context) => context.onsetColors.onLive;
 }
 
 /// The type of the profile and settings screens (Inter, the sizes).

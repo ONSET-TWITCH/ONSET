@@ -53,7 +53,11 @@ Future<bool> explainOverlayPermission(BuildContext context) async {
   return proceed ?? false;
 }
 
-Future<PopOutResult> popOutLive(BuildContext context, IvsVideoStore player) {
+Future<PopOutResult> popOutLive(
+  BuildContext context,
+  IvsVideoStore player, {
+  VoidCallback? leaving,
+}) {
   final stream = player.streamInfo;
   return popOut(
     context,
@@ -63,7 +67,10 @@ Future<PopOutResult> popOutLive(BuildContext context, IvsVideoStore player) {
         ? player.userLogin
         : getReadableName(stream.userName, stream.userLogin),
     pictureInPicture: player.requestPictureInPicture,
-    beforeStart: player.prepareFloatingPlayer,
+    beforeStart: () {
+      leaving?.call();
+      player.prepareFloatingPlayer();
+    },
     afterClose: player.floatingPlayerClosed,
   );
 }

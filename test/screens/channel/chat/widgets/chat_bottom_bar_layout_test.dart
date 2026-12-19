@@ -196,6 +196,7 @@ void main() {
     chat.settings.chatWidth = 0.2;
     final events = MockChannelEventsStore();
     when(() => events.channelId).thenReturn('12345');
+    when(() => events.showResubBanner).thenReturn(false);
     when(
       () => events.points,
     ).thenReturn(const CommunityPointsContext(balance: 1250000));

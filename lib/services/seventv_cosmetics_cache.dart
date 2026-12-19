@@ -17,7 +17,7 @@ class SevenTvCosmeticsCache {
   SevenTvCosmeticsCache(
     this.api, {
     this.batchWindow = const Duration(milliseconds: 400),
-    this.batchSize = 20,
+    this.batchSize = 6,
     this.capacity = 4000,
     this.setCapacity = 200,
     this.pauseAfterFailure = const Duration(minutes: 5),

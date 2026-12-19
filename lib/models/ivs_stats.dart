@@ -27,7 +27,10 @@ class IvsStats {
     final q = quality is Map ? quality : const {};
     return IvsStats(
       bitrate: _int(event['bitrate']),
-      fps: _int(event['fps']),
+      fps: switch (_int(event['fps'])) {
+        final fps? when fps <= maxFps => fps,
+        _ => null,
+      },
       droppedFrames: _int(event['dropped']),
       decodedFrames: _int(event['decoded']),
       renderedFrames: _int(event['rendered']),
@@ -42,6 +45,8 @@ class IvsStats {
       framerate: _double(q['framerate']),
     );
   }
+
+  static const maxFps = 240;
 
   /// Current video bitrate in bits per second.
   final int? bitrate;

@@ -489,6 +489,26 @@ mixin _$ChatStore on ChatStoreBase, Store {
     });
   }
 
+  late final _$_promptHeightAtom = Atom(
+    name: 'ChatStoreBase._promptHeight',
+    context: context,
+  );
+
+  double get promptHeight {
+    _$_promptHeightAtom.reportRead();
+    return super._promptHeight;
+  }
+
+  @override
+  double get _promptHeight => promptHeight;
+
+  @override
+  set _promptHeight(double value) {
+    _$_promptHeightAtom.reportWrite(value, super._promptHeight, () {
+      super._promptHeight = value;
+    });
+  }
+
   late final _$acknowledgeWarningAsyncAction = AsyncAction(
     'ChatStoreBase.acknowledgeWarning',
     context: context,
@@ -573,6 +593,18 @@ mixin _$ChatStore on ChatStoreBase, Store {
     );
     try {
       return super._updateRestriction();
+    } finally {
+      _$ChatStoreBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void reportPromptHeight(double height) {
+    final _$actionInfo = _$ChatStoreBaseActionController.startAction(
+      name: 'ChatStoreBase.reportPromptHeight',
+    );
+    try {
+      return super.reportPromptHeight(height);
     } finally {
       _$ChatStoreBaseActionController.endAction(_$actionInfo);
     }
@@ -675,12 +707,20 @@ mixin _$ChatStore on ChatStoreBase, Store {
   }
 
   @override
-  void addEmote(Emote emote, {bool autocompleteMode = false}) {
+  void addEmote(
+    Emote emote, {
+    bool autocompleteMode = false,
+    TextEditingController? into,
+  }) {
     final _$actionInfo = _$ChatStoreBaseActionController.startAction(
       name: 'ChatStoreBase.addEmote',
     );
     try {
-      return super.addEmote(emote, autocompleteMode: autocompleteMode);
+      return super.addEmote(
+        emote,
+        autocompleteMode: autocompleteMode,
+        into: into,
+      );
     } finally {
       _$ChatStoreBaseActionController.endAction(_$actionInfo);
     }

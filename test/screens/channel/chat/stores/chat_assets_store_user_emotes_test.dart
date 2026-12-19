@@ -5,6 +5,8 @@ import 'package:onset/apis/bttv_api.dart';
 import 'package:onset/apis/ffz_api.dart';
 import 'package:onset/apis/seventv_api.dart';
 import 'package:onset/apis/twitch_api.dart';
+import 'package:onset/models/badges.dart';
+import 'package:onset/models/cheermote.dart';
 import 'package:onset/models/emotes.dart';
 import 'package:onset/models/user.dart';
 import 'package:onset/screens/channel/chat/stores/chat_assets_store.dart';
@@ -30,17 +32,60 @@ Emote _emote(String name, EmoteType type, String owner) => Emote(
 
 void main() {
   late MockTwitchApi api;
+  late MockGlobalAssetsStore global;
   late ChatAssetsStore store;
 
   setUp(() {
     api = MockTwitchApi();
+    global = MockGlobalAssetsStore();
     store = ChatAssetsStore(
       twitchApi: api,
       bttvApi: MockBttvApi(),
       ffzApi: MockFfzApi(),
       sevenTVApi: MockSevenTvApi(),
-      globalAssetsStore: MockGlobalAssetsStore(),
+      globalAssetsStore: global,
     );
+  });
+
+  test('a channel whose badges fail still gets its emotes', () async {
+    when(
+      () => global.ensureLoaded(
+        showTwitchEmotes: any(named: 'showTwitchEmotes'),
+        showTwitchBadges: any(named: 'showTwitchBadges'),
+        show7TVEmotes: any(named: 'show7TVEmotes'),
+        showBTTVEmotes: any(named: 'showBTTVEmotes'),
+        showBTTVBadges: any(named: 'showBTTVBadges'),
+        showFFZEmotes: any(named: 'showFFZEmotes'),
+        showFFZBadges: any(named: 'showFFZBadges'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => global.globalEmoteMap).thenReturn({});
+    when(() => api.getEmotesChannel(id: '42')).thenAnswer(
+      (_) async => [_emote('pogChan', EmoteType.twitchChannel, '42')],
+    );
+    when(
+      () => api.getCheermotes(broadcasterId: '42'),
+    ).thenAnswer((_) async => Cheermotes.empty);
+    when(
+      () => api.getBadgesChannel(id: '42'),
+    ).thenAnswer((_) => Future.error(const ServerException('down', 503)));
+    final errors = <Object>[];
+
+    await store.assetsFuture(
+      channelId: '42',
+      headers: const {},
+      onEmoteError: (Object _) => <Emote>[],
+      onBadgeError: (Object error) {
+        errors.add(error);
+        return <ChatBadge>[];
+      },
+      show7TVEmotes: false,
+      showBTTVEmotes: false,
+      showFFZEmotes: false,
+    );
+
+    expect(errors.single, isA<ServerException>());
+    expect(store.emoteToObject.keys, ['pogChan']);
   });
 
   test('the menu gets every usable emote, by channel', () async {

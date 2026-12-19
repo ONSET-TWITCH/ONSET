@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -10,6 +11,7 @@ import 'package:onset/apis/twitch_chat_history_service.dart';
 import 'package:onset/apis/twitch_chat_rules_service.dart';
 import 'package:onset/apis/twitch_community_service.dart';
 import 'package:onset/apis/twitch_points_service.dart';
+import 'package:onset/apis/twitch_spade_service.dart';
 import 'package:onset/apis/twitch_viewer_actions_service.dart';
 import 'package:onset/apis/twitch_vod_service.dart';
 import 'package:onset/apis/twitch_watch_streak_service.dart';
@@ -70,6 +72,7 @@ import 'package:onset/screens/channel/video/pinch_to_fill.dart';
 import 'package:onset/screens/channel/video/player_controller.dart';
 import 'package:onset/screens/channel/video/player_engine_resolver.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
+import 'package:onset/screens/channel/video/stores/live_rewind_store.dart';
 import 'package:onset/screens/channel/video/stores/native_video_store.dart';
 import 'package:onset/screens/channel/video/stores/video_store.dart';
 import 'package:onset/screens/channel/video/stream_info_bar.dart';
@@ -79,7 +82,11 @@ import 'package:onset/screens/channel/video/web_content_gate.dart';
 import 'package:onset/screens/channel_profile/channel_profile_screen.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/screens/vod/channel_videos.dart';
+import 'package:onset/screens/vod/stores/ivs_vod_store.dart';
+import 'package:onset/screens/vod/stores/vod_chat_replay_store.dart';
+import 'package:onset/screens/vod/vod_player_controller.dart';
 import 'package:onset/screens/vod/vod_screen.dart';
+import 'package:onset/services/minute_watched_tracker.dart';
 import 'package:onset/services/playback_focus.dart';
 import 'package:onset/services/realtime/twitch_eventsub_client.dart';
 import 'package:onset/stores/whisper_store.dart';
@@ -129,7 +136,7 @@ class VideoChat extends StatefulWidget {
   static bool leaveForShell() {
     for (final state in _VideoChatState._alive.reversed) {
       if (!state.mounted) continue;
-      if (state._videoStore.paused || !state.context.settingsStore.showVideo) {
+      if (state._playbackPaused || !state.context.settingsStore.showVideo) {
         return true;
       }
       return state._handOffToMiniPlayer();
@@ -269,7 +276,7 @@ class _VideoChatState extends State<VideoChat>
   late final _chatCycle = LandscapeChatCycle(_chatTabsStore.settingsStore);
 
   late final _videoTaps = VideoTaps(
-    onSingle: () => _videoStore.handleVideoTap(),
+    onSingle: _tapVideo,
     onDouble: _cycleLandscapeChatMode,
   );
 
@@ -352,6 +359,87 @@ class _VideoChatState extends State<VideoChat>
   }();
 
   late PlayerController _videoStore = _buildPlayerController();
+
+  MinuteWatchedTracker? _minuteWatchedTracker;
+  ReactionDisposer? _disposeMinuteWatchedReaction;
+
+  LiveRewindStore? _rewind;
+
+  VodPlayerController? get _rewoundVod {
+    final rewind = _rewind;
+    return rewind != null && rewind.vodVisible ? rewind.vod : null;
+  }
+
+  bool get _rewinding => (_rewind?.mode ?? RewindMode.live) != RewindMode.live;
+
+  bool get _playbackPaused => _rewoundVod?.paused ?? _videoStore.paused;
+
+  void _tapVideo() {
+    final vod = _rewoundVod;
+    vod != null ? vod.handleVideoTap() : _videoStore.handleVideoTap();
+  }
+
+  VodChatReplayStore _buildReplay(String vodId) {
+    final auth = context.authStore;
+    final chat = _primaryChatStore;
+    final vod = Vod(
+      id: vodId,
+      title: '',
+      lengthSeconds: 0,
+      createdAt:
+          DateTime.tryParse(_videoStore.streamInfo?.startedAt ?? '') ??
+          clock.now(),
+      viewCount: 0,
+      ownerId: widget.userId,
+      ownerLogin: widget.userLogin,
+      ownerDisplayName: widget.userName,
+      type: VodType.archive,
+      isRecording: true,
+    );
+    if (chat == null) return createVodChatReplay(context, vod);
+    return VodChatReplayStore(
+      vod: vod,
+      vodService: context.twitchVodService,
+      assetsStore: chat.assetsStore,
+      settings: context.settingsStore,
+      headers: auth.headersTwitch,
+      viewerLogin: auth.user.details?.login,
+      blockedLogins: () =>
+          auth.user.blockedUsers.map((u) => u.userLogin).toList(),
+      ownsAssets: false,
+    );
+  }
+
+  LiveRewindStore _buildRewind(IvsVideoStore live) {
+    final vods = context.twitchVodService;
+    final settings = context.settingsStore;
+    return LiveRewindStore(
+        live: live,
+        vodService: vods,
+        createVod: (vodId, startAt) => IvsVodStore(
+          vodId: vodId,
+          vodService: vods,
+          settingsStore: settings,
+          startAt: startAt,
+          mediaTitle: getReadableName(widget.userName, widget.userLogin),
+          mediaSubtitle: live.streamInfo?.title.trim() ?? '',
+        ),
+        createReplay: _buildReplay,
+      )
+      ..onUnavailable = () {
+        if (!mounted) return;
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.l10n.liveRewindUnavailable)),
+        );
+      }
+      ..onSettled = () {
+        if (mounted &&
+            WidgetsBinding.instance.lifecycleState ==
+                AppLifecycleState.paused) {
+          _backgroundFrontPlayer();
+        }
+      };
+  }
 
   /// Where the viewer is in this broadcast, kept like the official app does
   /// so its VOD can later start there.
@@ -826,6 +914,7 @@ class _VideoChatState extends State<VideoChat>
     _liveProgress
       ..attach(store)
       ..start();
+    if (store is IvsVideoStore) _rewind = _buildRewind(store);
 
     // A *different* channel left in the mini is superseded by opening this one.
     context.miniPlayerStore.close();
@@ -874,6 +963,8 @@ class _VideoChatState extends State<VideoChat>
       (_) => _infoStore.viewerChanged(),
     );
 
+    _startMinuteWatchedTracking();
+
     // If the native engine fails to load the stream (offline, geo-block, or a
     // Twitch API change), fall back to the WebView engine for this session so
     // the player never dies silently.
@@ -885,6 +976,8 @@ class _VideoChatState extends State<VideoChat>
       setState(() {
         _freePreview?.dispose();
         _freePreview = null;
+        _rewind?.dispose();
+        _rewind = null;
         store.dispose();
         _videoStore = _buildPlayerController(forceWeb: true)
           ..setContentGate(_contentGate);
@@ -994,10 +1087,21 @@ class _VideoChatState extends State<VideoChat>
   final _pipKey = GlobalKey<PipWidgetState>();
 
   void _pauseForOtherPlayer() {
+    final rewind = _rewind?..covered = true;
+    final vod = rewind?.mode == RewindMode.rewound ? rewind?.vod : null;
+    if (vod != null) {
+      _playingBeforeFocusLoss = !vod.paused;
+      vod
+        ..setFocused(false)
+        ..pause();
+      return;
+    }
     final store = _videoStore;
     if (store is IvsVideoStore) store.setFocusSuppressed(true);
-    _playingBeforeFocusLoss = !store.paused;
-    if (_playingBeforeFocusLoss) store.handlePausePlay();
+    _playingBeforeFocusLoss =
+        !store.paused || rewind?.mode == RewindMode.returning;
+    if (!store.paused) store.handlePausePlay();
+    rewind?.dropToLive(resume: false);
   }
 
   void _resumeAfterOtherPlayer() {
@@ -1005,6 +1109,15 @@ class _VideoChatState extends State<VideoChat>
     // this one (popUntil), and must finish disposing first.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _rewind?.covered = false;
+      final vod = _rewoundVod;
+      if (vod != null) {
+        vod.setFocused(true);
+        if (_playingBeforeFocusLoss && vod.paused) vod.play();
+        _playingBeforeFocusLoss = false;
+        _reassertScreenState();
+        return;
+      }
       final store = _videoStore;
       if (store is IvsVideoStore) store.setFocusSuppressed(false);
       if (_playingBeforeFocusLoss && store.paused) store.handlePausePlay();
@@ -1034,6 +1147,32 @@ class _VideoChatState extends State<VideoChat>
       if (!mounted || _route?.isCurrent != true) return;
       _reassertScreenState();
     });
+  }
+
+  void _startMinuteWatchedTracking() {
+    final store = _videoStore;
+    if (store is! IvsVideoStore) return;
+    final auth = context.authStore;
+    final spade = context.read<TwitchSpadeService>();
+    _disposeMinuteWatchedReaction = reaction<StreamTwitch?>(
+      (_) => auth.isLoggedIn ? store.streamInfo : null,
+      (info) {
+        _minuteWatchedTracker?.dispose();
+        _minuteWatchedTracker = null;
+        if (info == null) return;
+        _minuteWatchedTracker = MinuteWatchedTracker(
+          spadeService: spade,
+          channelId: widget.userId,
+          channelLogin: widget.userLogin,
+          viewerLogin: () => auth.user.details?.login ?? '',
+          viewerUserId: () => auth.user.details?.id ?? '',
+          broadcastId: () => store.streamInfo?.id ?? '',
+          gameName: () => store.streamInfo?.gameName ?? '',
+          gameId: () => store.streamInfo?.gameId ?? '',
+        )..start();
+      },
+      fireImmediately: true,
+    );
   }
 
   void _watchStreamEnd() {
@@ -1079,6 +1218,7 @@ class _VideoChatState extends State<VideoChat>
   }
 
   bool get _canSwitchToBroadcast =>
+      !_rewinding &&
       _route?.isCurrent == true &&
       !_videoStore.isInPipMode &&
       _videoStore.settingsStore.showVideo &&
@@ -1089,6 +1229,7 @@ class _VideoChatState extends State<VideoChat>
     super.didChangeAppLifecycleState(state);
 
     if (state == AppLifecycleState.resumed) {
+      if (_rewoundVod case final IvsVodStore vod) vod.handleAppResume();
       _videoStore.handleAppResume();
       _hypeTrainStore?.handleAppResume();
       _highlightsStore?.handleAppResume();
@@ -1097,9 +1238,7 @@ class _VideoChatState extends State<VideoChat>
       }
       unawaited(_eventsStore.resume());
     } else if (state == AppLifecycleState.paused) {
-      if (_videoStore case final IvsVideoStore store) {
-        unawaited(store.handleAppBackground());
-      }
+      _backgroundFrontPlayer();
       // Points and celebrations matter only on screen.
       _eventsStore.pause();
       _hypeTrainStore?.handleAppBackground();
@@ -1108,6 +1247,14 @@ class _VideoChatState extends State<VideoChat>
         tab.chatStore?.handleAppBackground();
       }
       unawaited(_liveProgress.save(report: true));
+    }
+  }
+
+  void _backgroundFrontPlayer() {
+    if (_rewoundVod case final IvsVodStore vod) {
+      unawaited(vod.handleAppBackground());
+    } else if (_videoStore case final IvsVideoStore store) {
+      unawaited(store.handleAppBackground());
     }
   }
 
@@ -1140,7 +1287,7 @@ class _VideoChatState extends State<VideoChat>
     // Disable drag gesture when already in PiP mode or video is not playing,
     // and until the content warning is clear.
     if (_videoStore.isInPipMode ||
-        _videoStore.paused ||
+        _playbackPaused ||
         _pinching.value ||
         !_contentGate.allowsLeaving) {
       return;
@@ -1153,7 +1300,7 @@ class _VideoChatState extends State<VideoChat>
   }
 
   void _handlePipDragUpdate(DragUpdateDetails details) {
-    if (!_isPipDragging || _videoStore.isInPipMode || _videoStore.paused) {
+    if (!_isPipDragging || _videoStore.isInPipMode || _playbackPaused) {
       return;
     }
     // A second finger came down: this is a pinch, not a swipe.
@@ -1183,7 +1330,7 @@ class _VideoChatState extends State<VideoChat>
   }
 
   void _handlePipDragEnd(DragEndDetails details) {
-    if (!_isPipDragging || _videoStore.isInPipMode || _videoStore.paused) {
+    if (!_isPipDragging || _videoStore.isInPipMode || _playbackPaused) {
       return;
     }
 
@@ -1226,6 +1373,7 @@ class _VideoChatState extends State<VideoChat>
     final store = _videoStore;
     // Only the IVS (texture) engine can hand its live player to the mini.
     if (store is! IvsVideoStore) return false;
+    _rewind?.dropToLive();
     // Detach the channel-specific fallback so it can't fire after we pop.
     store.onFatalError = null;
     _handedOff = true;
@@ -1389,14 +1537,12 @@ class _VideoChatState extends State<VideoChat>
   }
 
   void _showGoalReached(CreatorGoal goal) {
-    if (!mounted) return;
+    if (!mounted || !context.settingsStore.showCommunityHighlights) return;
     final presentation = goalReachedPresentation(
       routeCurrent: _route?.isCurrent ?? false,
       resumed:
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
       pip: _videoStore.isInPipMode,
-      fullScreen: context.isLandscape,
-      typing: _chatStore.textFieldFocusNode.hasFocus,
     );
     switch (presentation) {
       case GoalReachedPresentation.none:
@@ -1407,12 +1553,12 @@ class _VideoChatState extends State<VideoChat>
             content: Text(context.l10n.goalReachedTitle),
             action: SnackBarAction(
               label: context.l10n.goalReachedDetails,
-              onPressed: () => unawaited(showCreatorGoalDetails(context, goal)),
+              onPressed: () {
+                if (mounted) unawaited(showCreatorGoalDetails(context, goal));
+              },
             ),
           ),
         );
-      case GoalReachedPresentation.dialog:
-        unawaited(showCreatorGoalDetails(context, goal));
     }
   }
 
@@ -1473,7 +1619,14 @@ class _VideoChatState extends State<VideoChat>
         child: GestureDetector(
           onLongPress: _videoStore.handleToggleOverlay,
           child: store is IvsVideoStore
-              ? IvsTextureVideo(key: _videoKey, videoStore: store)
+              ? switch (_rewind) {
+                  final rewind? => LiveRewindVideo(
+                    key: _videoKey,
+                    videoStore: store,
+                    rewind: rewind,
+                  ),
+                  null => IvsTextureVideo(key: _videoKey, videoStore: store),
+                }
               : store is NativeVideoStore
               ? NativeVideo(key: _videoKey, videoStore: store)
               : Video(key: _videoKey, videoStore: store as VideoStore),
@@ -1496,7 +1649,7 @@ class _VideoChatState extends State<VideoChat>
           } else if (context.isLandscape) {
             _videoTaps.tap(details.globalPosition);
           } else {
-            _videoStore.handleVideoTap();
+            _tapVideo();
           }
         }
       },
@@ -1511,13 +1664,16 @@ class _VideoChatState extends State<VideoChat>
             onOpenFollowedChannels: _hasFollowedDrawer
                 ? () => _scaffoldKey.currentState?.openDrawer()
                 : null,
+            rewind: _rewind,
           );
 
-          if (_videoStore.paused || _videoStore.streamInfo == null) {
+          final rewound = _rewoundVod;
+          if (rewound == null &&
+              (_videoStore.paused || _videoStore.streamInfo == null)) {
             return videoOverlay;
           }
 
-          final visible = _videoStore.overlayVisible;
+          final visible = rewound?.overlayVisible ?? _videoStore.overlayVisible;
           return AnimatedOpacity(
             opacity: visible ? 1.0 : 0.0,
             curve: Curves.ease,
@@ -1538,7 +1694,8 @@ class _VideoChatState extends State<VideoChat>
 
     final overlayGestures = Observer(
       builder: (context) => VideoSurfaceSemantics(
-        controlsVisible: _videoStore.overlayVisible,
+        controlsVisible:
+            _rewoundVod?.overlayVisible ?? _videoStore.overlayVisible,
         actions: {
           if (context.isLandscape)
             context.l10n.playerChangeChatLayout: _cycleLandscapeChatMode,
@@ -1569,18 +1726,28 @@ class _VideoChatState extends State<VideoChat>
           right: metrics.pillEdge,
           child: Observer(
             builder: (context) {
+              final rewind = _rewind;
+              final rewound = _rewoundVod;
               final show =
-                  settingsStore.showLatency &&
-                  _videoStore.streamInfo != null &&
+                  (settingsStore.showLatency &&
+                          _videoStore.streamInfo != null ||
+                      rewound != null) &&
                   !_videoStore.isInPipMode;
               if (!show) return const SizedBox.shrink();
               // While the controls are hidden a tap there brings them
               // back, as anywhere on the video; then it opens the stats.
-              final controlsShown =
-                  _videoStore.overlayVisible || _videoStore.paused;
+              final controlsShown = rewound != null
+                  ? rewound.overlayVisible || rewound.paused
+                  : _videoStore.overlayVisible || _videoStore.paused;
               return IgnorePointer(
                 ignoring: !controlsShown,
-                child: LatencyPill(store: _videoStore, large: metrics.large),
+                child: LatencyPill(
+                  store: _videoStore,
+                  large: metrics.large,
+                  behind: rewind == null || rewound == null
+                      ? null
+                      : () => rewind.behindLive,
+                ),
               );
             },
           ),
@@ -1689,7 +1856,10 @@ class _VideoChatState extends State<VideoChat>
                 chatTabsStore: _chatTabsStore,
                 chatInputFocus: _chatStore.textFieldFocusNode,
                 bottomBarHeight: _chatStore.bottomBarHeight,
-                goals: () => _eventsStore.goals,
+                goals: settingsStore.showCommunityHighlights
+                    ? () => _eventsStore.bannerGoals
+                    : null,
+                onDismissGoal: _eventsStore.dismissGoal,
               ),
             ),
             Observer(
@@ -2224,17 +2394,20 @@ class _VideoChatState extends State<VideoChat>
       // deep, and threading a store through ChatTabs and ChatBottomBar purely
       // to show a balance would couple every layer in between to it.
       value: _eventsStore,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: PanelAvoidScope(
-              holder: _panelAvoid,
-              // Above the Scaffold, which removes the keyboard from its body.
-              child: ChannelKeyboardScope(child: videoChat),
+      child: Provider<LiveRewindStore?>.value(
+        value: _rewind,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: PanelAvoidScope(
+                holder: _panelAvoid,
+                // Above the Scaffold, which removes the keyboard from its body.
+                child: ChannelKeyboardScope(child: videoChat),
+              ),
             ),
-          ),
-          Positioned.fill(child: CelebrationOverlay(store: _eventsStore)),
-        ],
+            Positioned.fill(child: CelebrationOverlay(store: _eventsStore)),
+          ],
+        ),
       ),
     );
 
@@ -2251,7 +2424,10 @@ class _VideoChatState extends State<VideoChat>
         key: _pipKey,
         pipLayout: PipActionsLayout.mediaOnlyPause,
         // Nothing plays from the PiP window behind the content warning.
-        onPipAction: (_) => pipPlayPause(_videoStore),
+        onPipAction: (_) {
+          final vod = _rewoundVod;
+          vod != null ? vod.togglePlay() : pipPlayPause(_videoStore);
+        },
         onPipEntered: () {
           // The PiP window shows the player alone: a celebration playing
           // over the channel is over, not kept to replay on the way back.
@@ -2311,6 +2487,8 @@ class _VideoChatState extends State<VideoChat>
     unawaited(_privateCallouts?.cancel());
     unawaited(_predictionWins?.cancel());
     _eventsStore.dispose();
+    _disposeMinuteWatchedReaction?.call();
+    _minuteWatchedTracker?.dispose();
     _viewerReaction?.call();
     _followPrompts.dispose();
     _freePreview?.dispose();
@@ -2318,6 +2496,7 @@ class _VideoChatState extends State<VideoChat>
 
     // Skip disposal when handed to the mini window — the player and the live
     // chat (with its history) live on there.
+    _rewind?.dispose();
     if (!_handedOff) {
       _chatTabsStore.dispose();
       _videoStore.dispose();

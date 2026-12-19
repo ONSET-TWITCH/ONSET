@@ -215,6 +215,31 @@ void main() {
     expect(entitlementChanges, 1);
   });
 
+  testWidgets('a refused emote unlock says why in words', (tester) async {
+    when(
+      () => points.unlockChosenEmote(
+        channelId: any(named: 'channelId'),
+        cost: any(named: 'cost'),
+        emoteId: any(named: 'emoteId'),
+        modified: any(named: 'modified'),
+        authToken: any(named: 'authToken'),
+      ),
+    ).thenAnswer((_) async => 'NOT_ENOUGH_POINTS');
+    await pump(tester);
+    await tester.tap(find.text('Choose an emote to unlock'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(EmoteUnlockSheet.emoteKey('301')));
+    await tester.pump();
+    await tester.tap(find.byKey(EmoteUnlockSheet.confirmKey));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('You don’t have enough points for this reward.'),
+      findsOneWidget,
+    );
+    expect(entitlementChanges, 0);
+  });
+
   testWidgets('a modified emote needs an effect too', (tester) async {
     await pump(tester);
     await tester.tap(find.text('Modify a single emote'));

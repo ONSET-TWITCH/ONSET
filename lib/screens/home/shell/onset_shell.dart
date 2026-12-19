@@ -266,7 +266,7 @@ class _ShellPalette {
         fieldText: OnsetTokens.textTertiaryDark,
         avatarFill: const Color(0xFF2A2A2A),
         accent: accent,
-        onAccent: OnsetTokens.backgroundDark,
+        onAccent: context.onsetColors.onLive,
       );
     }
     final scheme = theme.colorScheme;
@@ -287,7 +287,7 @@ class _ShellPalette {
       fieldText: const Color(0xFF6B6B6B),
       avatarFill: const Color(0xFFE6E6E6),
       accent: accent,
-      onAccent: Colors.white,
+      onAccent: context.onsetColors.onLive,
     );
   }
 }

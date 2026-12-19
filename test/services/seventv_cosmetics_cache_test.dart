@@ -66,6 +66,21 @@ void main() {
     });
   });
 
+  test('a request asks for six chatters at most, the most 7TV answers', () {
+    when(() => api.getUsersCosmetics(any())).thenAnswer((_) async => {});
+    fakeAsync((async) {
+      final subject = SevenTvCosmeticsCache(api, now: () => clock);
+      for (var id = 1; id <= 7; id++) {
+        subject.lookup('$id');
+      }
+      async.elapse(const Duration(seconds: 1));
+      verify(
+        () => api.getUsersCosmetics(['1', '2', '3', '4', '5', '6']),
+      ).called(1);
+      verify(() => api.getUsersCosmetics(['7'])).called(1);
+    });
+  });
+
   test('after a failure, nothing is asked for a while', () {
     when(() => api.getUsersCosmetics(any())).thenThrow(Exception('down'));
     fakeAsync((async) {

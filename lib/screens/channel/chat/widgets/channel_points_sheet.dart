@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart';
@@ -11,6 +12,7 @@ import 'package:onset/models/community_points.dart';
 import 'package:onset/models/drop_campaign.dart';
 import 'package:onset/models/resub_notification.dart';
 import 'package:onset/models/watch_streak.dart';
+import 'package:onset/screens/channel/chat/stores/chat_store.dart';
 import 'package:onset/screens/channel/chat/widgets/community_goals_sheet.dart';
 import 'package:onset/screens/channel/chat/widgets/community_sheet.dart';
 import 'package:onset/screens/channel/chat/widgets/drops_card.dart';
@@ -20,8 +22,10 @@ import 'package:onset/screens/channel/chat/widgets/prediction_dialogs.dart';
 import 'package:onset/screens/channel/chat/widgets/resub_share_card.dart';
 import 'package:onset/screens/channel/chat/widgets/reward_celebration.dart';
 import 'package:onset/screens/channel/chat/widgets/viewer_rewards.dart';
+import 'package:onset/screens/channel/community_highlights/widgets/highlight_countdown.dart';
 import 'package:onset/screens/channel/stores/channel_events_store.dart';
 import 'package:onset/screens/settings/account/twitch_tv_connect_sheet.dart';
+import 'package:onset/screens/settings/stores/auth_store.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/image_size.dart';
@@ -31,6 +35,7 @@ import 'package:onset/widgets/motion/reduce_motion.dart';
 import 'package:onset/widgets/sheet/onset_panel.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
 import 'package:onset/widgets/sheet/sheet_glyph.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The channel points panel: balance, what the channel offers, and any
@@ -47,7 +52,14 @@ class ChannelPointsSheet extends StatelessWidget {
   /// offers no way to spend.
   final ChannelEventsStore? store;
 
-  const ChannelPointsSheet({super.key, required this.points, this.store});
+  final ChatStore? chatStore;
+
+  const ChannelPointsSheet({
+    super.key,
+    required this.points,
+    this.store,
+    this.chatStore,
+  });
 
   /// The tablet panel above the points pill.
   static const panelSize = Size(384, 562);
@@ -68,21 +80,56 @@ class ChannelPointsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final events = store;
-    if (events == null) return _Panel(points: points, store: null);
-
-    // Live, so a redeem's new balance lands without reopening the panel.
-    return Observer(
-      builder: (_) => _Panel(
-        points: events.points,
-        store: events,
-        watchStreak: events.watchStreak,
-        resub: events.canShareResub && !events.sharingResub
-            ? events.resubNotification
-            : null,
-        bitsBalance: events.bitsBalance,
-        giftedHere: events.giftedSinceJoining,
-      ),
+    final panel = events == null
+        ? _Panel(points: points, store: null)
+        // Live, so a redeem's new balance lands without reopening the panel.
+        : Observer(
+            builder: (_) => _Panel(
+              points: events.points,
+              store: events,
+              watchStreak: events.watchStreak,
+              resub: events.canShareResub && !events.sharingResub
+                  ? events.resubNotification
+                  : null,
+              bitsBalance: events.bitsBalance,
+              giftedHere: events.giftedSinceJoining,
+              chatStore: chatStore,
+            ),
+          );
+    if (SheetPresentation.isPanel(context)) return panel;
+    return Stack(
+      children: [
+        panel,
+        const Positioned.fill(
+          child: _SnackBarLayer(
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              resizeToAvoidBottomInset: false,
+            ),
+          ),
+        ),
+      ],
     );
+  }
+}
+
+class _SnackBarLayer extends SingleChildRenderObjectWidget {
+  const _SnackBarLayer({required super.child});
+
+  @override
+  RenderProxyBox createRenderObject(BuildContext context) =>
+      _RenderSnackBarLayer();
+}
+
+class _RenderSnackBarLayer extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final probe = BoxHitTestResult();
+    return super.hitTest(probe, position: position) &&
+        probe.path.any(
+          (entry) => entry.target is RenderCustomMultiChildLayoutBox,
+        ) &&
+        super.hitTest(result, position: position);
   }
 }
 
@@ -97,6 +144,7 @@ class _Panel extends StatefulWidget {
 
   final int? bitsBalance;
   final int giftedHere;
+  final ChatStore? chatStore;
 
   const _Panel({
     required this.points,
@@ -105,6 +153,7 @@ class _Panel extends StatefulWidget {
     this.resub,
     this.bitsBalance,
     this.giftedHere = 0,
+    this.chatStore,
   });
 
   @override
@@ -182,29 +231,6 @@ class _PanelState extends State<_Panel> {
       l.momentClaimResult(status: result.name),
       success: result.isClaimed,
     );
-  }
-
-  Future<void> _shareResub(ChannelEventsStore events) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final l = context.l10n;
-    final message = await showDialog<String>(
-      context: context,
-      builder: (_) => const ResubShareDialog(),
-    );
-    if (message == null) return;
-    final outcome = await events.shareResub(message: message);
-    if (outcome == null || messenger == null || !messenger.mounted) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            outcome == ViewerActionOutcome.done
-                ? l.resubSharedInChat
-                : l.viewerActionResult(status: outcome.name),
-          ),
-        ),
-      );
   }
 
   SettingsStore? get _settings => maybeSettings(context);
@@ -354,6 +380,7 @@ class _PanelState extends State<_Panel> {
           pointsName: pointsName,
         ),
         success: result.isSuccess,
+        action: _tvConnectAction(messenger, result),
       );
     }
     return result.isSuccess;
@@ -484,7 +511,11 @@ class _PanelState extends State<_Panel> {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                     child: ResubShareCard(
                       resub: resub,
-                      onShare: () => _shareResub(events),
+                      onShare: () => shareResubInChat(
+                        context,
+                        events,
+                        chatStore: widget.chatStore,
+                      ),
                     ),
                   ),
                 if (events != null)
@@ -595,7 +626,14 @@ class _PanelState extends State<_Panel> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     child: Text(
-                      context.l10n.pointsLogInForBalance,
+                      switch (context.read<AuthStore?>()) {
+                        AuthStore(isLoggedIn: true, twitchWebToken: null) ||
+                        AuthStore(
+                          isLoggedIn: true,
+                          webSessionExpired: true,
+                        ) => context.l10n.pointsWebTokenForBalance,
+                        _ => context.l10n.pointsLogInForBalance,
+                      },
                       style: SheetText.body.copyWith(color: colors.secondary),
                     ),
                   ),
@@ -880,11 +918,20 @@ class WatchStreakCard extends StatelessWidget {
   }
 }
 
+const _restockWait = Duration(seconds: 5);
+
 class _EverySecond extends StatefulWidget {
-  const _EverySecond({required this.ticking, required this.builder});
+  const _EverySecond({
+    required this.ticking,
+    required this.builder,
+    this.until,
+    this.onEnd,
+  });
 
   final bool ticking;
   final Widget Function(DateTime now) builder;
+  final DateTime? until;
+  final VoidCallback? onEnd;
 
   @override
   State<_EverySecond> createState() => _EverySecondState();
@@ -902,14 +949,30 @@ class _EverySecondState extends State<_EverySecond> {
   @override
   void didUpdateWidget(_EverySecond oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.ticking != widget.ticking) _follow();
+    if (oldWidget.ticking != widget.ticking ||
+        oldWidget.until != widget.until) {
+      _follow();
+    }
   }
 
   void _follow() {
     _timer?.cancel();
     _timer = widget.ticking
-        ? Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}))
+        ? Timer.periodic(const Duration(seconds: 1), (_) => _tick())
         : null;
+  }
+
+  void _tick() {
+    setState(() {});
+    final until = widget.until;
+    if (until != null && !until.isAfter(clock.now())) {
+      _timer?.cancel();
+      _timer = Timer(_restockWait, () {
+        setState(() {});
+        widget.onEnd?.call();
+      });
+      widget.onEnd?.call();
+    }
   }
 
   @override
@@ -1015,17 +1078,29 @@ class _StreakHelpState extends State<StreakHelp> {
 /// the sheet or panel that started it may be gone by the answer (a tablet
 /// panel closes on a rotation, even under its confirm dialog), the app's
 /// messenger is not.
-void _report(ScaffoldMessengerState messenger, PointsActionResult result) {
+void _report(
+  ScaffoldMessengerState messenger,
+  PointsActionResult result, {
+  PointsReward? redeemed,
+}) {
   if (!messenger.mounted) return;
+  final l = messenger.context.l10n;
   _say(
     messenger,
-    result.text(messenger.context.l10n),
+    redeemed == null
+        ? result.text(l)
+        : result.redeemText(l, reward: redeemed.titleIn(l)),
     success: result.isSuccess,
-    action: result.status == PointsActionStatus.integrityRefused
-        ? twitchTvConnectSnackAction(messenger.context)
-        : null,
+    action: _tvConnectAction(messenger, result),
   );
 }
+
+SnackBarAction? _tvConnectAction(
+  ScaffoldMessengerState messenger,
+  PointsActionResult result,
+) => result.needsTvConnect
+    ? twitchTvConnectSnackAction(messenger.context)
+    : null;
 
 void _say(
   ScaffoldMessengerState messenger,
@@ -1057,10 +1132,10 @@ class _ClaimButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Observer(
     builder: (context) {
-      final blocked = store.isIntegrityBlocked(claimAction);
+      final blockedBy = store.integrityBlockedBy(claimAction);
       final colors = SheetColors.of(context);
 
-      if (blocked) {
+      if (blockedBy != null) {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
@@ -1075,7 +1150,9 @@ class _ClaimButton extends StatelessWidget {
             ),
             Expanded(
               child: Text(
-                context.l10n.pointsBonusBlocked,
+                blockedBy == PointsActionStatus.tvSessionRefused
+                    ? context.l10n.pointsBonusBlockedTvSession
+                    : context.l10n.pointsBonusBlocked,
                 style: TextStyle(
                   fontFamily: OnsetTokens.bodyFamily,
                   fontSize: 12,
@@ -1598,11 +1675,18 @@ class RewardRow extends StatelessWidget {
   });
 
   /// What a tap does; null when the reward cannot be redeemed from here.
-  VoidCallback? onTapFor(BuildContext context) {
+  VoidCallback? onTapFor(BuildContext context) =>
+      store?.pointsActionInFlight == true ? null : _action(context);
+
+  VoidCallback? _action(BuildContext context) {
     final events = store;
     // Out of reach means no tap target: offering one that can only fail is
     // worse than offering none.
-    if (events == null || !reward.affordableWith(balance)) return null;
+    if (events == null ||
+        !reward.affordableWith(balance) ||
+        !reward.availableAt(clock.now())) {
+      return null;
+    }
     if (needsEmoteChoice(reward) && events.canUnlockEmotes) {
       return () => _chooseAndUnlock(context, events);
     }
@@ -1610,35 +1694,78 @@ class RewardRow extends StatelessWidget {
     return () => _confirmAndRedeem(context, events);
   }
 
+  String? _unavailable(AppLocalizations l, DateTime now) {
+    if (reward.isPaused) return l.pointsRewardPaused;
+    if (balance case final balance? when balance < reward.cost) {
+      final missing = reward.cost - balance;
+      return l.pointsRewardMissing(
+        count: missing,
+        points: ChannelPointsSheet.formatPoints(missing),
+      );
+    }
+    final left = reward.cooldownLeft(now);
+    if (left > Duration.zero) {
+      return l.pointsRewardCooldown(time: formatTimeLeft(left));
+    }
+    if (!reward.isInStock && !_restocking(now)) return l.pointsRewardSoldOut;
+    return null;
+  }
+
+  bool _restocking(DateTime now) {
+    final ended = reward.cooldownExpiresAt;
+    return ended != null && now.isBefore(ended.add(_restockWait));
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _EverySecond(
+    ticking:
+        reward.cooldownLeft(clock.now()) > Duration.zero ||
+        (!reward.isInStock && _restocking(clock.now())),
+    until: reward.cooldownExpiresAt,
+    onEnd: store?.refreshPoints,
+    builder: (now) => store == null
+        ? _row(context, now)
+        : Observer(builder: (context) => _row(context, now)),
+  );
+
+  Widget _row(BuildContext context, DateTime now) {
     final colors = SheetColors.of(context);
     final affordable = reward.affordableWith(balance);
-    final onTap = onTapFor(context);
+    final unavailable = _unavailable(context.l10n, now);
+    final action = _action(context);
+    final onTap = store?.pointsActionInFlight == true ? null : action;
     final panel = SheetPresentation.isPanel(context);
     // Dimmed when out of reach, so the list reads at a glance rather than
     // needing the numbers compared one by one.
     final costColor = affordable ? colors.text : colors.tertiary;
 
+    final dim = !affordable || !reward.availableAt(now);
+    final fade = motionDuration(
+      context,
+      dim ? OnsetMotion.exit : OnsetMotion.enter,
+    );
+    Widget dimmed(Widget child) => AnimatedOpacity(
+      opacity: dim ? 0.5 : 1,
+      duration: fade,
+      curve: OnsetMotion.standard,
+      child: child,
+    );
+
     return Semantics(
       button: onTap != null,
       enabled: onTap != null,
-      child: Opacity(
-        opacity: affordable ? 1 : 0.5,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: panel ? 56 : 60),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Row(
-                  spacing: 12,
-                  children: [
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: panel ? 56 : 60),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                spacing: 12,
+                children: [
+                  dimmed(
                     Container(
                       width: panel ? 34 : 36,
                       height: panel ? 34 : 36,
@@ -1657,12 +1784,14 @@ class RewardRow extends StatelessWidget {
                                   const SizedBox.shrink(),
                             ),
                     ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 3,
-                        children: [
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 3,
+                      children: [
+                        dimmed(
                           Text(
                             reward.titleIn(context.l10n),
                             maxLines: 2,
@@ -1674,6 +1803,8 @@ class RewardRow extends StatelessWidget {
                               color: colors.text,
                             ),
                           ),
+                        ),
+                        dimmed(
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             spacing: 5,
@@ -1696,18 +1827,56 @@ class RewardRow extends StatelessWidget {
                               ),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                        AnimatedSize(
+                          duration: fade,
+                          curve: OnsetMotion.standard,
+                          alignment: AlignmentDirectional.topStart,
+                          child: AnimatedSwitcher(
+                            duration: fade,
+                            switchInCurve: OnsetMotion.standard,
+                            switchOutCurve: OnsetMotion.standard,
+                            layoutBuilder: (current, previous) =>
+                                Stack(children: [...previous, ?current]),
+                            child: unavailable == null
+                                ? const SizedBox(width: double.infinity)
+                                : Text(
+                                    unavailable,
+                                    key: const ValueKey('unavailable'),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: SheetText.tabular(
+                                      TextStyle(
+                                        fontFamily: OnsetTokens.bodyFamily,
+                                        fontSize: panel ? 12 : 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: colors.secondary,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
                     ),
-                    if (onTap != null)
-                      SheetGlyph(
+                  ),
+                  if (store?.redeemingRewardId == reward.id)
+                    const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else
+                    AnimatedOpacity(
+                      opacity: action == null ? 0 : 1,
+                      duration: fade,
+                      curve: OnsetMotion.standard,
+                      child: SheetGlyph(
                         SheetGlyphKind.chevronRight,
                         size: 18,
                         strokeWidth: 2,
                         color: colors.tertiary,
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -1737,7 +1906,7 @@ class RewardRow extends StatelessWidget {
     if (result.isSuccess) {
       _say(messenger, messenger.context.l10n.emoteUnlockDone, success: true);
     } else {
-      _report(messenger, result);
+      _report(messenger, result, redeemed: reward);
     }
   }
 
@@ -1760,7 +1929,7 @@ class RewardRow extends StatelessWidget {
       reward,
       userInput: input.isEmpty ? null : input,
     );
-    _report(messenger, result);
+    _report(messenger, result, redeemed: reward);
   }
 }
 
@@ -1793,6 +1962,7 @@ class _RedeemDialogState extends State<_RedeemDialog> {
   @override
   Widget build(BuildContext context) {
     final needsInput = widget.reward.requiresInput;
+    final prompt = widget.reward.prompt?.trim() ?? '';
     final colors = SheetColors.of(context);
 
     return OnsetDialog(
@@ -1817,14 +1987,27 @@ class _RedeemDialogState extends State<_RedeemDialog> {
       message: context.l10n.pointsSpend(
         points: ChannelPointsSheet.formatPoints(widget.reward.cost),
       ),
-      content: needsInput
-          ? SheetTextField(
-              controller: _controller,
-              label: context.l10n.pointsYourMessage,
-              autofocus: true,
-              maxLength: _RedeemDialog.maxMessageLength,
-              counter: true,
-              onChanged: (_) => setState(() {}),
+      content: needsInput || prompt.isNotEmpty
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                if (prompt.isNotEmpty)
+                  Text(
+                    prompt,
+                    style: SheetText.body.copyWith(color: colors.body),
+                  ),
+                if (needsInput)
+                  SheetTextField(
+                    controller: _controller,
+                    label: context.l10n.pointsYourMessage,
+                    autofocus: true,
+                    maxLength: _RedeemDialog.maxMessageLength,
+                    counter: true,
+                    onChanged: (_) => setState(() {}),
+                  ),
+              ],
             )
           : null,
       actions: [

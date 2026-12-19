@@ -23,9 +23,12 @@ import 'package:onset/screens/channel/chat/widgets/lead_mod_confirm.dart';
 import 'package:onset/screens/channel/chat/widgets/overlay_chat_scope.dart';
 import 'package:onset/screens/channel/chat/widgets/shared_chat_banner.dart';
 import 'package:onset/screens/channel/chat/widgets/shoutout_card.dart';
+import 'package:onset/screens/channel/video/stores/live_rewind_store.dart';
 import 'package:onset/screens/settings/chat_settings.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/screens/settings/widgets/settings_page.dart';
+import 'package:onset/screens/vod/stores/vod_chat_replay_store.dart';
+import 'package:onset/screens/vod/widgets/vod_chat_replay.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/common_utils.dart';
 import 'package:onset/utils/context_extensions.dart';
@@ -100,6 +103,91 @@ class _SharedChatBannerSlot extends StatelessWidget {
       );
     },
   );
+}
+
+class _RewindChatBanner extends StatelessWidget {
+  const _RewindChatBanner({
+    required this.liveChat,
+    required this.onSwitchChat,
+    required this.onBackToLive,
+  });
+
+  final bool liveChat;
+  final VoidCallback onSwitchChat;
+  final VoidCallback onBackToLive;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final colors = SheetColors.of(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 4, 2),
+      decoration: BoxDecoration(
+        color: colors.raised,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colors.ring,
+          width: OnsetTokens.hairlineWidth,
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = constraints.maxWidth < 260;
+          final buttons =
+              [
+                (
+                  liveChat ? l.vodReplayTitle : l.liveRewindLiveChat,
+                  onSwitchChat,
+                ),
+                (l.liveRewindBackToLive, onBackToLive),
+              ].map(
+                (action) => TextButton(
+                  onPressed: action.$2,
+                  child: Text(
+                    action.$1,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              );
+          if (narrow) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: buttons.toList(),
+            );
+          }
+          final titled = constraints.maxWidth >= 480;
+          return Row(
+            mainAxisAlignment: titled
+                ? MainAxisAlignment.start
+                : MainAxisAlignment.end,
+            children: [
+              if (titled)
+                Expanded(
+                  child: Text(
+                    liveChat ? l.liveRewindLiveChat : l.vodReplayTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SheetText.row.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colors.text,
+                    ),
+                  ),
+                ),
+              Flexible(
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  children: buttons.toList(),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class Chat extends StatefulWidget {
@@ -300,10 +388,36 @@ class _ChatState extends State<Chat> {
     });
   }
 
+  var _replaying = false;
+
+  var _liveChat = false;
+
+  VodChatReplayStore? _replayOf(LiveRewindStore? rewind) {
+    if (_isMerged || rewind == null) return null;
+    if (rewind.live.userLogin != chatStore.channelName) return null;
+    return rewind.replay;
+  }
+
+  void _followReplay(bool replaying) {
+    if (_replaying && !replaying) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && chatStore.scrollController.hasClients) {
+          chatStore.resumeScroll();
+        }
+      });
+    }
+    _replaying = replaying;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final rewind = context.watch<LiveRewindStore?>();
     return Observer(
       builder: (context) {
+        final rewound = _replayOf(rewind);
+        if (rewound == null) _liveChat = false;
+        final replay = _liveChat ? null : rewound;
+        _followReplay(replay != null);
         final showEmoteMenu = chatStore.assetsStore.showEmoteMenu;
         final tapClosesOverlay =
             chatStore.settings.tapToCloseOverlayChat &&
@@ -334,68 +448,85 @@ class _ChatState extends State<Chat> {
                           chatStore.settings.fullScreenChatOverlay = false;
                         }
                       },
-                      child: _MessageTextScale(
-                        scale: chatStore.settings.messageScale,
-                        child: DefaultTextStyle(
-                          style: context.defaultTextStyle.copyWith(
-                            fontSize: chatStore.settings.fontSize,
-                          ),
-                          child: Builder(
-                            builder: (context) {
-                              // Don't add bottom padding in horizontal landscape
-                              // (immersive mode with home indicator on side).
-                              // landscapeForceVerticalChat uses portrait layout
-                              // with normal system UI, so still needs padding.
-                              final isHorizontalLandscape =
-                                  context.isLandscape &&
-                                  !chatStore
-                                      .settings
-                                      .landscapeForceVerticalChat;
-                              // The screen's bottom padding is read by the
-                              // leaves below only: it changes as the
-                              // keyboard slides over the navigation bar,
-                              // and the messages must not be rebuilt then.
-                              final safeBottom =
-                                  !emoteMenuInline && !isHorizontalLandscape;
-
-                              final scrollController = _isMerged
-                                  ? chatTabsStore!.mergedScrollController
-                                  : chatStore.scrollController;
-
-                              final list = Observer(
-                                warnWhenNoObservables: false,
-                                builder: (context) {
-                                  if (!TickerMode.of(context) &&
-                                      _shownList != null) {
-                                    return _shownList!;
-                                  }
-                                  return _shownList = _isMerged
-                                      ? _buildMergedList(
-                                          scrollController,
-                                          safeBottom,
-                                        )
-                                      : _buildNormalList(
-                                          scrollController,
-                                          safeBottom,
-                                        );
-                                },
-                              );
-                              // The input's height (reply bar, autocomplete,
-                              // restriction bar) is observed here: nothing
-                              // else rebuilds the scrollbar when it changes.
-                              // The list, built above, is passed in as is.
-                              return Observer(
-                                builder: (_) => _ChatScrollbar(
-                                  controller: scrollController,
-                                  bottomBarHeight: chatStore.bottomBarHeight,
-                                  safeBottom: safeBottom,
-                                  child: list,
+                      child: replay != null
+                          ? Padding(
+                              padding: EdgeInsets.only(
+                                top:
+                                    listPadding
+                                        ?.resolve(Directionality.of(context))
+                                        .top ??
+                                    0,
+                                bottom: chatStore.bottomBarHeight,
+                              ),
+                              child: VodChatReplay(
+                                store: replay,
+                                showHeader: false,
+                              ),
+                            )
+                          : _MessageTextScale(
+                              scale: chatStore.settings.messageScale,
+                              child: DefaultTextStyle(
+                                style: context.defaultTextStyle.copyWith(
+                                  fontSize: chatStore.settings.fontSize,
                                 ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
+                                child: Builder(
+                                  builder: (context) {
+                                    // Don't add bottom padding in horizontal landscape
+                                    // (immersive mode with home indicator on side).
+                                    // landscapeForceVerticalChat uses portrait layout
+                                    // with normal system UI, so still needs padding.
+                                    final isHorizontalLandscape =
+                                        context.isLandscape &&
+                                        !chatStore
+                                            .settings
+                                            .landscapeForceVerticalChat;
+                                    // The screen's bottom padding is read by the
+                                    // leaves below only: it changes as the
+                                    // keyboard slides over the navigation bar,
+                                    // and the messages must not be rebuilt then.
+                                    final safeBottom =
+                                        !emoteMenuInline &&
+                                        !isHorizontalLandscape;
+
+                                    final scrollController = _isMerged
+                                        ? chatTabsStore!.mergedScrollController
+                                        : chatStore.scrollController;
+
+                                    final list = Observer(
+                                      warnWhenNoObservables: false,
+                                      builder: (context) {
+                                        if (!TickerMode.of(context) &&
+                                            _shownList != null) {
+                                          return _shownList!;
+                                        }
+                                        return _shownList = _isMerged
+                                            ? _buildMergedList(
+                                                scrollController,
+                                                safeBottom,
+                                              )
+                                            : _buildNormalList(
+                                                scrollController,
+                                                safeBottom,
+                                              );
+                                      },
+                                    );
+                                    // The input's height (reply bar, autocomplete,
+                                    // restriction bar) is observed here: nothing
+                                    // else rebuilds the scrollbar when it changes.
+                                    // The list, built above, is passed in as is.
+                                    return Observer(
+                                      builder: (_) => _ChatScrollbar(
+                                        controller: scrollController,
+                                        bottomBarHeight:
+                                            chatStore.bottomBarHeight,
+                                        safeBottom: safeBottom,
+                                        child: list,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
                     ),
                     Positioned(
                       top: 0,
@@ -405,6 +536,13 @@ class _ChatState extends State<Chat> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (rewind != null && rewound != null)
+                            _RewindChatBanner(
+                              liveChat: _liveChat,
+                              onSwitchChat: () =>
+                                  setState(() => _liveChat = !_liveChat),
+                              onBackToLive: rewind.returnToLive,
+                            ),
                           _SharedChatBannerSlot(chatStore: chatStore),
                           Align(
                             alignment: AlignmentDirectional.centerEnd,

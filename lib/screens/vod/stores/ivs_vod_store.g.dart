@@ -24,6 +24,46 @@ mixin _$IvsVodStore on IvsVodStoreBase, Store {
     name: 'IvsVodStoreBase.positionSeconds',
   )).value;
 
+  late final _$_hasPlayedAtom = Atom(
+    name: 'IvsVodStoreBase._hasPlayed',
+    context: context,
+  );
+
+  @override
+  bool get _hasPlayed {
+    _$_hasPlayedAtom.reportRead();
+    return super._hasPlayed;
+  }
+
+  @override
+  set _hasPlayed(bool value) {
+    _$_hasPlayedAtom.reportWrite(value, super._hasPlayed, () {
+      super._hasPlayed = value;
+    });
+  }
+
+  late final _$_notificationStoppedAtom = Atom(
+    name: 'IvsVodStoreBase._notificationStopped',
+    context: context,
+  );
+
+  @override
+  bool get _notificationStopped {
+    _$_notificationStoppedAtom.reportRead();
+    return super._notificationStopped;
+  }
+
+  @override
+  set _notificationStopped(bool value) {
+    _$_notificationStoppedAtom.reportWrite(
+      value,
+      super._notificationStopped,
+      () {
+        super._notificationStopped = value;
+      },
+    );
+  }
+
   late final _$_textureIdAtom = Atom(
     name: 'IvsVodStoreBase._textureId',
     context: context,

@@ -36,3 +36,24 @@ const hermesNotification =
 const hermesReconnect =
     '{"type":"reconnect","id":"msg-rc","timestamp":"2026-10-13T15:55:00.000Z",'
     '"reconnect":{"url":"wss://hermes.twitch.tv/b/v1?clientId=CLIENT"}}';
+
+const hermesGoalPastTarget =
+    '{"type":"goal_updated","data":{"goal":{"id":"3NAiO67h6fbhlqp65sHT9D09NaB",'
+    '"contributionType":"NEW_SUBS","state":"ACTIVE","description":"",'
+    '"currentContributions":345,"targetContributions":100,'
+    '"progressBarAccentColor":"","progressBarBackgroundColor":"",'
+    '"createdAt":"2026-12-08T02:17:17Z","shouldAutoIncrement":true}}}';
+
+const hermesGoalPastTargetNext =
+    '{"type":"goal_updated","data":{"goal":{"id":"3NAiO67h6fbhlqp65sHT9D09NaB",'
+    '"contributionType":"NEW_SUBS","state":"ACTIVE","description":"",'
+    '"currentContributions":346,"targetContributions":100,'
+    '"progressBarAccentColor":"","progressBarBackgroundColor":"",'
+    '"createdAt":"2026-12-08T02:17:17Z","shouldAutoIncrement":true}}}';
+
+const hermesGoalAchieved =
+    '{"type":"goal_achieved","data":{"goal":{"id":"3NVmOjWKk3jpGY7GRc7lBSJNVQu",'
+    '"contributionType":"NEW_SUBS","state":"ACTIVE","description":"",'
+    '"currentContributions":20,"targetContributions":20,'
+    '"progressBarAccentColor":"BF94FF","progressBarBackgroundColor":"FFFFFF",'
+    '"createdAt":"2026-12-15T13:16:18Z","shouldAutoIncrement":true}}}';

@@ -36,6 +36,19 @@ void main() {
     expect(kind('MANUAL'), CreatorGoalKind.other);
   });
 
+  test('reads a Bits goal as Twitch sends it', () {
+    final goal = CreatorGoal.tryParse({
+      'id': '3GEFE5NBv6mP43xLkvFP5KnVeRV',
+      'state': 'ACTIVE',
+      'contributionType': 'NEW_BITS',
+      'currentContributions': 5296,
+      'targetContributions': 100000,
+      'description': null,
+    })!;
+    expect(goal.kind, CreatorGoalKind.bits);
+    expect(goal.current, 5296);
+  });
+
   test('reads reached and ended from the state or the event', () {
     expect(
       CreatorGoal.tryParse(_raw(state: 'ACHIEVED'))!.state,

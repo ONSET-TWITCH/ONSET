@@ -69,6 +69,8 @@ class FakePlayer implements PlayerController {
 
   set paused(bool value) => runInAction(() => _paused.value = value);
   set stream(StreamTwitch? value) => runInAction(() => _stream.value = value);
+  set offlineChannel(Channel? value) =>
+      runInAction(() => _offline.value = value);
   set latencyText(String? value) => runInAction(() => _latency.value = value);
   set inPip(bool value) => runInAction(() => _pip.value = value);
   set overlay(bool value) => runInAction(() => _overlayVisible.value = value);

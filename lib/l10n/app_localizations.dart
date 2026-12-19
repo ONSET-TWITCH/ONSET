@@ -1475,6 +1475,48 @@ abstract class AppLocalizations {
   /// **'Jump to live'**
   String get liveCatchUpJumpToLive;
 
+  /// The live player's button (bottom row, beside Picture-in-picture) that goes back in the stream, as close to the live edge as its recording allows (about 20 seconds). Not a fixed 10 seconds. Tooltip and screen reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewind'**
+  String get liveRewind;
+
+  /// The button over a rewound live that goes back to the live edge. One short word.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get liveRewindLive;
+
+  /// Tooltip of the « Live » button over a rewound live, and the action of the banner above the chat while the live is rewound.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to live'**
+  String get liveRewindBackToLive;
+
+  /// The pill over a rewound live (where the latency usually is): how far behind the live the viewer is. A minus sign (U+2212), then the time as M:SS or H:MM:SS.
+  ///
+  /// In en, this message translates to:
+  /// **'−{time}'**
+  String liveRewindBehind({required String time});
+
+  /// What a screen reader says for that pill. time is M:SS or H:MM:SS.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} behind the live edge'**
+  String liveRewindBehindSemantics({required String time});
+
+  /// Snackbar when the recording of the live could not be played, so the viewer stays on the live.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t rewind this stream.'**
+  String get liveRewindUnavailable;
+
+  /// The banner above the chat while the stream is rewound: what the chat shows (the live chat, not the chat replay), and the button that switches the chat to it, without moving the video. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Live chat'**
+  String get liveRewindLiveChat;
+
   /// Settings › Video › Low-latency player: how much video the player keeps ahead.
   ///
   /// In en, this message translates to:
@@ -2279,7 +2321,7 @@ abstract class AppLocalizations {
   /// Settings › Chat › Alerts: what « Show community highlights » does.
   ///
   /// In en, this message translates to:
-  /// **'Shows polls, predictions, pinned messages, gift bombs, and raids above chat.'**
+  /// **'Shows polls, predictions, pinned messages, gift bombs, raids, creator goals, and your resub to share above chat.'**
   String get settingsCommunityHighlightsDetail;
 
   /// Settings › Chat › Alerts: the switch for the animation when someone gifts subs.
@@ -6298,6 +6340,12 @@ abstract class AppLocalizations {
   /// **'stalls after catching up'**
   String get latencyReasonStalls;
 
+  /// Why auto latency stopped: on a stream without low latency, draining the buffer caused a stall, so it stays off for the stream. Lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'stalls while draining'**
+  String get latencyReasonDrainStalls;
+
   /// Why auto latency stopped: the player stayed fast after normal speed was asked for. rate has two decimals.
   ///
   /// In en, this message translates to:
@@ -10274,6 +10322,12 @@ abstract class AppLocalizations {
   /// **'Log in to see your balance.'**
   String get pointsLogInForBalance;
 
+  /// The channel points sheet when the viewer is logged in to ONSET but ONSET has no Twitch web session (web token), which the balance needs.
+  ///
+  /// In en, this message translates to:
+  /// **'To see your balance, ONSET needs your Twitch web session. Log out and log in again to connect it.'**
+  String get pointsWebTokenForBalance;
+
   /// The heading of the prediction in the channel points sheet, while it takes bets.
   ///
   /// In en, this message translates to:
@@ -10321,6 +10375,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Twitch’s anti-bot check refused the bonus. Connect a Twitch session in Settings › Account, then reopen the channel.'**
   String get pointsBonusBlocked;
+
+  /// Error message. The channel points sheet when Twitch refuses the bonus even through the connected Twitch session.
+  ///
+  /// In en, this message translates to:
+  /// **'Twitch refused the bonus with the error “failed integrity check”. Reopen the channel in a few minutes to try again.'**
+  String get pointsBonusBlockedTvSession;
 
   /// The channel points sheet's button that collects the bonus chest.
   ///
@@ -10436,10 +10496,46 @@ abstract class AppLocalizations {
   /// **'Redeem'**
   String get pointsRedeem;
 
-  /// Snackbar after spending channel points (a reward, a bet, the bonus). status is PointsActionStatus.name; reason is Twitch's own code for an unknown refusal (never translated), or pointsNoReason.
+  /// Snackbar once a channel points reward was redeemed. reward is the reward's title as the streamer wrote it.
   ///
   /// In en, this message translates to:
-  /// **'{status, select, success{Done.} integrityRefused{Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.} notAuthenticated{Twitch rejected the login. Log in again to spend points.} network{Couldn’t reach Twitch. Try again.} other{Twitch refused: {reason}}}'**
+  /// **'Redeemed “{reward}”'**
+  String pointsRedeemed({required String reward});
+
+  /// Snackbar when Twitch refuses to redeem a channel points reward. code is Twitch's error code: the known ones get their own words, any other is shown as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'{code, select, NOT_FOUND{This reward no longer exists.} FORBIDDEN{You can’t redeem this reward on this channel.} NOT_ENOUGH_POINTS{You don’t have enough points for this reward.} PROPERTIES_MISMATCH{This reward just changed. Check it, then try again.} DUPLICATE_TRANSACTION{This redemption already went through.} TRANSACTION_IN_PROGRESS{This redemption is already in progress.} DISABLED{The streamer turned this reward off.} STREAM_NOT_LIVE{This reward can only be redeemed while the channel is live.} MAX_PER_STREAM{This reward is sold out for this stream.} USER_BANNED{You’re banned from this channel, so you can’t redeem rewards.} CHANNEL_SETTINGS{Your message contains a phrase this channel blocks.} MESSAGE_IS_COMMAND{Your message can’t start with “/”.} MAX_PER_USER_PER_STREAM{You’ve redeemed this reward as many times as this stream allows.} GLOBAL_COOLDOWN{This reward is on cooldown. Try again in a moment.} other{Twitch refused: {code}}}'**
+  String pointsRedeemRefused({required String code});
+
+  /// Under a channel points reward on cooldown, ticking every second until it can be redeemed again. One line in a 360 dp row.
+  ///
+  /// In en, this message translates to:
+  /// **'Available in {time}'**
+  String pointsRewardCooldown({required String time});
+
+  /// Under a channel points reward the streamer paused: it can't be redeemed for now.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get pointsRewardPaused;
+
+  /// Under a channel points reward that reached its limit for the current live: it can't be redeemed until the next one. One line in a 360 dp row.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold out for this stream'**
+  String get pointsRewardSoldOut;
+
+  /// Under a channel points reward the viewer can't afford yet: how many points they still need. count is that number, points the same number as the row writes its cost. One line in a 360 dp row.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{You need {points} more point} other{You need {points} more points}}'**
+  String pointsRewardMissing({required int count, required String points});
+
+  /// Snackbar after spending channel points (a reward, a bet, the bonus). status is PointsActionStatus.name (integrityRefused: Twitch’s anti-bot check refused it and no Twitch session is connected; tvSessionRefused: refused even through the connected Twitch session; tvSessionExpired: Twitch rejected the connected Twitch session); reason is Twitch's own code for an unknown refusal (never translated), or pointsNoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{status, select, success{Done.} integrityRefused{Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.} tvSessionRefused{Twitch refused this with the error “failed integrity check”. Try again in a few minutes.} tvSessionExpired{Your Twitch session expired. Reconnect it, then try again.} notAuthenticated{Twitch rejected the login. Log in again to spend points.} network{Couldn’t reach Twitch. Check your balance before trying again: it may have gone through.} other{Twitch refused: {reason}}}'**
   String pointsResult({required String status, required String reason});
 
   /// Snackbar when the viewer spends channel points while the last spend still runs.
@@ -12089,13 +12185,19 @@ abstract class AppLocalizations {
   /// **'Follower goal'**
   String get goalKindFollowers;
 
+  /// The title of a creator goal counting the Bits cheered since it started, on the goal banner and in its dialog. Bits is Twitch's name for its virtual currency and stays in English.
+  ///
+  /// In en, this message translates to:
+  /// **'Bits goal'**
+  String get goalKindBits;
+
   /// The title of a creator goal of a kind ONSET does not know, on the goal banner and in its dialog.
   ///
   /// In en, this message translates to:
   /// **'Goal'**
   String get goalKindOther;
 
-  /// Numbers a goal when the channel runs several at once, before its title on the goal banner (« 1/2 · Sub goal »).
+  /// Numbers a goal when the channel runs several at once, read by screen readers before its title on the goal banner (« 1/2, Sub goal »); not shown on screen.
   ///
   /// In en, this message translates to:
   /// **'{index}/{count}'**
@@ -12107,7 +12209,7 @@ abstract class AppLocalizations {
   /// **'{current} of {target}'**
   String goalProgress({required int current, required int target});
 
-  /// The title of the dialog that opens when the channel reaches a creator goal, and of the goal banner once the goal is reached.
+  /// The snack bar that says the channel reached a creator goal, the title of the goal's dialog once reached, and the words in place of the numbers (« 250 of 250 ») on a reached goal's banner above chat: keep it short.
   ///
   /// In en, this message translates to:
   /// **'Goal reached'**
@@ -12118,6 +12220,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The channel reached this goal. Thanks to everyone who chipped in!'**
   String get goalReachedBody;
+
+  /// Tooltip and screen-reader label of the close button on a creator goal banner above chat. The goal stays hidden until the viewer leaves the channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide goal'**
+  String get goalHide;
 
   /// What a screen reader says the seek bar is at when the video has game chapters. value is the time read by vodSeekValue (« 12:05 of 1:02:15 »); chapter is the game played at that time.
   ///
@@ -12623,7 +12731,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} sub gifted here since you joined} other{{count} subs gifted here since you joined}}'**
   String pointsGiftedHere({required int count});
 
-  /// The snack bar that says a goal was reached while the video fills the screen or the viewer types: opens the goal.
+  /// The action of the snack bar that says a goal was reached: opens the goal.
   ///
   /// In en, this message translates to:
   /// **'Details'**
@@ -12677,7 +12785,7 @@ abstract class AppLocalizations {
   /// **'Acknowledge'**
   String get chatWarningAcknowledge;
 
-  /// Title of the card atop the channel points panel when Twitch lets the viewer announce their sub anniversary (resub) in this chat.
+  /// Title of the card atop the channel points panel, and of the banner above chat, when Twitch lets the viewer announce their sub anniversary (resub) in this chat. The banner is narrow: it may wrap to two lines.
   ///
   /// In en, this message translates to:
   /// **'{months, plural, one{Share your {months}-month sub} other{Share your {months}-month sub}}'**
@@ -12701,7 +12809,7 @@ abstract class AppLocalizations {
   /// **'Message (optional)'**
   String get resubShareMessageHint;
 
-  /// The resub share dialog's button that posts the resub in chat.
+  /// The resub share dialog's button that posts the resub in chat, and the button of the banner above chat that opens that dialog.
   ///
   /// In en, this message translates to:
   /// **'Share'**
@@ -12962,7 +13070,7 @@ abstract class AppLocalizations {
   /// Snack bar after giving channel points to a community goal.
   ///
   /// In en, this message translates to:
-  /// **'{status, select, contributed{Thank you! Your points went to the goal.} notEnoughPoints{You don’t have enough points for this.} maxPerStream{You’ve given the most allowed for this stream. Try again next stream.} notOpen{This goal isn’t taking points right now.} refused{Twitch declined this contribution.} integrityRefused{Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.} signedOut{Log in again to contribute from ONSET.} other{Couldn’t reach Twitch. Try again.}}'**
+  /// **'{status, select, contributed{Thank you! Your points went to the goal.} notEnoughPoints{You don’t have enough points for this.} maxPerStream{You’ve given the most allowed for this stream. Try again next stream.} notOpen{This goal isn’t taking points right now.} refused{Twitch declined this contribution.} integrityRefused{Twitch’s anti-bot check refused this. Connect a Twitch session in Settings › Account, then try again.} signedOut{Log in again to contribute from ONSET.} other{Couldn’t reach Twitch. Check your balance before trying again: it may have gone through.}}'**
   String goalContributionResult({required String status});
 
   /// Title of the channel’s Community sheet (challenges, goals, and top supporters), opened from the points panel.

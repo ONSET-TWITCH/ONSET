@@ -875,6 +875,32 @@ class AppLocalizationsFr extends AppLocalizations {
   String get liveCatchUpJumpToLive => 'Revenir au direct';
 
   @override
+  String get liveRewind => 'Revenir en arrière';
+
+  @override
+  String get liveRewindLive => 'Direct';
+
+  @override
+  String get liveRewindBackToLive => 'Revenir au direct';
+
+  @override
+  String liveRewindBehind({required String time}) {
+    return '−$time';
+  }
+
+  @override
+  String liveRewindBehindSemantics({required String time}) {
+    return '$time de retard sur le direct';
+  }
+
+  @override
+  String get liveRewindUnavailable =>
+      'Impossible de revenir en arrière sur ce live.';
+
+  @override
+  String get liveRewindLiveChat => 'Chat en direct';
+
+  @override
   String get settingsBufferProfile => 'Profil de mémoire tampon';
 
   @override
@@ -1347,7 +1373,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsCommunityHighlightsDetail =>
-      'Affiche les sondages, les prédictions, les messages épinglés, les abonnements offerts à la communauté et les raids au-dessus du chat.';
+      'Affiche les sondages, les prédictions, les messages épinglés, les abonnements offerts à la communauté, les raids, les objectifs de la chaîne et votre réabonnement à partager au-dessus du chat.';
 
   @override
   String get settingsCelebrations => 'Afficher les célébrations';
@@ -4152,6 +4178,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get latencyReasonStalls => 'blocages après le rattrapage';
+
+  @override
+  String get latencyReasonDrainStalls => 'blocages pendant la résorption';
 
   @override
   String latencyReasonStuckFast({required String rate}) {
@@ -7809,6 +7838,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pointsLogInForBalance => 'Connectez-vous pour voir votre solde.';
 
   @override
+  String get pointsWebTokenForBalance =>
+      'Pour afficher votre solde, ONSET a besoin de votre session web Twitch. Déconnectez-vous puis reconnectez-vous pour la relier.';
+
+  @override
   String get pointsPredictionOpen => 'Prédiction ouverte';
 
   @override
@@ -7834,6 +7867,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pointsBonusBlocked =>
       'Le contrôle anti-robot de Twitch a refusé le bonus. Connectez une session Twitch dans Paramètres › Compte, puis rouvrez la chaîne.';
+
+  @override
+  String get pointsBonusBlockedTvSession =>
+      'Twitch a refusé le bonus avec l’erreur « failed integrity check ». Rouvrez la chaîne dans quelques minutes pour réessayer.';
 
   @override
   String get pointsCollectBonus => 'Récupérer le bonus';
@@ -7923,14 +7960,76 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pointsRedeem => 'Échanger';
 
   @override
+  String pointsRedeemed({required String reward}) {
+    return 'Récompense échangée : « $reward »';
+  }
+
+  @override
+  String pointsRedeemRefused({required String code}) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'NOT_FOUND': 'Cette récompense n’existe plus.',
+      'FORBIDDEN':
+          'Vous ne pouvez pas échanger cette récompense sur cette chaîne.',
+      'NOT_ENOUGH_POINTS':
+          'Vous n’avez pas assez de points pour cette récompense.',
+      'PROPERTIES_MISMATCH':
+          'Cette récompense vient de changer. Vérifiez-la, puis réessayez.',
+      'DUPLICATE_TRANSACTION': 'Cet échange a déjà été effectué.',
+      'TRANSACTION_IN_PROGRESS': 'Cet échange est déjà en cours.',
+      'DISABLED': 'Le streamer a désactivé cette récompense.',
+      'STREAM_NOT_LIVE':
+          'Cette récompense ne peut être échangée que pendant un live.',
+      'MAX_PER_STREAM': 'Cette récompense est épuisée pour ce live.',
+      'USER_BANNED':
+          'Un bannissement sur cette chaîne vous empêche d’échanger des récompenses.',
+      'CHANNEL_SETTINGS':
+          'Votre message contient une expression bloquée par cette chaîne.',
+      'MESSAGE_IS_COMMAND': 'Votre message ne peut pas commencer par « / ».',
+      'MAX_PER_USER_PER_STREAM':
+          'Vous avez atteint le nombre d’échanges autorisé pour cette récompense pendant ce live.',
+      'GLOBAL_COOLDOWN':
+          'Cette récompense n’est pas encore disponible. Réessayez dans un instant.',
+      'other': 'Twitch a refusé : $code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String pointsRewardCooldown({required String time}) {
+    return 'Disponible dans $time';
+  }
+
+  @override
+  String get pointsRewardPaused => 'En pause';
+
+  @override
+  String get pointsRewardSoldOut => 'Épuisé pour ce live';
+
+  @override
+  String pointsRewardMissing({required int count, required String points}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Il vous manque $points points',
+      one: 'Il vous manque $points point',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String pointsResult({required String status, required String reason}) {
     String _temp0 = intl.Intl.selectLogic(status, {
       'success': 'C’est fait.',
       'integrityRefused':
           'Le contrôle anti-robot de Twitch a refusé cette action. Connectez une session Twitch dans Paramètres › Compte, puis réessayez.',
+      'tvSessionRefused':
+          'Twitch a refusé cette action avec l’erreur « failed integrity check ». Réessayez dans quelques minutes.',
+      'tvSessionExpired':
+          'Votre session Twitch a expiré. Reconnectez-la, puis réessayez.',
       'notAuthenticated':
           'Twitch a refusé la connexion. Reconnectez-vous pour dépenser des points.',
-      'network': 'Impossible de joindre Twitch. Réessayez.',
+      'network':
+          'Impossible de joindre Twitch. Vérifiez votre solde avant de réessayer : l’action a peut-être abouti.',
       'other': 'Twitch a refusé : $reason',
     });
     return '$_temp0';
@@ -9253,6 +9352,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get goalKindFollowers => 'Objectif de followers';
 
   @override
+  String get goalKindBits => 'Objectif de Bits';
+
+  @override
   String get goalKindOther => 'Objectif';
 
   @override
@@ -9278,6 +9380,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get goalReachedBody =>
       'La chaîne a atteint cet objectif. Merci à toutes les personnes qui y ont contribué !';
+
+  @override
+  String get goalHide => 'Masquer l’objectif';
 
   @override
   String vodSeekValueChapter({required String value, required String chapter}) {
@@ -9686,8 +9791,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       months,
       locale: localeName,
-      other: 'Partagez votre abonnement de $months mois',
-      one: 'Partagez votre abonnement de $months mois',
+      other: 'Partagez votre abonnement de $months mois',
+      one: 'Partagez votre abonnement de $months mois',
     );
     return '$_temp0';
   }
@@ -9961,7 +10066,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'integrityRefused':
           'Le contrôle anti-robot de Twitch a refusé cette action. Connectez une session Twitch dans Paramètres › Compte, puis réessayez.',
       'signedOut': 'Reconnectez-vous pour contribuer depuis ONSET.',
-      'other': 'Impossible de joindre Twitch. Réessayez.',
+      'other':
+          'Impossible de joindre Twitch. Vérifiez votre solde avant de réessayer : l’action a peut-être abouti.',
     });
     return '$_temp0';
   }

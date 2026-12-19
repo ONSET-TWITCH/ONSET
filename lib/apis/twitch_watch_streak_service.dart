@@ -8,8 +8,8 @@ import 'package:onset/models/watch_streak.dart';
 /// viewer's twitch.tv web token (Helix has no streaks).
 ///
 /// Read only: sharing a streak in chat and "Save Streak" are writes and are
-/// not done here. A streak is shown as Twitch counts it; this app sends no
-/// watch events, so it never advances one.
+/// not done here. A streak is shown as Twitch counts it; the native player
+/// sends minute-watched events via [TwitchSpadeService] so streaks advance.
 ///
 /// Every failure (an integrity refusal, a changed schema, a token Twitch no
 /// longer accepts, the network) answers null once; nothing retries.

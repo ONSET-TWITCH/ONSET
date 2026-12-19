@@ -65,7 +65,6 @@ class HighlightCardShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SheetColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final body = this.body;
     final duration = motionDuration(context, const Duration(milliseconds: 260));
     final iconColor = accent ?? colors.text;
@@ -89,96 +88,109 @@ class HighlightCardShell extends StatelessWidget {
         expanded: body == null ? null : expanded,
         label: semanticsLabel,
         onTap: onToggle,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
+        child: Material(
+          color: colors.sheet,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
-                offset: const Offset(0, 10),
-                blurRadius: 24,
-              ),
-            ],
-          ),
-          child: Material(
-            color: colors.sheet,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: colors.ring,
-                width: OnsetTokens.hairlineWidth,
-              ),
+            side: BorderSide(
+              color: colors.ring,
+              width: OnsetTokens.hairlineWidth,
             ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onToggle,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12),
-                    child: Row(
-                      children: [
-                        ExcludeSemantics(child: tile),
-                        const SizedBox(width: 9),
-                        ExcludeSemantics(
-                          child: Text(
-                            title,
-                            style: TextStyle(
-                              fontFamily: OnsetTokens.bodyFamily,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: colors.text,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: DefaultTextStyle.merge(
-                            style: SheetText.tabular(
-                              TextStyle(
-                                fontFamily: OnsetTokens.bodyFamily,
-                                fontSize: 12.5,
-                                color: colors.secondary,
-                              ),
-                            ),
-                            // Two lines rather than losing a status's
-                            // words (« Annulée · points remboursés »).
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            child: Semantics(liveRegion: true, child: status),
-                          ),
-                        ),
-                        // The chevron says what a tap on the card does.
-                        if (body != null)
-                          ExcludeSemantics(
-                            child: SizedBox(
-                              width: 40,
-                              height: 44,
-                              child: Center(
-                                child: AnimatedRotation(
-                                  turns: expanded ? 0.5 : 0,
-                                  duration: duration,
-                                  curve: OnsetMotion.standard,
-                                  child: SheetGlyph(
-                                    SheetGlyphKind.chevronDown,
-                                    strokeWidth: 2,
-                                    color: colors.secondary,
-                                  ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onToggle,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Row(
+                        children: [
+                          ExcludeSemantics(child: tile),
+                          const SizedBox(width: 9),
+                          if (title.isNotEmpty) ...[
+                            ExcludeSemantics(
+                              child: Text(
+                                title,
+                                style: TextStyle(
+                                  fontFamily: OnsetTokens.bodyFamily,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.text,
                                 ),
                               ),
                             ),
-                          )
-                        else
-                          const SizedBox(height: 44),
-                        if (onDismiss != null)
-                          IconButton(
+                            const SizedBox(width: 9),
+                          ],
+                          Expanded(
+                            child: DefaultTextStyle.merge(
+                              style: SheetText.tabular(
+                                TextStyle(
+                                  fontFamily: OnsetTokens.bodyFamily,
+                                  fontSize: 12.5,
+                                  color: colors.secondary,
+                                ),
+                              ),
+                              // Two lines rather than losing a status's
+                              // words (« Annulée · points remboursés »).
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              child: Semantics(liveRegion: true, child: status),
+                            ),
+                          ),
+                          // The chevron says what a tap on the card does.
+                          if (body != null)
+                            ExcludeSemantics(
+                              child: SizedBox(
+                                width: 40,
+                                height: 44,
+                                child: Center(
+                                  child: AnimatedRotation(
+                                    turns: expanded ? 0.5 : 0,
+                                    duration: duration,
+                                    curve: OnsetMotion.standard,
+                                    child: SheetGlyph(
+                                      SheetGlyphKind.chevronDown,
+                                      strokeWidth: 2,
+                                      color: colors.secondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            const SizedBox(height: 44),
+                          if (onDismiss != null)
+                            const SizedBox(width: kMinInteractiveDimension),
+                        ],
+                      ),
+                    ),
+                    if (onDismiss != null)
+                      PositionedDirectional(
+                        top: 0,
+                        bottom: 0,
+                        end: 0,
+                        width: kMinInteractiveDimension,
+                        child: OverflowBox(
+                          minHeight: 0,
+                          maxHeight: kMinInteractiveDimension,
+                          child: IconButton(
                             tooltip: dismissTooltip ?? context.l10n.commonHide,
                             style: IconButton.styleFrom(
-                              fixedSize: const Size(40, 44),
-                              minimumSize: const Size(40, 44),
-                              padding: EdgeInsets.zero,
+                              fixedSize: const Size.square(
+                                kMinInteractiveDimension,
+                              ),
+                              minimumSize: const Size.square(
+                                kMinInteractiveDimension,
+                              ),
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 8,
+                              ),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             icon: SheetGlyph(
@@ -189,46 +201,46 @@ class HighlightCardShell extends StatelessWidget {
                             ),
                             onPressed: onDismiss,
                           ),
-                      ],
-                    ),
-                  ),
-                  if (headline case final headline?)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                      child: ExcludeSemantics(
-                        child: DefaultTextStyle.merge(
-                          style: TextStyle(
-                            fontFamily: OnsetTokens.bodyFamily,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            height: 1.4,
-                            color: colors.text,
-                          ),
-                          child: headline,
                         ),
                       ),
+                  ],
+                ),
+                if (headline case final headline?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                    child: ExcludeSemantics(
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(
+                          fontFamily: OnsetTokens.bodyFamily,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                          color: colors.text,
+                        ),
+                        child: headline,
+                      ),
                     ),
-                  AnimatedSize(
-                    duration: duration,
-                    curve: OnsetMotion.standard,
-                    alignment: Alignment.topCenter,
-                    child: expanded && body != null
-                        ? Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                            child: ExcludeSemantics(
-                              excluding: !interactiveBody,
-                              child: body,
-                            ),
-                          )
-                        : const SizedBox(width: double.infinity),
                   ),
-                  if (footer case final footer?)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
-                      child: footer,
-                    ),
-                ],
-              ),
+                AnimatedSize(
+                  duration: duration,
+                  curve: OnsetMotion.standard,
+                  alignment: Alignment.topCenter,
+                  child: expanded && body != null
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                          child: ExcludeSemantics(
+                            excluding: !interactiveBody,
+                            child: body,
+                          ),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
+                if (footer case final footer?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
+                    child: footer,
+                  ),
+              ],
             ),
           ),
         ),

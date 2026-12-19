@@ -13,6 +13,7 @@ import 'package:onset/screens/channel/chat/widgets/chat_character_counter.dart';
 import 'package:onset/screens/channel/chat/widgets/chat_restriction_bar.dart';
 import 'package:onset/screens/channel/chat/widgets/chat_warning_dialog.dart';
 import 'package:onset/screens/channel/chat/widgets/emote_text_span_builder.dart';
+import 'package:onset/screens/channel/chat/widgets/resub_share_card.dart';
 import 'package:onset/screens/channel/chat/widgets/unban_request_sheet.dart';
 import 'package:onset/screens/channel/video/player_glyph.dart';
 import 'package:onset/screens/settings/widgets/settings_kit.dart';
@@ -135,6 +136,7 @@ class ChatBottomBar extends StatelessWidget {
 
         final bottomBarContent = Column(
           children: [
+            ResubShareBanner(chatStore: chatStore),
             if (chatStore.auth.isLoggedIn)
               Observer(
                 builder: (_) => ChatRestrictionBar(
@@ -304,248 +306,272 @@ class ChatBottomBar extends StatelessWidget {
                 },
               ),
             Padding(
-              // 10 above, 12 at the sides and below (44 dp
-              // pill); 8 above on a tablet (48 dp). Both stay within the
-              // 68 dp the chat list keeps free for the bar
-              // (ChatStore.bottomBarHeight).
-              padding: EdgeInsets.fromLTRB(12, large ? 8 : 10, 12, 12),
+              // 8 above, 12 at the sides, a 48 dp row (the 44 dp pill
+              // 2 dp in), 10 below; 12 below on a tablet (48 dp pill).
+              // Both stay within the 68 dp the chat list keeps free for
+              // the bar (ChatStore.bottomBarHeight).
+              padding: EdgeInsets.fromLTRB(12, 8, 12, large ? 12 : 10),
               // A side chat at its narrowest (20 %) is smaller than the
               // pencil, the points and "⋯": they shrink rather than spill.
               child: _ShrinkWhenNarrow(
                 enabled: inputControls.pencil,
-                child: Row(
-                  mainAxisSize: inputControls.pencil
-                      ? MainAxisSize.min
-                      : MainAxisSize.max,
-                  children: [
-                    if (inputControls.pencil)
-                      Builder(
-                        builder: (context) {
-                          final isDisabled = !chatStore.auth.isLoggedIn;
-
-                          return GestureDetector(
-                            onTap: isDisabled
-                                ? () {
-                                    chatStore.updateNotification(
-                                      loginTooltipMessage,
-                                    );
-                                  }
-                                : null,
-                            child: IconButton(
-                              tooltip: context.l10n.chatEnterMessage,
-                              onPressed: isDisabled
-                                  ? null
-                                  : () {
-                                      chatStore.expandChat = true;
-                                      chatStore.safeRequestFocus();
-                                    },
-                              icon: const Icon(Icons.edit),
-                            ),
-                          );
-                        },
-                      )
-                    else
-                      Expanded(
-                        child: Observer(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: kMinInteractiveDimension,
+                  ),
+                  child: Row(
+                    mainAxisSize: inputControls.pencil
+                        ? MainAxisSize.min
+                        : MainAxisSize.max,
+                    children: [
+                      if (inputControls.pencil)
+                        Builder(
                           builder: (context) {
-                            final isLoggedIn = chatStore.auth.isLoggedIn;
-                            final isWaitingForAck = chatStore.isWaitingForAck;
-                            final isConnected = chatStore.isConnected;
-                            final hasConnected = chatStore.hasConnected;
-                            final locked =
-                                chatStore.restriction?.blocksInput ?? false;
-                            final isEnabled =
-                                isLoggedIn &&
-                                !isWaitingForAck &&
-                                isConnected &&
-                                !locked;
-                            // Inside the pill, as an accent disc, once there
-                            // is something to send.
-                            final sendButton =
-                                chatStore.showSendButton && inputControls.send
-                                ? _SendButton(
-                                    waiting: isWaitingForAck,
-                                    onPressed: isEnabled
-                                        ? () => chatStore.sendMessage(
-                                            chatStore.textController.text,
-                                          )
-                                        : null,
-                                  )
-                                : null;
+                            final isDisabled = !chatStore.auth.isLoggedIn;
 
                             return GestureDetector(
-                              onTap: !isLoggedIn
+                              onTap: isDisabled
                                   ? () {
                                       chatStore.updateNotification(
                                         loginTooltipMessage,
                                       );
                                     }
                                   : null,
-                              child: ExtendedTextField(
-                                textInputAction: TextInputAction.send,
-                                focusNode: chatStore.textFieldFocusNode,
-                                minLines: 1,
-                                maxLines: 3,
-                                enabled: isEnabled,
-                                style: TextStyle(fontSize: large ? 15 : 14),
-                                specialTextSpanBuilder: EmoteTextSpanBuilder(
-                                  emoteToObject:
-                                      chatStore.assetsStore.emoteToObject,
-                                  userEmoteToObject:
-                                      chatStore.assetsStore.userEmoteToObject,
-                                  emoteSize:
-                                      chatStore.settings.emoteScale *
-                                      defaultEmoteSize,
-                                ),
-                                decoration: InputDecoration(
-                                  // The pill is 44 high (48 on a tablet in
-                                  // portrait), the field 40 inside it.
-                                  isDense: true,
-                                  // A signal ring while typing; a darker
-                                  // pill while the viewer cannot chat.
-                                  fillColor: locked
-                                      ? SheetColors.of(context).field
-                                      : null,
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      OnsetTokens.radiusPill,
-                                    ),
-                                    borderSide: BorderSide(
-                                      color: context.onsetColors.live
-                                          .withValues(alpha: 0.55),
-                                    ),
-                                  ),
-                                  contentPadding: EdgeInsets.symmetric(
-                                    horizontal:
-                                        chatStore
-                                                .settings
-                                                .emoteMenuButtonOnLeft &&
-                                            emoteMenuButton != null
-                                        ? 4
-                                        : 16,
-                                    // The icons' 44 / 48 dp set the height.
-                                    vertical: 10,
-                                  ),
-                                  prefixIcon:
-                                      chatStore.settings.emoteMenuButtonOnLeft
-                                      ? emoteMenuButton
-                                      : null,
-                                  prefixIconConstraints: BoxConstraints(
-                                    minWidth: large ? 44 : 40,
-                                    minHeight: large ? 48 : 44,
-                                  ),
-                                  suffixIconConstraints: BoxConstraints(
-                                    minHeight: large ? 48 : 44,
-                                  ),
-                                  suffixIcon: Padding(
-                                    padding: const EdgeInsets.only(right: 4),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        ChatCharacterCounter(
-                                          controller: chatStore.textController,
-                                        ),
-                                        if (!chatStore
-                                                .settings
-                                                .emoteMenuButtonOnLeft &&
-                                            emoteMenuButton != null)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              left: 4,
-                                            ),
-                                            child: emoteMenuButton,
-                                          ),
-                                        // It pops in with the first character.
-                                        _PopIn(
-                                          child: sendButton == null
-                                              ? null
-                                              : Padding(
-                                                  padding:
-                                                      const EdgeInsets.only(
-                                                        left: 4,
-                                                      ),
-                                                  child: sendButton,
-                                                ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  hintMaxLines: 1,
-                                  hintText: !isLoggedIn
-                                      ? loginTooltipMessage
-                                      : locked
-                                      ? l.chatCannotChatNow
-                                      : !isConnected
-                                      ? (hasConnected
-                                            ? l.chatInputDisconnected
-                                            : l.chatInputConnecting)
-                                      : isWaitingForAck
-                                      ? l.chatSending
-                                      : chatStore.restriction != null
-                                      ? chatStore.restriction!.describe(null, l)
-                                      : chatStore.replyingToMessage != null
-                                      ? channelDisplayName != null
-                                            ? l.chatReplyIn(
-                                                name: channelDisplayName!,
-                                              )
-                                            : l.chatReply
-                                      : hasChatDelay
-                                      ? channelDisplayName != null
-                                            ? l.chatInChannelDelayed(
-                                                name: channelDisplayName!,
-                                                seconds: effectiveChatDelay
-                                                    .ceil(),
-                                              )
-                                            : l.chatDelayed(
-                                                seconds: effectiveChatDelay
-                                                    .ceil(),
-                                              )
-                                      : channelDisplayName != null
-                                      ? l.chatInChannel(
-                                          name: channelDisplayName!,
-                                        )
-                                      : l.chatInputPlaceholder,
-                                ),
-                                controller: chatStore.textController,
-                                // Twitch refuses longer messages.
-                                inputFormatters: [
-                                  LengthLimitingTextInputFormatter(
-                                    kChatMessageMaxLength,
-                                  ),
-                                ],
-                                onSubmitted: chatStore.sendMessage,
-                                onTapOutside: (_) {
-                                  chatStore.textFieldFocusNode.unfocus();
-                                },
+                              child: IconButton(
+                                tooltip: context.l10n.chatEnterMessage,
+                                onPressed: isDisabled
+                                    ? null
+                                    : () {
+                                        chatStore.expandChat = true;
+                                        chatStore.safeRequestFocus();
+                                      },
+                                icon: const Icon(Icons.edit),
                               ),
                             );
                           },
-                        ),
-                      ),
-                    // Beside the message box, where Twitch puts it (its gap
-                    // goes with it when there are no points to show).
-                    ChannelPointsButton(
-                      channelId: chatStore.channelId,
-                      large: large,
-                      gap: 8,
-                    ),
-                    // The chat's details, always one tap away next to the
-                    // points, unless the chat's header
-                    // already has it (a tablet's side chat).
-                    if (!ChatMoreInHeader.of(context)) ...[
-                      const SizedBox(width: 8),
-                      TextFieldTapRegion(
-                        child: ChatMoreButton(
-                          large: large,
-                          onPressed: () => showChatDetails(
-                            context,
-                            chatStore: chatStore,
-                            onAddChat: onAddChat,
+                        )
+                      else
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              vertical: large ? 0 : 2,
+                            ),
+                            child: Observer(
+                              builder: (context) {
+                                final isLoggedIn = chatStore.auth.isLoggedIn;
+                                final isWaitingForAck =
+                                    chatStore.isWaitingForAck;
+                                final isConnected = chatStore.isConnected;
+                                final hasConnected = chatStore.hasConnected;
+                                final locked =
+                                    chatStore.restriction?.blocksInput ?? false;
+                                final isEnabled =
+                                    isLoggedIn &&
+                                    !isWaitingForAck &&
+                                    isConnected &&
+                                    !locked;
+                                // Inside the pill, as an accent disc, once there
+                                // is something to send.
+                                final sendButton =
+                                    chatStore.showSendButton &&
+                                        inputControls.send
+                                    ? _SendButton(
+                                        waiting: isWaitingForAck,
+                                        onPressed: isEnabled
+                                            ? () => chatStore.sendMessage(
+                                                chatStore.textController.text,
+                                              )
+                                            : null,
+                                      )
+                                    : null;
+
+                                return GestureDetector(
+                                  onTap: !isLoggedIn
+                                      ? () {
+                                          chatStore.updateNotification(
+                                            loginTooltipMessage,
+                                          );
+                                        }
+                                      : null,
+                                  child: ExtendedTextField(
+                                    textInputAction: TextInputAction.send,
+                                    focusNode: chatStore.textFieldFocusNode,
+                                    minLines: 1,
+                                    maxLines: 3,
+                                    enabled: isEnabled,
+                                    style: TextStyle(fontSize: large ? 15 : 14),
+                                    specialTextSpanBuilder:
+                                        EmoteTextSpanBuilder(
+                                          emoteToObject: chatStore
+                                              .assetsStore
+                                              .emoteToObject,
+                                          userEmoteToObject: chatStore
+                                              .assetsStore
+                                              .userEmoteToObject,
+                                          emoteSize:
+                                              chatStore.settings.emoteScale *
+                                              defaultEmoteSize,
+                                        ),
+                                    decoration: InputDecoration(
+                                      // The pill is 44 high (48 on a tablet in
+                                      // portrait), the field 40 inside it.
+                                      isDense: true,
+                                      // A signal ring while typing; a darker
+                                      // pill while the viewer cannot chat.
+                                      fillColor: locked
+                                          ? SheetColors.of(context).field
+                                          : null,
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          OnsetTokens.radiusPill,
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: context.onsetColors.live
+                                              .withValues(alpha: 0.55),
+                                        ),
+                                      ),
+                                      contentPadding: EdgeInsets.symmetric(
+                                        horizontal:
+                                            chatStore
+                                                    .settings
+                                                    .emoteMenuButtonOnLeft &&
+                                                emoteMenuButton != null
+                                            ? 4
+                                            : 16,
+                                        // The icons' 44 / 48 dp set the height.
+                                        vertical: 10,
+                                      ),
+                                      prefixIcon:
+                                          chatStore
+                                              .settings
+                                              .emoteMenuButtonOnLeft
+                                          ? emoteMenuButton
+                                          : null,
+                                      prefixIconConstraints: BoxConstraints(
+                                        minWidth: large ? 44 : 40,
+                                        minHeight: large ? 48 : 44,
+                                      ),
+                                      suffixIconConstraints: BoxConstraints(
+                                        minHeight: large ? 48 : 44,
+                                      ),
+                                      suffixIcon: Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 4,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            ChatCharacterCounter(
+                                              controller:
+                                                  chatStore.textController,
+                                            ),
+                                            if (!chatStore
+                                                    .settings
+                                                    .emoteMenuButtonOnLeft &&
+                                                emoteMenuButton != null)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  left: 4,
+                                                ),
+                                                child: emoteMenuButton,
+                                              ),
+                                            // It pops in with the first character.
+                                            _PopIn(
+                                              child: sendButton == null
+                                                  ? null
+                                                  : Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                            left: 4,
+                                                          ),
+                                                      child: sendButton,
+                                                    ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      hintMaxLines: 1,
+                                      hintText: !isLoggedIn
+                                          ? loginTooltipMessage
+                                          : locked
+                                          ? l.chatCannotChatNow
+                                          : !isConnected
+                                          ? (hasConnected
+                                                ? l.chatInputDisconnected
+                                                : l.chatInputConnecting)
+                                          : isWaitingForAck
+                                          ? l.chatSending
+                                          : chatStore.restriction != null
+                                          ? chatStore.restriction!.describe(
+                                              null,
+                                              l,
+                                            )
+                                          : chatStore.replyingToMessage != null
+                                          ? channelDisplayName != null
+                                                ? l.chatReplyIn(
+                                                    name: channelDisplayName!,
+                                                  )
+                                                : l.chatReply
+                                          : hasChatDelay
+                                          ? channelDisplayName != null
+                                                ? l.chatInChannelDelayed(
+                                                    name: channelDisplayName!,
+                                                    seconds: effectiveChatDelay
+                                                        .ceil(),
+                                                  )
+                                                : l.chatDelayed(
+                                                    seconds: effectiveChatDelay
+                                                        .ceil(),
+                                                  )
+                                          : channelDisplayName != null
+                                          ? l.chatInChannel(
+                                              name: channelDisplayName!,
+                                            )
+                                          : l.chatInputPlaceholder,
+                                    ),
+                                    controller: chatStore.textController,
+                                    // Twitch refuses longer messages.
+                                    inputFormatters: [
+                                      LengthLimitingTextInputFormatter(
+                                        kChatMessageMaxLength,
+                                      ),
+                                    ],
+                                    onSubmitted: chatStore.sendMessage,
+                                    onTapOutside: (_) {
+                                      chatStore.textFieldFocusNode.unfocus();
+                                    },
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ),
+                      // Beside the message box, where Twitch puts it (its gap
+                      // goes with it when there are no points to show).
+                      ChannelPointsButton(
+                        channelId: chatStore.channelId,
+                        large: large,
+                        gap: 8,
+                        chatStore: chatStore,
                       ),
+                      // The chat's details, always one tap away next to the
+                      // points, unless the chat's header
+                      // already has it (a tablet's side chat).
+                      if (!ChatMoreInHeader.of(context)) ...[
+                        const SizedBox(width: 8),
+                        TextFieldTapRegion(
+                          child: ChatMoreButton(
+                            large: large,
+                            onPressed: () => showChatDetails(
+                              context,
+                              chatStore: chatStore,
+                              onAddChat: onAddChat,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -820,42 +846,50 @@ class _AutocompleteChip extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       excludeSemantics: true,
-      child: Material(
-        color: colors.raised,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: colors.ring,
-            width: OnsetTokens.hairlineWidth,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Container(
-            height: 40,
-            padding: const EdgeInsetsDirectional.only(start: 6, end: 13),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 7,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxHeight: 28,
-                    maxWidth: 84,
-                  ),
-                  child: leading,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Material(
+            color: colors.raised,
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: colors.ring,
+                width: OnsetTokens.hairlineWidth,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              onLongPress: onLongPress,
+              child: Container(
+                height: 40,
+                padding: const EdgeInsetsDirectional.only(start: 6, end: 13),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 7,
+                  children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxHeight: 28,
+                        maxWidth: 84,
+                      ),
+                      child: leading,
+                    ),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontFamily: OnsetTokens.bodyFamily,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: colors.text,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: OnsetTokens.bodyFamily,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: colors.text,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

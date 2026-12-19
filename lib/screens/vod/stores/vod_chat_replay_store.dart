@@ -50,6 +50,7 @@ abstract class VodChatReplayStoreBase with Store {
     @visibleForTesting
     Duration seekDebounce = const Duration(milliseconds: 250),
     @visibleForTesting Duration minFetchGap = const Duration(milliseconds: 300),
+    this.ownsAssets = true,
   }) : _blockedLogins = blockedLogins ?? (() => const []),
        _backoff = backoff,
        _seekDebounce = seekDebounce,
@@ -59,7 +60,7 @@ abstract class VodChatReplayStoreBase with Store {
       _assetsReady = Future.value();
       return;
     }
-    _assetsReady = _loadAssets(headers);
+    _assetsReady = ownsAssets ? _loadAssets(headers) : Future.value();
     scrollController.addListener(_onScroll);
   }
 
@@ -68,6 +69,9 @@ abstract class VodChatReplayStoreBase with Store {
 
   /// Owned by this store: initialised here and disposed with it.
   final ChatAssetsStore assetsStore;
+
+  final bool ownsAssets;
+
   final SettingsStore settings;
 
   /// Lower-case login of the signed-in viewer, for mention highlights.

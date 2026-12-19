@@ -37,6 +37,8 @@ const claimAction = 'claim';
 const redeemAction = 'redeem';
 const predictAction = 'predict';
 
+const kReachedGoalShownFor = Duration(seconds: 10);
+
 /// Owns the real-time connection for the channel being watched.
 ///
 /// One Hermes socket carries the channel features — celebrations, creator
@@ -143,6 +145,9 @@ abstract class ChannelEventsStoreBase with Store {
       _viewerActionsService != null &&
       _resubNotification != null &&
       channelLogin != null;
+
+  @computed
+  bool get showResubBanner => canShareResub && !_sharingResub;
 
   Future<void> _refreshResub(String token) async {
     final service = _communityService;
@@ -417,6 +422,7 @@ abstract class ChannelEventsStoreBase with Store {
         authToken: token,
       ),
       what: redeemAction,
+      rewardId: reward.id,
     );
     if (result.isSuccess) _sayEntitlementsChanged();
     return result;
@@ -600,6 +606,7 @@ abstract class ChannelEventsStoreBase with Store {
     unawaited(refreshWeeklyRewards());
     unawaited(refreshLegendaryCollection());
     unawaited(_readPaidPromotion());
+    unawaited(_seedGoals());
 
     _startPointsPolling();
   }
@@ -717,6 +724,9 @@ abstract class ChannelEventsStoreBase with Store {
   @readonly
   bool _pointsActionInFlight = false;
 
+  @readonly
+  String? _redeemingRewardId;
+
   /// Spends points on [reward].
   ///
   /// Returns the outcome rather than swallowing it: the caller shows it. A
@@ -735,6 +745,7 @@ abstract class ChannelEventsStoreBase with Store {
         userInput: userInput,
       ),
       what: redeemAction,
+      rewardId: reward.id,
     );
     if (result.status == PointsActionStatus.success &&
         unlocksEmotes(reward.automaticType)) {
@@ -880,6 +891,7 @@ abstract class ChannelEventsStoreBase with Store {
   Future<PointsActionResult> _runPointsAction(
     Future<String?> Function(String token) send, {
     required String what,
+    String? rewardId,
   }) async {
     if (_pointsActionInFlight) {
       return const PointsActionResult(
@@ -888,7 +900,10 @@ abstract class ChannelEventsStoreBase with Store {
       );
     }
 
-    runInAction(() => _pointsActionInFlight = true);
+    runInAction(() {
+      _pointsActionInFlight = true;
+      _redeemingRewardId = rewardId;
+    });
     try {
       final token = await _tokenProvider?.call();
       if (token == null || token.isEmpty) {
@@ -903,16 +918,20 @@ abstract class ChannelEventsStoreBase with Store {
 
       final result = PointsActionResult.fromError(await send(token));
 
-      // Only on success: a refused action changed nothing server-side, and a
-      // refetch would just spend a request to confirm the balance is the same.
-      if (result.isSuccess) await refreshPoints();
+      // On success, or when Twitch says the reward changed: any other refusal
+      // changed nothing server-side, and a refetch would just spend a request
+      // to confirm the balance is the same.
+      if (result.isSuccess || result.rawCode == 'PROPERTIES_MISMATCH') {
+        await refreshPoints();
+      }
 
       // An integrity refusal is not a transient failure — it is Twitch saying
       // no to this client. Remembering it stops the control from inviting a
       // retry that cannot work: measured on 2026-07-31, eight taps in twelve
       // seconds all came back refused.
-      if (result.status == PointsActionStatus.integrityRefused) {
-        runInAction(() => _integrityBlocked.add(what));
+      if (result.status == PointsActionStatus.integrityRefused ||
+          result.status == PointsActionStatus.tvSessionRefused) {
+        runInAction(() => _integrityBlocked[what] = result.status);
       }
 
       debugPrint(
@@ -920,15 +939,22 @@ abstract class ChannelEventsStoreBase with Store {
       );
       return result;
     } finally {
-      runInAction(() => _pointsActionInFlight = false);
+      runInAction(() {
+        _pointsActionInFlight = false;
+        _redeemingRewardId = null;
+      });
     }
   }
 
   /// Actions Twitch has refused on integrity grounds this session.
-  final _integrityBlocked = ObservableSet<String>();
+  final _integrityBlocked = ObservableMap<String, PointsActionStatus>();
 
   /// Whether [action] has already been refused, so the UI can stop offering it.
-  bool isIntegrityBlocked(String action) => _integrityBlocked.contains(action);
+  bool isIntegrityBlocked(String action) =>
+      _integrityBlocked.containsKey(action);
+
+  PointsActionStatus? integrityBlockedBy(String action) =>
+      _integrityBlocked[action];
 
   void _onEvent(HermesEvent event) {
     // A payload of an unexpected shape costs that event, never the
@@ -1045,11 +1071,31 @@ abstract class ChannelEventsStoreBase with Store {
     final raw = event.data['goal'];
     if (raw is Map<String, dynamic>) _creatorGoal = raw;
     final goal = CreatorGoal.tryParse(raw, eventType: event.type);
-    if (goal == null) return;
-    final wasReached = _goals.any(
-      (known) => known.id == goal.id && known.isReached,
-    );
+    if (goal == null) {
+      if (raw case {
+        'id': final String id,
+      } when event.type == 'goal_ended' || raw['state'] == 'ENDED') {
+        _endedGoals.add(id);
+        _goals = [
+          for (final known in _goals)
+            if (known.id != id) known,
+        ];
+      }
+      return;
+    }
+    if (_endedGoals.contains(goal.id)) return;
+    final known = _goals.where((g) => g.id == goal.id).firstOrNull;
+    if (known == null &&
+        goal.isReached &&
+        (event.type != 'goal_achieved' ||
+            _goalsReachedUnseen.contains(goal.id))) {
+      _goalsReachedUnseen.add(goal.id);
+      return;
+    }
+    if (goal.state == CreatorGoalState.ended) _endedGoals.add(goal.id);
+    final wasReached = known?.isReached ?? false;
     _goals = mergeCreatorGoal(_goals, goal);
+    _hideWhenReached(goal);
     if (goal.isReached &&
         !wasReached &&
         _celebratedGoals.add(goal.id) &&
@@ -1058,10 +1104,60 @@ abstract class ChannelEventsStoreBase with Store {
     }
   }
 
+  void _hideWhenReached(CreatorGoal goal) {
+    if (!goal.isReached) return;
+    _goalTimers[goal.id] ??= Timer(
+      kReachedGoalShownFor,
+      () => dismissGoal(goal.id),
+    );
+  }
+
+  Future<void> _seedGoals() async {
+    final service = _communityService;
+    if (service == null) return;
+    try {
+      final goals = await service.getCreatorGoals(channelId: channelId);
+      if (goals == null || _subscription == null) return;
+      runInAction(() {
+        for (final goal in goals) {
+          if (goal.isReached ||
+              _endedGoals.contains(goal.id) ||
+              _goals.any((known) => known.id == goal.id)) {
+            continue;
+          }
+          _goals = mergeCreatorGoal(_goals, goal);
+        }
+      });
+    } catch (e) {
+      debugPrint('Creator goals unreadable (${e.runtimeType})');
+    }
+  }
+
   @readonly
   List<CreatorGoal> _goals = const [];
 
   final _celebratedGoals = <String>{};
+
+  final _endedGoals = <String>{};
+
+  final _goalsReachedUnseen = <String>{};
+
+  @observable
+  Set<String> _hiddenGoals = const {};
+
+  final _goalTimers = <String, Timer>{};
+
+  @computed
+  List<CreatorGoal> get bannerGoals => [
+    for (final goal in _goals)
+      if (!_hiddenGoals.contains(goal.id)) goal,
+  ];
+
+  @action
+  void dismissGoal(String id) {
+    _goalTimers.remove(id)?.cancel();
+    _hiddenGoals = {..._hiddenGoals, id};
+  }
 
   final _goalsReached = StreamController<CreatorGoal>.broadcast();
 
@@ -1125,6 +1221,9 @@ abstract class ChannelEventsStoreBase with Store {
     unawaited(_predictionWins.close());
     unawaited(_streamPushes.close());
     unawaited(_goalsReached.close());
+    for (final timer in _goalTimers.values) {
+      timer.cancel();
+    }
     _pointsRefreshTimer?.cancel();
     _pointsPollTimer?.cancel();
     unawaited(_subscription?.cancel());

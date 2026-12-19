@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http_mock_adapter/http_mock_adapter.dart';
 import 'package:onset/apis/twitch_community_service.dart';
 import 'package:onset/models/channel_leaderboards.dart';
+import 'package:onset/models/creator_goal.dart';
 
 import '../fixtures/chat_identity_payloads.dart';
 import '../fixtures/community_goal_payloads.dart';
@@ -213,6 +214,41 @@ void main() {
       expect(await service.getDropCampaigns(channelId: '42'), isNull);
     });
   });
+  group('getCreatorGoals', () {
+    test('reads the active goals anonymously', () async {
+      reply(creatorGoalsResponse);
+
+      final goals = await service.getCreatorGoals(channelId: '124835948');
+
+      expect(goals?.map((g) => g.id), [
+        '3NAiO67h6fbhlqp65sHT9D09NaB',
+        '3LgCXO6W3fvKyCm4RBYJIWDU3cd',
+      ]);
+      expect(goals?.first.kind, CreatorGoalKind.newSubs);
+      expect(goals?.first.isReached, isTrue);
+      expect(goals?.last.current, 2473500);
+      expect(goals?.last.target, 2480000);
+      expect(goals?.last.isReached, isFalse);
+      expect(sent()['variables'], {'id': '124835948'});
+      expect(requests.single.headers.containsKey('Authorization'), isFalse);
+    });
+
+    test('answers null on an error, a bad shape or a bad id', () async {
+      reply({'error': 'boom'}, status: 500);
+      expect(await service.getCreatorGoals(channelId: '42'), isNull);
+
+      adapter.reset();
+      reply({
+        'data': {'user': null},
+      });
+      expect(await service.getCreatorGoals(channelId: '42'), isNull);
+
+      requests.clear();
+      expect(await service.getCreatorGoals(channelId: 'x'), isNull);
+      expect(requests, isEmpty);
+    });
+  });
+
   group('getCommunityGoals', () {
     test('reads the goals, then the viewer contributions', () async {
       dio.interceptors.add(

@@ -1,5 +1,34 @@
 <!-- Notes de version d’ONSET en français : la traduction de release-notes.md, version pour version (mêmes versions, sections, points et étiquettes [Android]/[iOS]). -->
 
+## v1.3.2
+
+19 décembre 2026
+
+Rembobinez un live, les VOD réservées aux abonnés se lisent pour tout le monde, et vos séries de visionnage et points de chaîne tiennent dans le lecteur natif.
+
+### Nouveautés
+
+- **Rembobinage du live :** touchez le bouton rembobiner sur un live pour revenir en arrière, glissez dans l’enregistrement avec la barre de lecture, avancez de dix secondes, et revenez au direct quand vous voulez. Le chat rejoue le moment que vous avez rembobiné, avec une bannière pour basculer entre la rediffusion et le chat en direct. Tout continue en arrière-plan et en incrustation vidéo, et revenir au direct vous replace tout de suite à la même faible latence.
+- **Les VOD réservées aux abonnés s’ouvrent pour tout le monde :** les VOD qui étaient verrouillées derrière un abonnement se lisent maintenant sans.
+- **Partager votre réabonnement depuis le chat :** quand Twitch vous laisse partager votre réabonnement, une carte s’affiche au-dessus du champ de message, avec des emotes Twitch si vous voulez.
+
+### Améliorations
+
+- Les séries de visionnage et les points de chaîne comptent quand vous regardez dans le lecteur d’ONSET. Il envoie le même signal de minute regardée que l’appli officielle, donc vos séries restent actives et vos points de chaîne continuent de s’accumuler.
+- Les objectifs de la chaîne s’affichent dès l’ouverture d’un live, sur une seule ligne compacte au-dessus du chat, avec leur barre de progression.
+- Sur une tablette en paysage, le chat peut se placer à côté de la vidéo au lieu d’être par-dessus, pour ne rien recouvrir du live.
+- La liste des points de chaîne indique pourquoi une récompense n’est pas disponible : en pause, pas assez de points, en recharge avec un compte à rebours, ou épuisée pour ce live.
+- Quand Twitch refuse une récompense ou une action, ONSET explique pourquoi avec des mots simples au lieu d’afficher le code d’erreur de Twitch.
+- Taper @ dans le chat propose le streamer en premier, même avant qu’il ait écrit quoi que ce soit.
+
+### Corrections
+
+- Les récompenses qui ont une description n’échouent plus avec l’erreur « properties_mismatch ».
+- La connexion qui apporte les sondages, les prédictions, les objectifs et les points de chaîne n’est plus coupée sans arrêt par Twitch.
+- Les couleurs de pseudo, badges et emotes perso 7TV s’affichent à nouveau dans les chats très actifs.
+- Les suggestions d’emotes n’ont plus une touche de retard après une mention.
+- Un long message de réabonnement avec des emojis n’est plus coupé au milieu d’un emoji.
+
 ## v1.3.1
 
 15 décembre 2026

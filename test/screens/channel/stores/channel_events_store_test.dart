@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http_mock_adapter/http_mock_adapter.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:onset/apis/twitch_community_service.dart';
 import 'package:onset/apis/twitch_points_service.dart';
 import 'package:onset/models/celebration.dart';
 import 'package:onset/models/community_points.dart';
@@ -12,9 +16,14 @@ import 'package:onset/models/stream_push.dart';
 import 'package:onset/screens/channel/stores/channel_events_store.dart';
 import 'package:onset/services/hermes_client.dart';
 
+import '../../../fixtures/community_gql_payloads.dart';
+import '../../../fixtures/hermes_frames.dart';
+
 class MockPointsService extends Mock implements TwitchPointsService {}
 
 class MockHermesClient extends Mock implements HermesClient {}
+
+const _tick = Duration(milliseconds: 1);
 
 const _reward = PointsReward(id: 'r1', title: 'Hydrate', cost: 100);
 
@@ -426,6 +435,25 @@ void main() {
       verifyNoFetch();
     });
 
+    test('a reward that changed since it was read is read again', () async {
+      when(
+        () => points.redeemReward(
+          channelId: any(named: 'channelId'),
+          reward: any(named: 'reward'),
+          authToken: any(named: 'authToken'),
+          userInput: any(named: 'userInput'),
+        ),
+      ).thenAnswer((_) async => 'PROPERTIES_MISMATCH');
+      final store = build(tokenProvider: () async => 'tok');
+
+      final result = await store.redeemReward(_reward);
+
+      expect(result.rawCode, 'PROPERTIES_MISMATCH');
+      verify(
+        () => points.fetchContext(userLogin: 'streamer', authToken: 'tok'),
+      ).called(1);
+    });
+
     test('a request that throws still frees the controls', () async {
       when(
         () => points.redeemReward(
@@ -671,6 +699,325 @@ void main() {
       expect(store.goals.map((g) => g.id), ['h']);
       await sub.cancel();
       store.dispose();
+    });
+
+    test('a goal long past its target when first seen is not said', () async {
+      final store = build();
+      await store.connect();
+      final reached = <CreatorGoal>[];
+      final sub = store.goalsReached.listen(reached.add);
+
+      HermesEvent live(String pubsub) {
+        final decoded = jsonDecode(pubsub) as Map<String, dynamic>;
+        return HermesEvent(
+          topic: 'creator-goals-events-v1.42',
+          type: decoded['type'] as String,
+          data: decoded['data'] as Map<String, dynamic>,
+        );
+      }
+
+      events
+        ..add(live(hermesGoalPastTarget))
+        ..add(live(hermesGoalPastTargetNext))
+        ..add(
+          live(
+            hermesGoalPastTarget.replaceFirst('goal_updated', 'goal_achieved'),
+          ),
+        );
+      await pumpEventQueue();
+      expect(reached, isEmpty);
+      expect(store.goals, isEmpty);
+
+      events.add(live(hermesGoalAchieved));
+      await pumpEventQueue();
+      expect(reached.map((g) => g.id), ['3NVmOjWKk3jpGY7GRc7lBSJNVQu']);
+      await sub.cancel();
+      store.dispose();
+    });
+
+    test('a goal first seen past its target shows again once the streamer '
+        'raises the target', () async {
+      final store = build();
+      await store.connect();
+      final reached = <CreatorGoal>[];
+      final sub = store.goalsReached.listen(reached.add);
+
+      HermesEvent live(String pubsub) {
+        final decoded = jsonDecode(pubsub) as Map<String, dynamic>;
+        return HermesEvent(
+          topic: 'creator-goals-events-v1.42',
+          type: decoded['type'] as String,
+          data: decoded['data'] as Map<String, dynamic>,
+        );
+      }
+
+      events
+        ..add(live(hermesGoalPastTarget))
+        ..add(
+          live(
+            hermesGoalPastTargetNext.replaceFirst(
+              '"targetContributions":100',
+              '"targetContributions":400',
+            ),
+          ),
+        );
+      await pumpEventQueue();
+      expect(store.goals.map((g) => g.id), ['3NAiO67h6fbhlqp65sHT9D09NaB']);
+      expect(store.goals.single.target, 400);
+      expect(store.bannerGoals.map((g) => g.id), [
+        '3NAiO67h6fbhlqp65sHT9D09NaB',
+      ]);
+      expect(reached, isEmpty);
+
+      events.add(
+        live(
+          hermesGoalPastTargetNext
+              .replaceFirst(
+                '"currentContributions":346',
+                '"currentContributions":400',
+              )
+              .replaceFirst(
+                '"targetContributions":100',
+                '"targetContributions":400',
+              ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(reached.map((g) => g.id), ['3NAiO67h6fbhlqp65sHT9D09NaB']);
+      await sub.cancel();
+      store.dispose();
+    });
+
+    group('goals on open', () {
+      ChannelEventsStore open(Object? body, {int status = 200}) {
+        final dio = Dio();
+        DioAdapter(dio: dio).onPost(
+          'https://gql.twitch.tv/gql',
+          (server) => server.reply(status, body),
+          data: Matchers.any,
+        );
+        return ChannelEventsStore(
+          channelId: '124835948',
+          channelLogin: 'ddg',
+          client: hermes,
+          pointsService: points,
+          communityService: TwitchCommunityService(dio),
+        );
+      }
+
+      HermesEvent followers(int current) => HermesEvent(
+        topic: 'creator-goals-events-v1.124835948',
+        type: 'goal_updated',
+        data: {
+          'goal': {
+            'id': '3LgCXO6W3fvKyCm4RBYJIWDU3cd',
+            'contributionType': 'FOLLOWERS',
+            'state': 'ACTIVE',
+            'currentContributions': current,
+            'targetContributions': 2480000,
+          },
+        },
+      );
+
+      test('the active goals show at once, one already past its target '
+          'does not', () {
+        fakeAsync((async) {
+          final store = open(creatorGoalsResponse);
+          final reached = <CreatorGoal>[];
+          store.goalsReached.listen(reached.add);
+          unawaited(store.connect());
+          async.elapse(_tick);
+
+          expect(store.goals.map((g) => g.id), [
+            '3LgCXO6W3fvKyCm4RBYJIWDU3cd',
+          ]);
+
+          events.add(
+            HermesEvent(
+              topic: 'creator-goals-events-v1.124835948',
+              type: 'goal_updated',
+              data: {
+                'goal': {
+                  'id': '3NAiO67h6fbhlqp65sHT9D09NaB',
+                  'contributionType': 'NEW_SUBS',
+                  'state': 'ACTIVE',
+                  'currentContributions': 367,
+                  'targetContributions': 100,
+                },
+              },
+            ),
+          );
+          async.flushMicrotasks();
+          expect(reached, isEmpty);
+          expect(store.goals.map((g) => g.id), [
+            '3LgCXO6W3fvKyCm4RBYJIWDU3cd',
+          ]);
+
+          events.add(followers(2480000));
+          async.flushMicrotasks();
+          expect(reached.map((g) => g.id), ['3LgCXO6W3fvKyCm4RBYJIWDU3cd']);
+          store.dispose();
+        });
+      });
+
+      test('a goal Hermes already sent keeps its newer numbers', () {
+        fakeAsync((async) {
+          final store = open(creatorGoalsResponse);
+          unawaited(store.connect());
+          events.add(followers(2473600));
+          async.elapse(_tick);
+
+          expect(store.goals.single.id, '3LgCXO6W3fvKyCm4RBYJIWDU3cd');
+          expect(store.goals.single.current, 2473600);
+          store.dispose();
+        });
+      });
+
+      test('a goal Hermes ended before the read is not brought back', () {
+        fakeAsync((async) {
+          final store = open(creatorGoalsResponse);
+          unawaited(store.connect());
+          events.add(
+            HermesEvent(
+              topic: 'creator-goals-events-v1.124835948',
+              type: 'goal_ended',
+              data: {
+                'goal': {'id': '3LgCXO6W3fvKyCm4RBYJIWDU3cd'},
+              },
+            ),
+          );
+          async.elapse(_tick);
+
+          expect(
+            store.goals.map((g) => g.id),
+            isNot(contains('3LgCXO6W3fvKyCm4RBYJIWDU3cd')),
+          );
+          store.dispose();
+        });
+      });
+
+      test('a failed read leaves no goal', () {
+        fakeAsync((async) {
+          final store = open({'error': 'boom'}, status: 500);
+          unawaited(store.connect());
+          async.elapse(_tick);
+
+          expect(store.goals, isEmpty);
+          store.dispose();
+        });
+      });
+    });
+
+    group('creator goal banner', () {
+      HermesEvent goal(
+        String type, {
+        num? current = 2,
+        String id = 'g',
+        String state = 'STARTED',
+      }) => HermesEvent(
+        topic: 'creator-goals-events-v1.42',
+        type: type,
+        data: {
+          'goal': {
+            'id': id,
+            'contributionType': 'SUBS',
+            'state': state,
+            'currentContributions': ?current,
+            if (current != null) 'targetContributions': 10,
+          },
+        },
+      );
+
+      List<String> ids(ChannelEventsStore store) => [
+        for (final goal in store.bannerGoals) goal.id,
+      ];
+
+      test('an ended event without numbers removes the goal', () async {
+        final store = build();
+        await store.connect();
+        events
+          ..add(goal('goal_created'))
+          ..add(goal('goal_created', id: 'h'));
+        await pumpEventQueue();
+
+        events
+          ..add(goal('goal_ended', current: null))
+          ..add(goal('goal_updated', current: null, id: 'h', state: 'ENDED'));
+        await pumpEventQueue();
+        expect(store.goals, isEmpty);
+        store.dispose();
+      });
+
+      test('a reached goal goes away on its own after a while', () {
+        fakeAsync((async) {
+          final store = build();
+          unawaited(store.connect());
+          events
+            ..add(goal('goal_created'))
+            ..add(goal('goal_created', id: 'h'));
+          async.flushMicrotasks();
+
+          events.add(goal('goal_achieved', current: 10));
+          async
+            ..flushMicrotasks()
+            ..elapse(kReachedGoalShownFor - _tick);
+          expect(ids(store), ['g', 'h']);
+          expect(store.goals.first.isReached, isTrue);
+
+          async.elapse(_tick);
+          expect(ids(store), ['h']);
+          expect(store.goals.map((g) => g.id), ['g', 'h']);
+
+          events.add(goal('goal_updated', current: 11));
+          async.flushMicrotasks();
+          expect(ids(store), ['h']);
+          store.dispose();
+        });
+      });
+
+      test('a goal already reached when it arrives is not shown', () {
+        fakeAsync((async) {
+          final store = build();
+          unawaited(store.connect());
+          events
+            ..add(goal('goal_updated', current: 12))
+            ..add(goal('goal_updated', current: 13));
+          async.flushMicrotasks();
+          expect(store.bannerGoals, isEmpty);
+          expect(store.goals, isEmpty);
+          store.dispose();
+        });
+      });
+
+      test('a dismissed goal stays hidden, another one still shows', () async {
+        final store = build();
+        await store.connect();
+        events.add(goal('goal_created'));
+        await pumpEventQueue();
+
+        store.dismissGoal('g');
+        expect(store.bannerGoals, isEmpty);
+
+        events
+          ..add(goal('goal_updated', current: 5))
+          ..add(goal('goal_created', id: 'h'));
+        await pumpEventQueue();
+        expect(ids(store), ['h']);
+        expect(store.goals.map((g) => g.id), ['g', 'h']);
+        expect(store.goals.first.current, 5);
+        store.dispose();
+      });
+
+      test('disposing cancels the pending removal', () {
+        fakeAsync((async) {
+          final store = build();
+          unawaited(store.connect());
+          events.add(goal('goal_achieved', current: 10));
+          async.flushMicrotasks();
+          store.dispose();
+          expect(async.pendingTimers, isEmpty);
+        });
+      });
     });
 
     test('a creator goal is kept when it is an object', () async {

@@ -448,24 +448,29 @@ void main() {
       });
     });
 
-    test('pings within the keepalive the server asked for', () {
+    test('never pings: server keepalives and events keep one socket', () {
       fakeAsync((async) {
         unawaited(client.subscribe('goals.1'));
         async.flushMicrotasks();
         final socket = sockets.single;
-        socket.receive(
-          '{"type":"welcome","id":"w","welcome":{"keepaliveSec":10}}',
-        );
+        socket.receive(welcome);
+        async.flushMicrotasks();
+        socket.receive(_subscribeOk(socket, 'goals.1', 'sub-0'));
         async.flushMicrotasks();
 
-        int pings() => socket.types.where((t) => t == 'ping').length;
-        async.elapse(const Duration(milliseconds: 5999));
-        expect(pings(), 0);
-        async.elapse(const Duration(milliseconds: 1));
-        expect(pings(), 1);
-        socket.receive(hermesKeepaliveFrame);
-        async.elapse(const Duration(seconds: 6));
-        expect(pings(), 2);
+        for (var i = 0; i < 4; i++) {
+          async.elapse(const Duration(seconds: 40));
+          socket.receive(
+            i.isEven
+                ? hermesKeepaliveFrame
+                : _notification('sub-0', 'goal_updated'),
+          );
+          async.flushMicrotasks();
+        }
+
+        expect(socket.types.where((t) => t == 'ping'), isEmpty);
+        expect(socket.closed, isFalse);
+        expect(sockets, hasLength(1));
       });
     });
 

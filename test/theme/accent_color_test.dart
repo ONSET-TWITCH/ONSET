@@ -11,6 +11,7 @@ import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/screens/vod/widgets/vod_info_strip.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/widgets/new_feature_pill.dart';
+import 'package:onset/widgets/sheet/onset_sheet.dart';
 
 import '../helpers/l10n.dart';
 
@@ -332,6 +333,64 @@ void main() {
           }
         });
       }
+    }
+  });
+
+  group('text on a primary button', () {
+    List<Color> foregrounds(ThemeData theme) => [
+      theme.filledButtonTheme.style!.foregroundColor!.resolve({})!,
+      theme.segmentedButtonTheme.style!.foregroundColor!.resolve(_selected)!,
+      theme.checkboxTheme.checkColor!.resolve(_selected)!,
+      theme.switchTheme.thumbColor!.resolve(_selected)!,
+    ];
+
+    test('is dark on the light theme\'s default green', () {
+      final theme = const OnsetThemes(colorSchemeSeed: lime).light;
+      for (final foreground in foregrounds(theme)) {
+        expect(foreground, OnsetTokens.backgroundDark);
+        expect(
+          _contrast(foreground, const Color(0xFF6B9E00)),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+    });
+
+    test('stays dark on the dark theme\'s lime', () {
+      final theme = const OnsetThemes(colorSchemeSeed: lime).dark;
+      for (final foreground in foregrounds(theme)) {
+        expect(foreground, OnsetTokens.backgroundDark);
+      }
+    });
+
+    test('is white on a dark chosen accent', () {
+      final theme = const OnsetThemes(colorSchemeSeed: Colors.indigo).light;
+      expect(
+        theme.extension<OnsetColors>()!.live.computeLuminance(),
+        lessThan(0.18),
+      );
+      for (final foreground in foregrounds(theme)) {
+        expect(foreground, Colors.white);
+      }
+    });
+
+    for (final (seed, expected) in [
+      (lime, OnsetTokens.backgroundDark),
+      (Colors.indigo, Colors.white),
+    ]) {
+      testWidgets('sheets follow it, ${seed.toARGB32().toRadixString(16)}', (
+        tester,
+      ) async {
+        await pumpLocalized(
+          tester,
+          const SizedBox(),
+          locale: en,
+          themeMode: ThemeMode.light,
+          seed: seed,
+        );
+        final context = tester.element(find.byType(SizedBox));
+        expect(SheetColors.onAccentOf(context), expected);
+        expect(SettingsColors.onAccentOf(context), expected);
+      });
     }
   });
 

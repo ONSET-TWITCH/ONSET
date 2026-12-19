@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/community_points.dart';
+import 'package:onset/screens/channel/chat/stores/chat_store.dart';
 import 'package:onset/screens/channel/chat/widgets/channel_points_sheet.dart';
 import 'package:onset/screens/channel/stores/channel_events_store.dart';
 import 'package:onset/theme.dart';
@@ -73,11 +74,14 @@ class ChannelPointsButton extends StatelessWidget {
   /// Space before the button, only when it shows.
   final double gap;
 
+  final ChatStore? chatStore;
+
   const ChannelPointsButton({
     super.key,
     this.channelId,
     this.large = false,
     this.gap = 0,
+    this.chatStore,
   });
 
   /// The generic points mark, when the channel kept Twitch's default.
@@ -149,7 +153,11 @@ class ChannelPointsButton extends StatelessWidget {
             // The store goes with it: the sheet is where points are spent,
             // and it stays live so a redeem's new balance lands without
             // reopening the panel.
-            builder: (_) => ChannelPointsSheet(points: points, store: store),
+            builder: (_) => ChannelPointsSheet(
+              points: points,
+              store: store,
+              chatStore: chatStore,
+            ),
           );
         }
 
@@ -164,54 +172,65 @@ class ChannelPointsButton extends StatelessWidget {
                 '$balance',
             onTap: openPoints,
             excludeSemantics: true,
-            child: Material(
-              color: context.theme.inputDecorationTheme.fillColor,
-              shape: shape,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                customBorder: shape,
-                onTap: openPoints,
-                child: Container(
-                  height: height,
-                  padding: EdgeInsets.symmetric(horizontal: large ? 14 : 12),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: large ? 7 : 6,
-                    children: [
-                      // The two things worth interrupting for take the icon
-                      // over, rather than adding controls to a bar that
-                      // already loses its message box below 30% of a
-                      // landscape screen. A chest expires in minutes, so it
-                      // outranks a prediction — and both outrank the
-                      // streamer's artwork, which is decoration.
-                      if (points.hasClaim)
-                        Icon(
-                          Icons.card_giftcard_rounded,
-                          size: 16,
-                          color: colors.live,
-                        )
-                      else if (prediction != null && prediction.isOpen)
-                        Icon(
-                          Icons.leaderboard_rounded,
-                          size: 16,
-                          color: colors.live,
-                        )
-                      else
-                        _PointsIcon(points: points, size: 16),
-                      Text(
-                        balance,
-                        maxLines: 1,
-                        style: OnsetType.tabular(
-                          TextStyle(
-                            fontFamily: OnsetTokens.bodyFamily,
-                            fontSize: large ? 14 : 13,
-                            fontWeight: FontWeight.w600,
-                            height: 1,
-                            color: context.colorScheme.onSurface,
-                          ),
-                        ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: openPoints,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  vertical: (kMinInteractiveDimension - height) / 2,
+                ),
+                child: Material(
+                  color: context.theme.inputDecorationTheme.fillColor,
+                  shape: shape,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    customBorder: shape,
+                    onTap: openPoints,
+                    child: Container(
+                      height: height,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: large ? 14 : 12,
                       ),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: large ? 7 : 6,
+                        children: [
+                          // The two things worth interrupting for take the icon
+                          // over, rather than adding controls to a bar that
+                          // already loses its message box below 30% of a
+                          // landscape screen. A chest expires in minutes, so it
+                          // outranks a prediction — and both outrank the
+                          // streamer's artwork, which is decoration.
+                          if (points.hasClaim)
+                            Icon(
+                              Icons.card_giftcard_rounded,
+                              size: 16,
+                              color: colors.live,
+                            )
+                          else if (prediction != null && prediction.isOpen)
+                            Icon(
+                              Icons.leaderboard_rounded,
+                              size: 16,
+                              color: colors.live,
+                            )
+                          else
+                            _PointsIcon(points: points, size: 16),
+                          Text(
+                            balance,
+                            maxLines: 1,
+                            style: OnsetType.tabular(
+                              TextStyle(
+                                fontFamily: OnsetTokens.bodyFamily,
+                                fontSize: large ? 14 : 13,
+                                fontWeight: FontWeight.w600,
+                                height: 1,
+                                color: context.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
