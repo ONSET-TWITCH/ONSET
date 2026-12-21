@@ -50,6 +50,8 @@
 /* the legal notice's sections are a few lines each: less space above each heading */
 .is-solo .policy h2{margin-top:1.8em;padding-top:1em}
 .policy ul{padding-left:1.25em}
+.policy h3{margin:1.7em 0 0;font-size:1.05rem;line-height:1.35;font-weight:700;color:var(--t1)}
+.policy h3 + p{margin-top:.45em}
 .policy li{padding-left:.25em}
 .policy li + li{margin-top:.6em}
 .policy li::marker{color:var(--t4)}
