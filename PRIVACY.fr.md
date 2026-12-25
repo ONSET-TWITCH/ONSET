@@ -8,7 +8,7 @@ affilié à Twitch Interactive, Inc., ni approuvé ni sponsorisé par elle.
 
 Cette politique décrit ce que l’application ONSET et son site web font des
 données. Elle s’appuie sur leur code source, consultable par tous à l’adresse
-`https://github.com/JLmehdi92/onset`.
+`https://github.com/ONSET-TWITCH/ONSET`.
 
 Cette politique est aussi disponible [en anglais](PRIVACY.md).
 

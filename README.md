@@ -10,13 +10,13 @@
 the streamer, next to a chat with 7TV, BTTV and FFZ emotes.</p>
 
 <p>
-  <a href="https://github.com/JLmehdi92/ONSET/releases/latest"><img alt="Download for Android" height="52" src="https://img.shields.io/badge/Download_for-Android-C8FF3D?style=for-the-badge&labelColor=0A0A0A&logo=android&logoColor=C8FF3D"></a>
+  <a href="https://github.com/ONSET-TWITCH/ONSET/releases/latest"><img alt="Download for Android" height="52" src="https://img.shields.io/badge/Download_for-Android-C8FF3D?style=for-the-badge&labelColor=0A0A0A&logo=android&logoColor=C8FF3D"></a>
   &nbsp;
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/JLmehdi92/ONSET"><img alt="Get it on Obtainium" height="52" src=".github/assets/badge_obtainium.png"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ONSET-TWITCH/ONSET"><img alt="Get it on Obtainium" height="52" src=".github/assets/badge_obtainium.png"></a>
 </p>
 
 <p>
-  <a href="https://github.com/JLmehdi92/ONSET/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/JLmehdi92/ONSET?style=flat-square&labelColor=0A0A0A&color=C8FF3D&label=release&display_name=release"></a>
+  <a href="https://github.com/ONSET-TWITCH/ONSET/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ONSET-TWITCH/ONSET?style=flat-square&labelColor=0A0A0A&color=C8FF3D&label=release&display_name=release"></a>
   <img alt="Android 7.0+ arm64" src="https://img.shields.io/badge/Android-7.0%2B_arm64-C8FF3D?style=flat-square&labelColor=0A0A0A&logo=android&logoColor=white">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/License-AGPL--3.0--or--later-C8FF3D?style=flat-square&labelColor=0A0A0A"></a>
 </p>
@@ -27,7 +27,7 @@ the streamer, next to a chat with 7TV, BTTV and FFZ emotes.</p>
   <img src=".github/assets/screenshots/landscape-phone.webp" width="631" alt="A phone in landscape with the chat beside the video and the video stats showing a 1.5 second latency at 1080p60">
 </p>
 
-<p><sub>Free and open source. Website: <a href="https://onsetapp.app/">onsetapp.app</a>. On iPhone? <a href="https://github.com/JLmehdi92/ONSET/issues/1">Join the iOS waitlist</a>.</sub></p>
+<p><sub>Free and open source. Website: <a href="https://onsetapp.app/">onsetapp.app</a>. On iPhone? <a href="https://github.com/ONSET-TWITCH/ONSET/issues/1">Join the iOS waitlist</a>.</sub></p>
 
 </div>
 
@@ -36,7 +36,7 @@ the streamer, next to a chat with 7TV, BTTV and FFZ emotes.</p>
 ## Install on Android
 
 1. **Download** `onset-arm64.apk` from the
-   [latest release](https://github.com/JLmehdi92/ONSET/releases/latest) (under *Assets*). It is for Android
+   [latest release](https://github.com/ONSET-TWITCH/ONSET/releases/latest) (under *Assets*). It is for Android
    phones and tablets with a 64-bit ARM (arm64) processor, running Android 7.0
    or later.
 2. **Open the file.** If Android asks, allow installing apps from this
@@ -276,7 +276,7 @@ processor. The APK has no 32-bit build, so 32-bit ARM devices are not
 supported.
 
 **Can I get updates through Obtainium?**
-Yes. Add `https://github.com/JLmehdi92/ONSET` in
+Yes. Add `https://github.com/ONSET-TWITCH/ONSET` in
 [Obtainium](https://github.com/ImranR98/Obtainium), or tap the *Get it on
 Obtainium* badge at the top of this page. ONSET's built-in updater keeps
 working either way.
@@ -288,11 +288,11 @@ repository's GitHub releases.
 **Is there an iPhone version?**
 Not yet. An iOS version is planned; how it will be distributed is not
 decided yet. To be counted, add a 👍 to the
-[iOS waitlist issue](https://github.com/JLmehdi92/ONSET/issues/1) and subscribe to it to hear when it
+[iOS waitlist issue](https://github.com/ONSET-TWITCH/ONSET/issues/1) and subscribe to it to hear when it
 ships.
 
 **Found a bug or have an idea?**
-[Open an issue](https://github.com/JLmehdi92/ONSET/issues/new/choose) and pick *Bug report* or *Feature
+[Open an issue](https://github.com/ONSET-TWITCH/ONSET/issues/new/choose) and pick *Bug report* or *Feature
 request*. For a bug, say which device and Android version you use and what
 you did just before it happened.
 
@@ -449,9 +449,9 @@ code layout and the conventions.
 
 - **Star the repository.** Stars help other Android users find ONSET.
 - **Report bugs and share ideas** through
-  [the issue templates](https://github.com/JLmehdi92/ONSET/issues/new/choose).
+  [the issue templates](https://github.com/ONSET-TWITCH/ONSET/issues/new/choose).
 - **Translations.** ONSET is in English and French.
-  [Open an issue](https://github.com/JLmehdi92/ONSET/issues/new/choose) if you
+  [Open an issue](https://github.com/ONSET-TWITCH/ONSET/issues/new/choose) if you
   would like to add a language.
 
 ## Privacy

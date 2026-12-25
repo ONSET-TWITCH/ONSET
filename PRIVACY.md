@@ -8,7 +8,7 @@ endorsed by, or sponsored by Twitch Interactive, Inc.
 
 This policy describes what the ONSET app and its website do with data. It is
 based on their source code, which anyone can read at
-`https://github.com/JLmehdi92/onset`.
+`https://github.com/ONSET-TWITCH/ONSET`.
 
 ## In short
 

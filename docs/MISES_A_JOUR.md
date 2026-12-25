@@ -17,7 +17,7 @@ pour les builds locaux).
 
 ## 0. Dépôt public ou privé
 
-Le dépôt `JLmehdi92/onset` est **public** : ses builds ne contiennent aucun
+Le dépôt `ONSET-TWITCH/ONSET` est **public** : ses builds ne contiennent aucun
 jeton, et l'appli lit ses releases anonymement, comme n'importe quel
 visiteur. Il n'y a rien à faire pour cela (`UPDATE_TOKEN` n'est pas lu, il
 peut manquer).
@@ -94,7 +94,7 @@ secret `UPDATE_TOKEN`.
 
 ## 3. Les secrets du dépôt
 
-`JLmehdi92/onset` → **Settings** → **Secrets and variables** →
+`ONSET-TWITCH/ONSET` → **Settings** → **Secrets and variables** →
 **Actions** → **New repository secret**, pour chacun :
 
 Si un build ONSET signé par un workflow précédent est déjà installé, les
@@ -133,7 +133,7 @@ installées recevraient une mise à jour où, déconnecté, on n'a plus ni
 pour dire pourquoi.
 
 **Facultatifs — Firebase** (Crashlytics, Analytics, Performance) : sans eux,
-l'appli tourne simplement sans Firebase. Le dépôt des releases (JLmehdi92/ONSET)
+l'appli tourne simplement sans Firebase. Le dépôt des releases (ONSET-TWITCH/ONSET)
 a les cinq secrets Android (`FIREBASE_API_KEY`, `FIREBASE_APP_ID_ANDROID`,
 `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_PROJECT_ID`,
 `FIREBASE_STORAGE_BUCKET` ; pas d'identifiant iOS) : les builds publiés
@@ -247,7 +247,7 @@ adb install -r build\app\outputs\flutter-apk\app-release.apk
 
 Un build local sans `UPDATE_REPO` ne propose aucune mise à jour : le build CI
 suivant devra être installé à la main (étape 4), sauf si vous ajoutez
-`--dart-define=UPDATE_REPO=JLmehdi92/onset` à la commande de build (plus
+`--dart-define=UPDATE_REPO=ONSET-TWITCH/ONSET` à la commande de build (plus
 `--dart-define=UPDATE_TOKEN=<jeton>` si le dépôt est privé ; ne partagez alors
 jamais cet APK).
 
