@@ -2205,7 +2205,7 @@
     "placeholders": {
       "url": {
         "type": "String",
-        "example": "https://github.com/JLmehdi92/onset"
+        "example": "https://github.com/ONSET-TWITCH/ONSET"
       }
     }
   },

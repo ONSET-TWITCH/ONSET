@@ -710,8 +710,9 @@ String _pageTarget(String target) => policyPages[target] ?? target;
 /// Code spans the pages show as links, with their targets. Any other code
 /// span, such as the example address `https://api.twitch.tv`, stays code.
 const linkedCode = {
-  'https://github.com/JLmehdi92/onset': 'https://github.com/JLmehdi92/onset',
-  'PRIVACY.md': 'https://github.com/JLmehdi92/ONSET/blob/main/PRIVACY.md',
+  'https://github.com/ONSET-TWITCH/ONSET':
+      'https://github.com/ONSET-TWITCH/ONSET',
+  'PRIVACY.md': 'https://github.com/ONSET-TWITCH/ONSET/blob/main/PRIVACY.md',
 };
 
 final _mdLink = RegExp(

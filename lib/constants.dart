@@ -22,7 +22,7 @@ const updateRepo = String.fromEnvironment('UPDATE_REPO');
 
 /// ONSET's public source code, linked from Settings › About ("Source code").
 /// Empty hides the row.
-const onsetRepoUrl = 'https://github.com/JLmehdi92/onset';
+const onsetRepoUrl = 'https://github.com/ONSET-TWITCH/ONSET';
 
 /// BTTV emotes with zero width to allow for overlaying other emotes.
 const zeroWidthEmotes = [

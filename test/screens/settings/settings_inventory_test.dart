@@ -468,7 +468,7 @@ void main() {
   });
 
   test('the source code link is ONSET\'s repository', () {
-    expect(onsetRepoUrl, 'https://github.com/JLmehdi92/onset');
+    expect(onsetRepoUrl, 'https://github.com/ONSET-TWITCH/ONSET');
   });
 
   testWidgets('Account: the twitch.tv pages and log out leaving the page', (
