@@ -92,6 +92,18 @@ void main() {
     );
   });
 
+  testWidgets('always shows the watch row, a dash until twitch answers', (
+    tester,
+  ) async {
+    when(() => store.minuteWatchedStatus).thenReturn(null);
+    await pump(tester);
+    expect(rowText(tester, 'Watch'), 'Watch  —');
+
+    when(() => store.minuteWatchedStatus).thenReturn(204);
+    await pump(tester);
+    expect(rowText(tester, 'Watch'), 'Watch  204');
+  });
+
   testWidgets('says off when auto latency is off', (tester) async {
     when(() => store.autoLatencyStatus).thenReturn(null);
 

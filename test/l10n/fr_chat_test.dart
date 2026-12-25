@@ -1095,6 +1095,7 @@ void main() {
                 padding: const EdgeInsets.all(16),
                 child: DropsCard(
                   campaigns: campaigns,
+                  channelId: '42',
                   onClaim: (_) {},
                   onLinkAccount: (_) {},
                 ),

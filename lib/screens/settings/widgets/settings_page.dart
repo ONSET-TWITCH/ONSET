@@ -30,7 +30,8 @@ enum SettingsPageId {
   blocked(SettingsGlyphKind.ban),
   chatFilters(SettingsGlyphKind.filter),
   notInterested(SettingsGlyphKind.list),
-  editProfile(SettingsGlyphKind.user);
+  editProfile(SettingsGlyphKind.user),
+  drops(SettingsGlyphKind.dice);
 
   const SettingsPageId(this.glyph);
 
@@ -44,11 +45,17 @@ enum SettingsPageId {
 
   /// The pages listed on their own in the tablet's side column.
   bool get isSection =>
-      this != chatFilters && this != notInterested && this != editProfile;
+      this != chatFilters &&
+      this != notInterested &&
+      this != editProfile &&
+      this != drops;
 
   /// Logged in only.
   bool get needsAccount =>
-      this == account || this == blocked || this == editProfile;
+      this == account ||
+      this == blocked ||
+      this == editProfile ||
+      this == drops;
 }
 
 /// Opens a settings page in its pane on a tablet: the side column's page

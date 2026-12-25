@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide Clip;
 import 'package:flutter/services.dart';
 import 'package:onset/apis/twitch_account_gql_service.dart';
+import 'package:onset/apis/twitch_clip_service.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/clip.dart';
 import 'package:onset/screens/clips/stores/channel_clips_store.dart';
@@ -76,6 +77,7 @@ class _MyClipsScreenState extends State<MyClipsScreen> {
     return ClipManageActions.of(
       service,
       token: () => auth.twitchWebToken ?? '',
+      clips: context.read<TwitchClipService>(),
     );
   }
 
@@ -87,6 +89,7 @@ class _MyClipsScreenState extends State<MyClipsScreen> {
       slug: clip.slug,
       title: clip.title,
       actions: actions,
+      canTrim: clip.curatorLogin?.toLowerCase() == widget.login.toLowerCase(),
     );
     if (change != null && mounted) unawaited(store.refresh());
   }

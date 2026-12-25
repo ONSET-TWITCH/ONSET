@@ -334,4 +334,30 @@ void main() {
       ),
     );
   });
+
+  test(
+    'back keeps a live stream in the mini player when the setting is on',
+    () {
+      expect(code, contains('onBack:_leaveFromBack,'));
+      expect(code, contains('VideoOverlay(onBack:_leaveFromBack,'));
+      expect(
+        code,
+        contains(
+          'if(!settingsStore.showOverlay)PopScope(canPop:Platform.isIOS,'
+          'onPopInvokedWithResult:(didPop,_){if(!didPop)_leaveFromBack();},',
+        ),
+      );
+      final start = code.indexOf('void_leaveFromBack(');
+      expect(start, greaterThan(0));
+      expect(
+        code.substring(start),
+        startsWith(
+          'void_leaveFromBack(){finalsettings=context.settingsStore;'
+          'if(settings.miniPlayerOnBack&&settings.showVideo&&!_playbackPaused&&'
+          '_videoStore.streamInfo!=null){_handOffToMiniPlayer();}'
+          'Navigator.of(context).pop();}',
+        ),
+      );
+    },
+  );
 }

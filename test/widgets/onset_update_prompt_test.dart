@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:onset/apis/onset_update_service.dart';
 import 'package:onset/models/onset_release.dart';
-import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/services/onset_updater.dart';
+import 'package:onset/stores/update_offer_store.dart';
 import 'package:onset/widgets/onset_update_prompt.dart';
 import 'package:provider/provider.dart';
 
@@ -21,8 +21,14 @@ class _Screen extends StatefulWidget {
 }
 
 class _ScreenState extends State<_Screen> with OnsetUpdateChecks {
+  static var free = true;
+
   @override
-  Widget build(BuildContext context) => const Text('home');
+  bool get canOfferUpdateNow => free;
+
+  @override
+  Widget build(BuildContext context) =>
+      TextButton(onPressed: offerPendingUpdate, child: const Text('home'));
 }
 
 const _mb = 1024 * 1024;
@@ -43,6 +49,7 @@ void main() {
   setUpAll(() => registerFallbackValue(_release));
 
   setUp(() {
+    _ScreenState.free = true;
     updater = _MockUpdater();
     when(() => updater.enabled).thenReturn(true);
     when(() => updater.canInstall()).thenAnswer((_) async => true);
@@ -102,19 +109,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the popup names the build and its notes', (tester) async {
-    await pumpOffer(tester);
+  Finder updateButton() => find.text('UPDATE');
+  Finder stopRing() => find.bySemanticsLabel('Stop the download');
 
-    expect(find.text('Update available'), findsOneWidget);
-    expect(find.text('ONSET build 2023 is ready.'), findsOneWidget);
-    expect(find.text('Faster chat\nFix PiP'), findsOneWidget);
-    expect(find.text('Later'), findsOneWidget);
-    expect(find.text('Update'), findsOneWidget);
-  });
-
-  testWidgets('the popup shows the first paragraph of Markdown notes', (
+  testWidgets('the sheet shows the builds, the size and the notes', (
     tester,
   ) async {
+    await pumpOffer(tester);
+
+    expect(find.text('ONSET'), findsOneWidget);
+    expect(find.text('Low-latency Twitch'), findsOneWidget);
+    expect(find.text('INSTALLED'), findsOneWidget);
+    expect(find.text('2020'), findsOneWidget);
+    expect(find.text('NEW'), findsOneWidget);
+    expect(find.text('2023'), findsOneWidget);
+    expect(find.text('SIZE'), findsOneWidget);
+    expect(find.text('10.0 MB'), findsOneWidget);
+    expect(
+      find.textContaining('Faster chat', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Fix PiP', findRichText: true), findsOneWidget);
+    expect(find.text('Later'), findsOneWidget);
+    expect(updateButton(), findsOneWidget);
+  });
+
+  testWidgets('the whole of Markdown notes, formatted', (tester) async {
     await pumpOffer(
       tester,
       release: const OnsetRelease(
@@ -129,9 +149,17 @@ void main() {
       ),
     );
 
-    expect(find.text('Moderating from chat is quicker.'), findsOneWidget);
-    expect(find.textContaining('### New'), findsNothing);
-    expect(find.textContaining('Swipe to moderate'), findsNothing);
+    expect(
+      find.textContaining('Moderating from chat', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('New', findRichText: true), findsWidgets);
+    expect(find.textContaining('###', findRichText: true), findsNothing);
+    expect(
+      find.textContaining('Swipe to moderate', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('**', findRichText: true), findsNothing);
   });
 
   testWidgets('"Later" postpones the build', (tester) async {
@@ -141,10 +169,12 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(() => updater.postpone(_release)).called(1);
-    expect(find.text('Update available'), findsNothing);
+    expect(find.text('Low-latency Twitch'), findsNothing);
   });
 
-  testWidgets('"Update" shows the progress, then installs', (tester) async {
+  testWidgets('"Update" shows the progress in the sheet, then installs', (
+    tester,
+  ) async {
     final finish = Completer<void>();
     downloadDoes((onProgress, _, _) {
       onProgress!(5 * _mb, 10 * _mb);
@@ -152,65 +182,144 @@ void main() {
     });
     await pumpOffer(tester);
 
-    await tester.tap(find.text('Update'));
+    await tester.tap(updateButton());
     await tester.pump();
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Downloading update…'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
     expect(find.text('5.0 / 10.0 MB'), findsOneWidget);
-    final bar = tester.widget<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
+    final ring = tester.widget<CircularProgressIndicator>(
+      find.byType(CircularProgressIndicator),
     );
-    expect(bar.value, 0.5);
-    expect(find.text('Cancel'), findsOneWidget);
+    expect(ring.value, 0.5);
+    expect(stopRing(), findsOneWidget);
+    expect(updateButton(), findsNothing);
 
     finish.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Downloading update…'), findsNothing);
+    expect(updateButton(), findsOneWidget);
+    expect(find.text('50%'), findsNothing);
     verifyNever(() => updater.postpone(any()));
+  });
+
+  testWidgets('the ring and the percentage follow the download', (
+    tester,
+  ) async {
+    final finish = Completer<void>();
+    late void Function(int, int) progress;
+    downloadDoes((onProgress, _, _) {
+      progress = onProgress!;
+      progress(1 * _mb, 10 * _mb);
+      return finish.future;
+    });
+    await pumpOffer(tester);
+    await tester.tap(updateButton());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('10%'), findsOneWidget);
+
+    progress(7 * _mb, 10 * _mb);
+    await tester.pump();
+    expect(find.text('70%'), findsOneWidget);
+    expect(find.text('7.0 / 10.0 MB'), findsOneWidget);
+    expect(
+      tester
+          .widget<CircularProgressIndicator>(
+            find.byType(CircularProgressIndicator),
+          )
+          .value,
+      0.7,
+    );
+
+    finish.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('closing after "Update" does not postpone', (tester) async {
+    downloadDoes((_, _, _) async => throw const UpdateDownloadException());
+    await pumpOffer(tester);
+    await tester.tap(updateButton());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    verifyNever(() => updater.postpone(any()));
+  });
+
+  testWidgets('a permission check that fails says so', (tester) async {
+    when(() => updater.canInstall()).thenThrow(StateError('plugin'));
+    await pumpOffer(tester);
+    await tester.tap(updateButton());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Android couldn’t install the update.'), findsOneWidget);
+    expect(updateButton(), findsOneWidget);
+  });
+
+  testWidgets('"Later" while it downloads keeps the download going', (
+    tester,
+  ) async {
+    final finish = Completer<void>();
+    CancelToken? token;
+    downloadDoes((onProgress, cancelToken, _) {
+      token = cancelToken;
+      onProgress!(5 * _mb, 10 * _mb);
+      return finish.future;
+    });
+    await pumpOffer(tester);
+    await tester.tap(updateButton());
+    await tester.pump();
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Low-latency Twitch'), findsNothing);
+    expect(token!.isCancelled, isFalse);
+    verifyNever(() => updater.postpone(any()));
+    finish.complete();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('waits on the system installer once downloaded', (tester) async {
     final finish = Completer<void>();
-    downloadDoes((onProgress, _, onInstall) {
+    CancelToken? token;
+    downloadDoes((onProgress, cancelToken, onInstall) {
+      token = cancelToken;
       onProgress!(10 * _mb, 10 * _mb);
       onInstall!();
       return finish.future;
     });
     await pumpOffer(tester);
 
-    await tester.tap(find.text('Update'));
+    await tester.tap(updateButton());
     await tester.pump();
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Installing update…'), findsOneWidget);
-    expect(find.text('Downloading update…'), findsNothing);
-    final cancel = tester.widget<SettingsButton>(
-      find.ancestor(
-        of: find.text('Cancel'),
-        matching: find.byType(SettingsButton),
-      ),
-    );
-    expect(cancel.onPressed, isNull);
+    expect(stopRing(), findsNothing);
+    await tester.tap(find.byType(CircularProgressIndicator));
+    await tester.pump();
+    expect(token!.isCancelled, isFalse);
 
     finish.complete();
     await tester.pumpAndSettle();
     expect(find.text('Installing update…'), findsNothing);
   });
 
-  testWidgets('"Cancel" stops the download quietly', (tester) async {
+  testWidgets('the ring stops the download quietly', (tester) async {
     downloadDoes((_, cancelToken, _) async {
       await cancelToken!.whenCancel;
       throw const UpdateCancelledException();
     });
     await pumpOffer(tester);
-    await tester.tap(find.text('Update'));
+    await tester.tap(updateButton());
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(stopRing());
     await tester.pumpAndSettle();
 
-    expect(find.text('Downloading update…'), findsNothing);
+    expect(updateButton(), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
   });
 
@@ -221,29 +330,19 @@ void main() {
     ),
     (const UpdateDownloadException(), 'Couldn’t download the update.'),
     (const UpdateInstallException(), 'Android couldn’t install the update.'),
+    (StateError('boom'), 'Couldn’t download the update.'),
   ]) {
     testWidgets('${error.runtimeType} says "$message"', (tester) async {
       downloadDoes((_, _, _) async => throw error);
       await pumpOffer(tester);
 
-      await tester.tap(find.text('Update'));
+      await tester.tap(updateButton());
       await tester.pumpAndSettle();
 
-      expect(find.text('Downloading update…'), findsNothing);
+      expect(updateButton(), findsOneWidget);
       expect(find.text(message), findsOneWidget);
     });
   }
-
-  testWidgets('an unexpected error closes the progress too', (tester) async {
-    downloadDoes((_, _, _) async => throw StateError('boom'));
-    await pumpOffer(tester);
-
-    await tester.tap(find.text('Update'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Downloading update…'), findsNothing);
-    expect(find.text('Couldn’t download the update.'), findsOneWidget);
-  });
 
   group('without the install permission', () {
     setUp(() {
@@ -257,7 +356,7 @@ void main() {
 
     testWidgets('explains, opens the settings, then goes on', (tester) async {
       await pumpOffer(tester);
-      await tester.tap(find.text('Update'));
+      await tester.tap(updateButton());
       await tester.pumpAndSettle();
 
       expect(find.text('Allow updates'), findsOneWidget);
@@ -288,7 +387,7 @@ void main() {
     testWidgets('still refused when back: says so', (tester) async {
       when(() => updater.openInstallSettings()).thenAnswer((_) async {});
       await pumpOffer(tester);
-      await tester.tap(find.text('Update'));
+      await tester.tap(updateButton());
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open settings'));
       await tester.pumpAndSettle();
@@ -328,7 +427,7 @@ void main() {
 
       verify(() => updater.check()).called(1);
       verify(() => updater.removeInstalledDownloads()).called(1);
-      expect(find.text('Update available'), findsOneWidget);
+      expect(find.text('Low-latency Twitch'), findsOneWidget);
     });
 
     testWidgets('checks again when the app comes back', (tester) async {
@@ -349,7 +448,7 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(() => updater.check()).called(2);
-      expect(find.text('Update available'), findsNothing);
+      expect(find.text('Low-latency Twitch'), findsNothing);
     });
 
     testWidgets('a check that throws does not stop the next one', (
@@ -375,7 +474,45 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Update available'), findsOneWidget);
+      expect(find.text('Low-latency Twitch'), findsOneWidget);
+    });
+
+    testWidgets('busy: keeps the offer for later, then shows it once', (
+      tester,
+    ) async {
+      when(
+        () => updater.check(),
+      ).thenAnswer((_) async => const UpdateAvailable(_release, 2020));
+      final store = UpdateOfferStore(updater);
+      _ScreenState.free = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MultiProvider(
+            providers: [
+              Provider<OnsetUpdater>.value(value: updater),
+              Provider<UpdateOfferStore>.value(value: store),
+            ],
+            child: const _Screen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Low-latency Twitch'), findsNothing);
+      expect(store.current?.release.build, 2023);
+      expect(store.sheetShown, isFalse);
+
+      _ScreenState.free = true;
+      await tester.tap(find.text('home'));
+      await tester.pumpAndSettle();
+      expect(find.text('Low-latency Twitch'), findsOneWidget);
+      expect(store.sheetShown, isTrue);
+
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('home'));
+      await tester.pumpAndSettle();
+      expect(find.text('Low-latency Twitch'), findsNothing);
     });
 
     testWidgets('does nothing when updates are off or missing', (tester) async {

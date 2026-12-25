@@ -1261,6 +1261,14 @@
   "@settingsAutoPipDetail": {
     "description": "Settings › Video › Playback: what « Automatic picture-in-picture » does."
   },
+  "settingsMiniPlayerOnBack": "Back button opens the mini player",
+  "@settingsMiniPlayerOnBack": {
+    "description": "Settings › Video › Playback: switch that makes the back button shrink a live stream into the in-app mini player instead of closing it (Android)."
+  },
+  "settingsMiniPlayerOnBackDetail": "Keeps a live stream playing in a small window while you browse the app.",
+  "@settingsMiniPlayerOnBackDetail": {
+    "description": "Settings › Video › Playback: what « Back button opens the mini player » does."
+  },
   "settingsOverlay": "Overlay",
   "@settingsOverlay": {
     "description": "Settings › Video: the group about the controls drawn over the video."
@@ -2405,16 +2413,6 @@
   "@updateDownloadFailed": {
     "description": "Error message. Snackbar when the update could not be downloaded."
   },
-  "updateInstalledBuild": "Installed: build {build}",
-  "@updateInstalledBuild": {
-    "description": "Update dialog: the build installed now (in a line with the size and the check).",
-    "placeholders": {
-      "build": {
-        "type": "int",
-        "example": "68"
-      }
-    }
-  },
   "updateSize": "{megabytes} MB",
   "@updateSize": {
     "description": "Update dialog: the download size, in megabytes.",
@@ -2436,20 +2434,6 @@
   "updateAvailable": "Update available",
   "@updateAvailable": {
     "description": "Update dialog: its title, and what a screen reader calls it."
-  },
-  "updateNewBuild": "NEW BUILD",
-  "@updateNewBuild": {
-    "description": "Update dialog: the small capitals above the title."
-  },
-  "updateReady": "ONSET build {build} is ready.",
-  "@updateReady": {
-    "description": "Update dialog: the build that can be installed.",
-    "placeholders": {
-      "build": {
-        "type": "int",
-        "example": "69"
-      }
-    }
   },
   "updateNow": "Update",
   "@updateNow": {
@@ -2488,6 +2472,40 @@
         }
       }
     }
+  },
+  "updateTagline": "Low-latency Twitch",
+  "@updateTagline": {
+    "description": "Update sheet: the line under ONSET, next to its icon."
+  },
+  "updateStatInstalled": "INSTALLED",
+  "@updateStatInstalled": {
+    "description": "Update sheet: small capitals over the installed build number."
+  },
+  "updateStatNew": "NEW",
+  "@updateStatNew": {
+    "description": "Update sheet: small capitals over the new build number."
+  },
+  "updateStatSize": "SIZE",
+  "@updateStatSize": {
+    "description": "Update sheet: small capitals over the download size."
+  },
+  "updateStop": "Stop the download",
+  "@updateStop": {
+    "description": "Update sheet: what a screen reader calls the progress ring that stops the download."
+  },
+  "updatePercent": "{percent}%",
+  "@updatePercent": {
+    "description": "Update sheet and chat pill: how much of the update is downloaded.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "updatePill": "Update",
+  "@updatePill": {
+    "description": "The small chat pill that says an ONSET update is ready, next to the ONSET icon (shown in capitals)."
   },
   "streamPreviewSemantics": "{name} stream preview",
   "@streamPreviewSemantics": {
@@ -5187,6 +5205,10 @@
   "@latencyStatsSlowFrames": {
     "description": "Stats panel: the row of how many app frames took longer than 16 ms to build and draw over the last 10 seconds."
   },
+  "latencyStatsWatch": "Watch",
+  "@latencyStatsWatch": {
+    "description": "Stats panel: the row showing the HTTP status of the last minute-watched event sent to Twitch (204 means the watch was counted, so channel points and the watch streak advance)."
+  },
   "latencyAutoOff": "off",
   "@latencyAutoOff": {
     "description": "Stats panel, Auto latency row: off for this stream (« désactivée » agrees with « latence »). Lower case."
@@ -5406,10 +5428,6 @@
   "clipCreateThumbnail": "Clip thumbnail",
   "@clipCreateThumbnail": {
     "description": "What a screen reader calls the made clip's picture."
-  },
-  "clipCreateEditorTitle": "Edit clip",
-  "@clipCreateEditorTitle": {
-    "description": "The title of the in-app twitch.tv page of the clip editor."
   },
   "clipCreateFailedMissingScope": "Your Twitch login doesn’t allow creating clips.",
   "@clipCreateFailedMissingScope": {
@@ -9828,7 +9846,7 @@
   "@pointsNoRewards": {
     "description": "The channel points sheet when the channel has neither rewards nor a prediction."
   },
-  "pointsStreakNote": "Twitch counts streaks. Watching in this app may not count toward them.",
+  "pointsStreakNote": "Twitch counts streaks. Watch each of the channel’s streams to keep yours going.",
   "@pointsStreakNote": {
     "description": "Under the watch streak in the channel points sheet."
   },
@@ -9836,7 +9854,7 @@
   "@streakHelpTitle": {
     "description": "A toggle under the watch streak card that shows or hides a short explanation of how Twitch counts streaks."
   },
-  "streakHelpBody": "Twitch counts the live streams you watch in a row on this channel. A streak shows up here once Twitch has counted it, which can take a few minutes after a stream starts. If you miss a stream, the streak is suspended until the next one, and watching that one live saves it.",
+  "streakHelpBody": "Twitch counts the live streams you watch in a row on this channel. A streak shows up here once Twitch has counted it, which can take a few minutes after a stream starts. If you miss a stream, the streak is suspended until the next one, and watching that one live saves it. A channel can also turn streaks off, and then none starts there.",
   "@streakHelpBody": {
     "description": "The explanation shown when the viewer opens “Where’s my streak?”."
   },
@@ -11550,7 +11568,7 @@
   "@pointsEarnSubscriber": {
     "description": "How to earn points: the subscriber multiplier."
   },
-  "pointsEarnNote": "Each channel sets its own amounts. Watching in this app may not count everywhere it would on Twitch.",
+  "pointsEarnNote": "Each channel sets its own amounts.",
   "@pointsEarnNote": {
     "description": "How to earn points: the note at the end."
   },
@@ -11565,6 +11583,14 @@
   "settingsPointsIntroReset": "The intro will show again.",
   "@settingsPointsIntroReset": {
     "description": "Snackbar after Show the channel points intro again."
+  },
+  "settingsAutoClaimBonus": "Collect the bonus automatically",
+  "@settingsAutoClaimBonus": {
+    "description": "Settings › Chat › Channel points: switch that collects the periodic bonus chest on its own when it appears, like the 7TV/FFZ browser extensions."
+  },
+  "settingsAutoClaimBonusDetail": "When the bonus appears, ONSET collects it for you without a tap.",
+  "@settingsAutoClaimBonusDetail": {
+    "description": "Settings › Chat: the line under Collect the bonus automatically."
   },
   "feedbackPromptTitle": "Enjoying ONSET?",
   "@feedbackPromptTitle": {
@@ -12259,6 +12285,10 @@
   "@streakShareInChat": {
     "description": "The watch streak card's button, shown when Twitch lets the viewer share a milestone they just reached: posts it in the channel's chat."
   },
+  "streakShareDialogTitle": "Share your watch streak in chat?",
+  "@streakShareDialogTitle": {
+    "description": "Channel points sheet: title of the dialog that asks for an optional message before sharing the watch streak in chat."
+  },
   "streakSharedInChat": "Your watch streak was shared in chat.",
   "@streakSharedInChat": {
     "description": "Snack bar once the viewer's watch streak milestone was shared in chat."
@@ -12465,9 +12495,9 @@
   "@dropsSignInForProgress": {
     "description": "Line in the Drops card for a logged-out viewer."
   },
-  "dropsProgressNote": "Twitch counts Drop progress from its own player, so watching in ONSET may not add to it. You can only earn progress in one channel at a time.",
+  "dropsProgressNote": "You can only earn Drop progress in one channel at a time.",
   "@dropsProgressNote": {
-    "description": "Note in the Drops card explaining how Twitch counts Drop progress."
+    "description": "Note at the bottom of the Drops card: Twitch counts Drop progress in one channel at a time."
   },
   "dropsLinkAccount": "Link your game account",
   "@dropsLinkAccount": {
@@ -13738,9 +13768,59 @@
   },
   "clipCreateTrim": "Trim",
   "@clipCreateTrim": {
-    "description": "Row on a clip that was just made: it opens twitch.tv’s clip editor to choose the moment."
+    "description": "Row on a clip that was just made, and in the manage sheet of a clip you made: it opens ONSET’s trim editor to choose the moment."
   },
-  "clipCreateTrimDetail": "Choose the moment in the twitch.tv clip editor",
+  "clipTrimTitle": "Trim clip",
+  "@clipTrimTitle": {
+    "description": "Clip trim editor: screen title."
+  },
+  "clipTrimLength": "{seconds} s",
+  "@clipTrimLength": {
+    "description": "Clip trim editor: length of the selected moment, in seconds with one decimal.",
+    "placeholders": {
+      "seconds": {
+        "type": "double",
+        "example": "18.5",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "clipTrimTitleLabel": "Title",
+  "@clipTrimTitleLabel": {
+    "description": "Clip trim editor: label above the clip title field."
+  },
+  "clipTrimPublish": "Publish",
+  "@clipTrimPublish": {
+    "description": "Clip trim editor: button that saves the trimmed clip on Twitch."
+  },
+  "clipTrimPublished": "Your clip was published.",
+  "@clipTrimPublished": {
+    "description": "Clip trim editor: snackbar after Twitch saved the clip."
+  },
+  "clipTrimFailed": "Twitch couldn’t save the trim. Try again.",
+  "@clipTrimFailed": {
+    "description": "Clip trim editor: snackbar when Twitch refused or failed to save the trim."
+  },
+  "clipTrimUnavailable": "Couldn’t open this clip. Twitch may still be preparing it: try again in a moment.",
+  "@clipTrimUnavailable": {
+    "description": "Clip trim editor: shown when the clip could not be opened: still being made, deleted, or no network."
+  },
+  "clipTrimStart": "Clip start",
+  "@clipTrimStart": {
+    "description": "Clip trim editor: screen-reader label of the start handle."
+  },
+  "clipTrimEnd": "Clip end",
+  "@clipTrimEnd": {
+    "description": "Clip trim editor: screen-reader label of the end handle."
+  },
+  "clipTrimSelection": "Clip moment, drag to move it",
+  "@clipTrimSelection": {
+    "description": "Clip trim editor: screen-reader label of the selected moment on the timeline."
+  },
+  "clipCreateTrimDetail": "Choose the exact moment to keep",
   "@clipCreateTrimDetail": {
     "description": "Second line of the Trim row."
   },
@@ -13899,5 +13979,285 @@
   "modToolsSwipeTimeoutLength": "Timeout length for a right swipe",
   "@modToolsSwipeTimeoutLength": {
     "description": "Caption above the timeout lengths a moderator picks for the right swipe on a chat message, in the mod tools."
+  },
+  "settingsPageDrops": "Drops and rewards",
+  "@settingsPageDrops": {
+    "description": "Title of the in-app page listing the viewer’s Twitch Drops, opened from Settings › Account."
+  },
+  "dropsTabsLabel": "Drops view",
+  "@dropsTabsLabel": {
+    "description": "Screen-reader name of the two-option switch at the top of the Drops page (Inventory, All campaigns)."
+  },
+  "dropsTabInventory": "Inventory",
+  "@dropsTabInventory": {
+    "description": "Option of the Drops page’s switch: the viewer’s Drops in progress and the rewards obtained."
+  },
+  "dropsTabCampaigns": "All campaigns",
+  "@dropsTabCampaigns": {
+    "description": "Option of the Drops page’s switch: every open Drops campaign."
+  },
+  "dropsInProgress": "In progress",
+  "@dropsInProgress": {
+    "description": "Group label above the Drops campaigns the viewer is making progress on."
+  },
+  "dropsObtained": "Obtained",
+  "@dropsObtained": {
+    "description": "Group label above the Drops rewards the viewer already received."
+  },
+  "dropsNoneInProgress": "No Drops in progress.",
+  "@dropsNoneInProgress": {
+    "description": "Shown in the In progress group when the viewer has no Drop in progress."
+  },
+  "dropsNoneObtained": "No rewards obtained yet.",
+  "@dropsNoneObtained": {
+    "description": "Shown in the Obtained group when the viewer has no reward yet."
+  },
+  "dropsNoCampaigns": "No open campaigns right now.",
+  "@dropsNoCampaigns": {
+    "description": "Shown on the All campaigns tab when Twitch lists no campaign."
+  },
+  "dropsLoadFailed": "Couldn’t load your Drops. Pull down to refresh.",
+  "@dropsLoadFailed": {
+    "description": "Error message. Shown on the Drops page when Twitch did not answer."
+  },
+  "dropsWatchHours": "{percent}% of {hours, plural, one{{hours} hour} other{{hours} hours}}",
+  "@dropsWatchHours": {
+    "description": "Under a Drop’s progress bar: how much of the required watch time is done.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "45"
+      },
+      "hours": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "dropsWatchMinutes": "{percent}% of {minutes, plural, one{{minutes} minute} other{{minutes} minutes}}",
+  "@dropsWatchMinutes": {
+    "description": "Under a Drop’s progress bar when the required watch time is not whole hours.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "45"
+      },
+      "minutes": {
+        "type": "int",
+        "example": "30"
+      }
+    }
+  },
+  "dropsProgressValue": "{percent}%",
+  "@dropsProgressValue": {
+    "description": "Screen-reader value of a Drop’s progress bar.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "45"
+      }
+    }
+  },
+  "dropsClaimName": "Claim {name}",
+  "@dropsClaimName": {
+    "description": "Screen-reader label of the Claim button of a Drop; the name is the reward’s.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Golden skin"
+      }
+    }
+  },
+  "dropsConnectionRequired": "Connection required",
+  "@dropsConnectionRequired": {
+    "description": "Badge on an obtained reward whose game account is not linked yet."
+  },
+  "dropsCampaignDates": "From {start} to {end}",
+  "@dropsCampaignDates": {
+    "description": "Under a campaign on the All campaigns tab: its start and end dates, already formatted.",
+    "placeholders": {
+      "start": {
+        "type": "String",
+        "example": "Dec 1, 2026"
+      },
+      "end": {
+        "type": "String",
+        "example": "Dec 31, 2026"
+      }
+    }
+  },
+  "dropsOpenOnTwitch": "Open on twitch.tv",
+  "@dropsOpenOnTwitch": {
+    "description": "Row at the bottom of the Drops page that opens Twitch’s own Drops inventory."
+  },
+  "dropsSessionHere": "Twitch is counting your Drops here · {current}/{required} min",
+  "@dropsSessionHere": {
+    "description": "In the channel’s Drops card: Twitch counts the viewer’s Drop watch time on this channel; current and required are minutes.",
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "example": "12"
+      },
+      "required": {
+        "type": "int",
+        "example": "60"
+      }
+    }
+  },
+  "dropsSessionElsewhere": "Twitch is counting your Drops on {channel}",
+  "@dropsSessionElsewhere": {
+    "description": "In the channel’s Drops card: Twitch counts the viewer’s Drop watch time on another channel, named by its login.",
+    "placeholders": {
+      "channel": {
+        "type": "String",
+        "example": "shroud"
+      }
+    }
+  },
+  "dropsSessionNone": "Twitch isn’t counting Drops for you right now",
+  "@dropsSessionNone": {
+    "description": "In the channel’s Drops card when Twitch counts no Drop watch time for the viewer."
+  },
+  "dropsRequirementWatch": "Watch {minutes} min",
+  "@dropsRequirementWatch": {
+    "description": "Under a campaign on the All campaigns tab: the watch time it asks for, in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "120"
+      }
+    }
+  },
+  "dropsRequirementSubs": "{count, plural, one{{count} subscription} other{{count} subscriptions}}",
+  "@dropsRequirementSubs": {
+    "description": "Under a campaign on the All campaigns tab: the number of subscriptions it asks for.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "multistreamTitle": "Multistream",
+  "@multistreamTitle": {
+    "description": "Multistream screen: title. Several live streams play at once in a grid."
+  },
+  "multistreamOpenDetail": "Watch up to 4 streams at once",
+  "@multistreamOpenDetail": {
+    "description": "Video settings sheet: second line of the row that opens the multistream screen with this channel."
+  },
+  "multistreamAdd": "Add a stream",
+  "@multistreamAdd": {
+    "description": "Multistream screen: button that adds one of the viewer's followed live channels."
+  },
+  "multistreamRemove": "Remove {name}",
+  "@multistreamRemove": {
+    "description": "Multistream screen: button on a tile that closes that channel's stream.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "xQc"
+      }
+    }
+  },
+  "multistreamListen": "Listen to {name}",
+  "@multistreamListen": {
+    "description": "Multistream screen: screen-reader label of a silent tile; tapping it gives that stream the sound.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "xQc"
+      }
+    }
+  },
+  "multistreamHeard": "{name}, with sound",
+  "@multistreamHeard": {
+    "description": "Multistream screen: screen-reader label of the tile whose sound is playing.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "xQc"
+      }
+    }
+  },
+  "multistreamNoneLive": "None of the channels you follow are live right now.",
+  "@multistreamNoneLive": {
+    "description": "Multistream add sheet: shown when no followed channel can be added."
+  },
+  "multistreamLoadFailed": "Couldn’t load the channels you follow.",
+  "@multistreamLoadFailed": {
+    "description": "Multistream add sheet: shown when the followed live channels failed to load."
+  },
+  "notifChannelUpdates": "Updates",
+  "@notifChannelUpdates": {
+    "description": "The ONSET update notifications. An Android notification channel's name, listed in the system's settings for the app: short, sentence case."
+  },
+  "notifChannelUpdatesDescription": "When a new version of ONSET is ready",
+  "@notifChannelUpdatesDescription": {
+    "description": "The ONSET update notifications. An Android notification channel's description, under its name in the system's settings: one sentence, no final full stop."
+  },
+  "updatePushTitle": "ONSET update available",
+  "@updatePushTitle": {
+    "description": "Notification title when a new ONSET build was published."
+  },
+  "updatePushBody": "Open ONSET to install it.",
+  "@updatePushBody": {
+    "description": "Notification text under updatePushTitle."
+  },
+  "clipTrimRefused": "Twitch refused: {reason}",
+  "@clipTrimRefused": {
+    "description": "Clip trim editor: shown when Twitch refuses to publish, with Twitch's own message (in English).",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "segment out of range"
+      }
+    }
+  },
+  "settingsFestiveEffects": "Holiday effects",
+  "@settingsFestiveEffects": {
+    "description": "General settings, Theme group: switch for the temporary holiday decorations."
+  },
+  "settingsFestiveEffectsDetail": "Holiday scene on Home, decorated thumbnails, and a holiday launch, until January 3",
+  "@settingsFestiveEffectsDetail": {
+    "description": "Detail under settingsFestiveEffects. Short sentence, no final full stop."
+  },
+  "festiveGreeting": "Happy holidays",
+  "@festiveGreeting": {
+    "description": "Shown under the snow globe during the holiday launch film."
+  },
+  "newYearGreeting": "Happy New Year",
+  "@newYearGreeting": {
+    "description": "Written over the fireworks at midnight on New Year and at the launch until January 3rd."
+  },
+  "newYearCountdown": "2027 in {seconds}",
+  "@newYearCountdown": {
+    "description": "Pill shown in the last seconds of the year. seconds is the countdown, always last.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "newYearSkip": "Tap to skip",
+  "@newYearSkip": {
+    "description": "Hint under the midnight show: a tap anywhere ends it."
+  },
+  "clipTrimSignedOut": "Log in again to publish your clip.",
+  "@clipTrimSignedOut": {
+    "description": "Clip trim editor: shown when the viewer's twitch.tv session has ended."
+  },
+  "clipTrimTooOld": "This clip is too old to trim: Twitch only allows it shortly after the clip is made.",
+  "@clipTrimTooOld": {
+    "description": "Clip trim editor: shown when Twitch refuses because the clip's editing window is over."
+  },
+  "coachMarkMultistream": "Watch up to four live streams at once.",
+  "@coachMarkMultistream": {
+    "description": "One-time tip beside the new multistream button of the live player."
+  },
+  "userActionsMultistream": "Watch in multistream",
+  "@userActionsMultistream": {
+    "description": "Long-press menu of a live card: opens this live in the multistream screen to add others beside it."
   }
 }

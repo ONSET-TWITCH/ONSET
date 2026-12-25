@@ -16,7 +16,7 @@ void main() {
     when(
       () => service.preload(any(), authToken: any(named: 'authToken')),
     ).thenAnswer((_) async {});
-    preloader = PlaybackPreloader(service, isAndroid: true);
+    preloader = PlaybackPreloader(service, hasIvs: true);
   });
 
   test('preloads for the native IVS player only', () {
@@ -26,7 +26,7 @@ void main() {
       ..preload(login: '', engine: PlayerEngine.ivs);
     PlaybackPreloader(
       service,
-      isAndroid: false,
+      hasIvs: false,
     ).preload(login: 'other', engine: PlayerEngine.ivs);
 
     verify(() => service.preload('streamer')).called(1);

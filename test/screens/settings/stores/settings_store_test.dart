@@ -584,6 +584,17 @@ void main() {
     });
   });
 
+  group('miniPlayerOnBack', () {
+    test('on by default, kept, and reset with the video settings', () {
+      expect(SettingsStore.fromJson({}).miniPlayerOnBack, isTrue);
+      final store = SettingsStore.fromJson({'miniPlayerOnBack': false});
+      expect(store.miniPlayerOnBack, isFalse);
+      expect(store.toJson()['miniPlayerOnBack'], isFalse);
+      store.resetVideoSettings();
+      expect(store.miniPlayerOnBack, isTrue);
+    });
+  });
+
   group('backgroundAudioHeadphonesOnly', () {
     test('off by default, kept, and reset with the video settings', () {
       expect(SettingsStore.fromJson({}).backgroundAudioHeadphonesOnly, isFalse);

@@ -481,13 +481,13 @@ class _RollInState extends State<_RollIn> {
 }
 
 class ResubShareDialog extends StatefulWidget {
-  const ResubShareDialog({super.key, this.chatStore});
+  const ResubShareDialog({super.key, this.chatStore, this.title});
 
   final ChatStore? chatStore;
+  final String? title;
 
   static const messageKey = ValueKey('resub-share-message');
   static const sendKey = ValueKey('resub-share-send');
-  static const emotesKey = ValueKey('resub-share-emotes');
 
   @override
   State<ResubShareDialog> createState() => _ResubShareDialogState();
@@ -495,7 +495,6 @@ class ResubShareDialog extends StatefulWidget {
 
 class _ResubShareDialogState extends State<ResubShareDialog> {
   final _message = TextEditingController();
-  var _emotesOpen = false;
 
   @override
   void dispose() {
@@ -513,70 +512,12 @@ class _ResubShareDialogState extends State<ResubShareDialog> {
       maxLength: TwitchViewerActionsService.maxResubMessageLength,
     );
     return OnsetDialog(
-      title: l.resubShareDialogTitle,
-      content: switch (widget.chatStore) {
-        null => field,
-        final chatStore => Observer(
-          builder: (context) {
-            final emotes = chatStore.assetsStore.userEmoteSectionToEmotes;
-            if (emotes.isEmpty) return field;
-            final colors = SheetColors.of(context);
-            final accent = SheetColors.accentOf(context);
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                Row(
-                  spacing: 4,
-                  children: [
-                    Expanded(child: field),
-                    Semantics(
-                      selected: _emotesOpen,
-                      child: IconButton(
-                        key: ResubShareDialog.emotesKey,
-                        tooltip: l.chatEmoteMenu,
-                        style: IconButton.styleFrom(
-                          fixedSize: const Size(44, 44),
-                          minimumSize: const Size(44, 44),
-                          padding: EdgeInsets.zero,
-                          backgroundColor: _emotesOpen
-                              ? accent.withValues(alpha: 0.14)
-                              : null,
-                        ),
-                        icon: SheetGlyph(
-                          SheetGlyphKind.emote,
-                          color: _emotesOpen ? accent : colors.secondary,
-                        ),
-                        onPressed: () =>
-                            setState(() => _emotesOpen = !_emotesOpen),
-                      ),
-                    ),
-                  ],
-                ),
-                AnimatedSize(
-                  duration: motionDuration(
-                    context,
-                    const Duration(milliseconds: 200),
-                  ),
-                  alignment: Alignment.topCenter,
-                  child: _emotesOpen
-                      ? SizedBox(
-                          height: 220,
-                          child: EmoteMenuPanel(
-                            chatStore: chatStore,
-                            twitchEmotes: emotes,
-                            onEmote: (emote) =>
-                                chatStore.addEmote(emote, into: _message),
-                          ),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-              ],
-            );
-          },
-        ),
-      },
+      title: widget.title ?? l.resubShareDialogTitle,
+      content: EmoteTextField(
+        chatStore: widget.chatStore,
+        controller: _message,
+        field: field,
+      ),
       actions: [
         SheetButton(
           label: l.commonCancel,
@@ -590,5 +531,97 @@ class _ResubShareDialogState extends State<ResubShareDialog> {
         ),
       ],
     );
+  }
+}
+
+class EmoteTextField extends StatefulWidget {
+  const EmoteTextField({
+    super.key,
+    required this.chatStore,
+    required this.controller,
+    required this.field,
+  });
+
+  final ChatStore? chatStore;
+  final TextEditingController controller;
+  final Widget field;
+
+  static const emotesKey = ValueKey('emote-text-field-emotes');
+
+  @override
+  State<EmoteTextField> createState() => _EmoteTextFieldState();
+}
+
+class _EmoteTextFieldState extends State<EmoteTextField> {
+  var _emotesOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return switch (widget.chatStore) {
+      null => widget.field,
+      final chatStore => Observer(
+        builder: (context) {
+          final emotes = chatStore.assetsStore.userEmoteSectionToEmotes;
+          if (emotes.isEmpty) return widget.field;
+          final colors = SheetColors.of(context);
+          final accent = SheetColors.accentOf(context);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Row(
+                spacing: 4,
+                children: [
+                  Expanded(child: widget.field),
+                  Semantics(
+                    selected: _emotesOpen,
+                    child: IconButton(
+                      key: EmoteTextField.emotesKey,
+                      tooltip: l.chatEmoteMenu,
+                      style: IconButton.styleFrom(
+                        fixedSize: const Size(44, 44),
+                        minimumSize: const Size(44, 44),
+                        padding: EdgeInsets.zero,
+                        backgroundColor: _emotesOpen
+                            ? accent.withValues(alpha: 0.14)
+                            : null,
+                      ),
+                      icon: SheetGlyph(
+                        SheetGlyphKind.emote,
+                        color: _emotesOpen ? accent : colors.secondary,
+                      ),
+                      onPressed: () =>
+                          setState(() => _emotesOpen = !_emotesOpen),
+                    ),
+                  ),
+                ],
+              ),
+              AnimatedSize(
+                duration: motionDuration(
+                  context,
+                  const Duration(milliseconds: 200),
+                ),
+                alignment: Alignment.topCenter,
+                child: _emotesOpen
+                    ? SizedBox(
+                        height: 220,
+                        child: EmoteMenuPanel(
+                          chatStore: chatStore,
+                          twitchEmotes: emotes,
+                          onEmote: (emote) => chatStore.addEmote(
+                            emote,
+                            into: widget.controller,
+                          ),
+                        ),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+            ],
+          );
+        },
+      ),
+    };
   }
 }

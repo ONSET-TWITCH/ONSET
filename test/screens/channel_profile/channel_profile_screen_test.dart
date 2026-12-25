@@ -640,7 +640,7 @@ void main() {
         () => streams.preload(any(), authToken: any(named: 'authToken')),
       ).thenAnswer((_) async {});
       previous = PlaybackPreloader.instance;
-      PlaybackPreloader.instance = PlaybackPreloader(streams, isAndroid: true);
+      PlaybackPreloader.instance = PlaybackPreloader(streams, hasIvs: true);
     });
 
     tearDown(() => PlaybackPreloader.instance = previous);

@@ -371,3 +371,19 @@ Limites, honnêtement :
 - Si le Worker est en panne, l'appli démarre quand même, la connexion marche,
   et ce qui demande le jeton échoue sans popup ; l'appli redemande au plus une
   fois par minute.
+
+## Notification de mise à jour (Firebase Cloud Messaging)
+
+À la fin de chaque build publié, la tâche « Tell the phones » de
+`onset-update.yml` prévient les téléphones par Firebase Cloud Messaging.
+
+- Chaque dépôt a son propre sujet (`updates-<propriétaire>_<dépôt>`) :
+  un build du labo ne prévient que les builds du labo, un build d'ONSET
+  que la version publique.
+- Il faut le secret `FIREBASE_SERVICE_ACCOUNT` (la clé JSON d'un compte de
+  service Firebase) dans le dépôt. Sans lui, le build marche mais
+  n'envoie rien.
+- Application ouverte : la fenêtre de mise à jour s'affiche tout de suite.
+  Application en arrière-plan ou fermée : une notification « Mise à jour
+  d'ONSET disponible » s'affiche, et la vérification suivante interroge
+  GitHub sans attendre les 6 h.

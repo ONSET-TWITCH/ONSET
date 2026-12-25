@@ -33,15 +33,29 @@ class DropsCard extends StatelessWidget {
   const DropsCard({
     super.key,
     required this.campaigns,
+    required this.channelId,
+    this.sessionKnown = false,
+    this.session,
+    this.inventory,
     this.claimingDropId,
     this.onClaim,
     this.onLinkAccount,
   });
 
   final List<DropCampaign> campaigns;
+  final String channelId;
+  final bool sessionKnown;
+  final DropSession? session;
+  final DropsInventory? inventory;
+
   final String? claimingDropId;
   final ValueChanged<TimedDrop>? onClaim;
   final ValueChanged<Uri>? onLinkAccount;
+
+  Map<String, TimedDrop> get _inventoryDrops => {
+    for (final campaign in inventory?.inProgress ?? const <DropCampaign>[])
+      for (final drop in campaign.drops) drop.id: drop,
+  };
 
   static ValueKey<String> claimKey(String dropId) =>
       ValueKey('drops-claim-$dropId');
@@ -92,6 +106,26 @@ class DropsCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (sessionKnown &&
+                (session?.channelId != channelId ||
+                    campaigns.any(
+                      (campaign) => campaign.drops.any(
+                        (drop) => drop.id == session?.dropId,
+                      ),
+                    )))
+              Text(switch (session) {
+                null => l.dropsSessionNone,
+                final DropSession counted when counted.channelId == channelId =>
+                  l.dropsSessionHere(
+                    current: counted.currentMinutes,
+                    required: counted.requiredMinutes,
+                  ),
+                final DropSession counted => l.dropsSessionElsewhere(
+                  channel: counted.channelLogin.isEmpty
+                      ? counted.channelId
+                      : counted.channelLogin,
+                ),
+              }, style: _style(colors.secondary, 12, FontWeight.w600)),
             for (final campaign in campaigns) _campaign(context, campaign),
             Text(
               signedOut ? l.dropsSignInForProgress : l.dropsProgressNote,
@@ -108,6 +142,7 @@ class DropsCard extends StatelessWidget {
     final l = context.l10n;
     final ends = campaign.endAt;
     final link = campaign.accountLinkUrl;
+    final inventoryDrops = _inventoryDrops;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
@@ -127,7 +162,11 @@ class DropsCard extends StatelessWidget {
             ),
             style: _style(colors.secondary, 12, FontWeight.w400),
           ),
-        for (final drop in campaign.drops) _drop(context, drop),
+        for (final drop in campaign.drops)
+          _drop(
+            context,
+            drop.progressFrom(inventoryDrops[drop.id]).countedBy(session),
+          ),
         if (campaign.isAccountConnected == false && link != null)
           Align(
             alignment: AlignmentDirectional.centerStart,

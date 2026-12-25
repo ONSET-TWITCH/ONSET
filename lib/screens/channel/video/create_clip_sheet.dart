@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/apis/twitch_account_gql_service.dart';
 import 'package:onset/apis/twitch_api.dart';
+import 'package:onset/apis/twitch_clip_service.dart';
 import 'package:onset/apis/twitch_viewer_actions_service.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/channel/chat/moderation_notice.dart';
 import 'package:onset/screens/channel/stores/create_clip_store.dart';
+import 'package:onset/screens/clips/clip_trim_screen.dart';
 import 'package:onset/screens/clips/widgets/clip_manage_sheet.dart';
 import 'package:onset/screens/onboarding/login_webview.dart';
 import 'package:onset/screens/settings/stores/auth_store.dart';
@@ -23,7 +25,6 @@ import 'package:onset/widgets/motion/reduce_motion.dart';
 import 'package:onset/widgets/onset_cached_network_image.dart';
 import 'package:onset/widgets/profile_picture.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
-import 'package:onset/widgets/twitch_web_page.dart';
 import 'package:provider/provider.dart';
 
 /// What to tell the viewer when Twitch would not make the clip, in [l]'s
@@ -69,16 +70,16 @@ String _frameCacheKey(String url, DateTime now) =>
 
 /// The official app's Create Clip panel: the clip is made
 /// as soon as it opens, over the live frame while Twitch works; once Twitch
-/// has it, its picture, Edit (twitch.tv's clip editor, where the title and
-/// the moment are set before publishing), Share Clip and Copy link.
+/// has it, its picture, Rename, Trim (the moment, chosen in ONSET's own
+/// editor), Share Clip and Copy link.
 class CreateClipSheet extends StatelessWidget {
   const CreateClipSheet({
     super.key,
     required this.store,
     required this.onLogIn,
-    required this.onOpenEditor,
     required this.onShare,
     this.onRename,
+    this.onTrim,
     this.framePreviewUrl,
     this.channelLogin,
     this.channelName,
@@ -89,10 +90,10 @@ class CreateClipSheet extends StatelessWidget {
 
   /// Logs in again (with the clip permission).
   final VoidCallback onLogIn;
-  final void Function(Uri editUrl) onOpenEditor;
   final void Function(String link) onShare;
 
   final void Function(String slug)? onRename;
+  final void Function(String slug)? onTrim;
 
   static const renameKey = ValueKey('clip-create-rename');
   static const trimKey = ValueKey('clip-create-trim');
@@ -151,11 +152,18 @@ class CreateClipSheet extends StatelessWidget {
               ),
             );
           },
-          onOpenEditor: (url) => TwitchWebPage.open(
-            sheetContext,
-            title: sheetContext.l10n.clipCreateEditorTitle,
-            url: url,
-          ),
+          onTrim: switch (accountService) {
+            final service? => (slug) => unawaited(
+              openClipTrim(
+                sheetContext,
+                slug: slug,
+                clips: context.read<TwitchClipService>(),
+                account: service,
+                authToken: authStore.twitchWebToken ?? '',
+              ),
+            ),
+            null => null,
+          },
           onShare: (link) => shareLink(sheetContext, link),
           onRename: switch (accountService) {
             final service? => (slug) => unawaited(
@@ -275,7 +283,6 @@ class CreateClipSheet extends StatelessWidget {
         );
       case CreateClipStatus.ready:
         if (creation == null) return const SizedBox.shrink();
-        final editUrl = creation.editUrl;
         final thumbnail = store.thumbnailUrl;
         return Column(
           key: const ValueKey('ready'),
@@ -300,13 +307,13 @@ class CreateClipSheet extends StatelessWidget {
                 glyph: VideoGlyphKind.pencil,
                 onTap: () => rename(creation.id),
               ),
-            if (editUrl != null)
+            if (onTrim case final trim?)
               _EditRow(
                 key: CreateClipSheet.trimKey,
                 label: context.l10n.clipCreateTrim,
                 detail: context.l10n.clipCreateTrimDetail,
                 glyph: VideoGlyphKind.clip,
-                onTap: () => onOpenEditor(editUrl),
+                onTap: () => trim(creation.id),
               ),
             Row(
               spacing: 8,
@@ -689,7 +696,7 @@ class _Reveal extends StatelessWidget {
   }
 }
 
-/// "Edit · Title and moment, in the twitch.tv clip editor".
+/// "Trim · Choose the exact moment to keep".
 class _EditRow extends StatelessWidget {
   const _EditRow({
     super.key,

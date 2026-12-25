@@ -13,8 +13,8 @@ import 'package:onset/services/playback_token_cache.dart';
 /// [PlaybackTokenCache.pending]) instead of waiting a GQL round trip after
 /// the channel opens, like the official app's theatre preload.
 class PlaybackPreloader {
-  PlaybackPreloader(this._service, {bool? isAndroid})
-    : _isAndroid = isAndroid ?? Platform.isAndroid;
+  PlaybackPreloader(this._service, {bool? hasIvs})
+    : _hasIvs = hasIvs ?? (Platform.isAndroid || Platform.isIOS);
 
   /// The app-wide preloader, sharing [PlaybackTokenCache.shared] with the
   /// players (replaced in tests).
@@ -37,7 +37,7 @@ class PlaybackPreloader {
       HttpClient()..idleTimeout = const Duration(seconds: 60);
 
   final TwitchStreamService _service;
-  final bool _isAndroid;
+  final bool _hasIvs;
 
   /// Preloads [login]'s token when the IVS engine will play it (the other
   /// engines, and IVS outside Android, do not use it). [authToken] must be
@@ -50,7 +50,7 @@ class PlaybackPreloader {
   }) {
     final resolved = resolvePlayerEngine(
       setting: engine,
-      isAndroid: _isAndroid,
+      hasIvs: _hasIvs,
       forceWeb: false,
     );
     if (resolved != PlayerEngine.ivs || login.isEmpty) return;

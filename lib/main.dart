@@ -80,6 +80,7 @@ import 'package:onset/services/telemetry.dart';
 import 'package:onset/services/telemetry_consent.dart';
 import 'package:onset/stores/global_assets_store.dart';
 import 'package:onset/stores/mini_player_store.dart';
+import 'package:onset/stores/update_offer_store.dart';
 import 'package:onset/stores/whisper_store.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/common_utils.dart';
@@ -87,8 +88,11 @@ import 'package:onset/utils/link_router.dart';
 import 'package:onset/utils/twitch_links.dart';
 import 'package:onset/widgets/alert_message.dart';
 import 'package:onset/widgets/external_link_dialog.dart';
+import 'package:onset/widgets/festive/festive.dart';
+import 'package:onset/widgets/festive/new_year/new_year_moment.dart';
 import 'package:onset/widgets/follow/follow_actions.dart';
 import 'package:onset/widgets/global_mini_player.dart';
+import 'package:onset/widgets/launch/festive_intro.dart';
 import 'package:onset/widgets/launch/launch_intro.dart';
 import 'package:onset/widgets/launch/onset_mark.dart';
 import 'package:onset/widgets/twitch_web_page.dart';
@@ -96,8 +100,12 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+void keepTouchHighlights() => FocusManager.instance.highlightStrategy =
+    FocusHighlightStrategy.alwaysTouch;
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  keepTouchHighlights();
   registerFontLicenses();
 
   // Whether this is a cold start (the launch intro plays only then). Asked
@@ -152,6 +160,19 @@ void main() async {
 
   // Initialize a settings store from the settings JSON string.
   final settingsStore = SettingsStore.fromJson(jsonDecode(userSettings));
+
+  if (!firstRun && settingsStore.festiveEffects && view != null) {
+    unawaited(
+      launchInfo
+          .then<void>((launch) {
+            final season = Festive.seasonAt(Festive.clock());
+            if (launch.playsIntro && season != null) {
+              FestiveIntro.prepare(view.physicalSize, season);
+            }
+          })
+          .catchError((Object e) => debugPrint('No holiday film: $e')),
+    );
+  }
 
   // Firebase collects as the setting says, now and whenever it changes (the
   // switch, the onboarding, a reset); never in a debug build. Kept for the
@@ -447,9 +468,7 @@ void main() async {
         Provider<TwitchWatchStreakService>.value(
           value: twitchWatchStreakService,
         ),
-        Provider<TwitchSpadeService>.value(
-          value: twitchSpadeService,
-        ),
+        Provider<TwitchSpadeService>.value(value: twitchSpadeService),
         Provider<TwitchViewerActionsService>.value(
           value: twitchViewerActionsService,
         ),
@@ -478,6 +497,9 @@ void main() async {
         Provider<MiniPlayerStore>(create: (_) => MiniPlayerStore()),
         // In-app updates; silent in builds without UPDATE_REPO.
         Provider<OnsetUpdater>(create: (_) => OnsetUpdater()),
+        ProxyProvider<OnsetUpdater, UpdateOfferStore>(
+          update: (_, updater, offers) => offers ?? UpdateOfferStore(updater),
+        ),
       ],
       child: MyApp(firstRun: firstRun, launchInfo: await launchInfo),
     ),
@@ -858,6 +880,7 @@ class _MyAppState extends State<MyApp> {
               child: Stack(
                 children: [
                   ?child,
+                  const Positioned.fill(child: NewYearMoment()),
                   const Positioned.fill(child: GlobalMiniPlayer()),
                 ],
               ),

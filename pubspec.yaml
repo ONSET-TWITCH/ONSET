@@ -17,7 +17,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.3.2+5
+version: 1.3.3+10
 
 environment:
   sdk: ^3.9.0
@@ -64,6 +64,7 @@ dependencies:
     firebase_crashlytics: ^5.0.1
     firebase_performance: ^0.11.0+1
     firebase_analytics: ^12.0.1
+    firebase_messaging: 16.1.2
     advanced_in_app_review: ^1.1.3
     webview_flutter_android: ^4.0.2
     webview_flutter_wkwebview: ^3.4.3
@@ -164,6 +165,8 @@ flutter:
         - assets/celebrations/spark_mint.png
         - assets/celebrations/spark_white.png
         - assets/celebrations/spark_dot.png
+        - assets/festive/
+        - assets/festive/new_year/
         - assets/release-notes.md
         # Its French translation, version for version (release_notes_fr_test).
         - assets/release-notes.fr.md

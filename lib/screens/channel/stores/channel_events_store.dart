@@ -78,6 +78,13 @@ abstract class ChannelEventsStoreBase with Store {
   final TwitchPointsService _pointsService;
   final Future<String?> Function()? _tokenProvider;
 
+  /// Whether the viewer turned on claiming the bonus chest without a tap.
+  final bool Function()? _shouldAutoClaimBonus;
+
+  /// Chests already auto-claimed this session, so a refresh that still sees
+  /// the same chest does not send a second request for it.
+  final _autoClaimedChestIds = <String>{};
+
   /// The viewer's watch streak here; none read without it.
   final TwitchWatchStreakService? _watchStreakService;
 
@@ -201,6 +208,15 @@ abstract class ChannelEventsStoreBase with Store {
   @readonly
   String? _claimingDropId;
 
+  @readonly
+  var _dropSessionKnown = false;
+
+  @readonly
+  DropSession? _dropSession;
+
+  @readonly
+  DropsInventory? _dropsInventory;
+
   DateTime? _dropsAskedAt;
 
   static const _dropsFreshFor = Duration(minutes: 1);
@@ -221,16 +237,34 @@ abstract class ChannelEventsStoreBase with Store {
       return;
     }
     _dropsAskedAt = clock.now();
+    final token = await _tokenProvider?.call();
     final campaigns = await service.getDropCampaigns(
       channelId: channelId,
-      authToken: await _tokenProvider?.call(),
+      authToken: token,
     );
     if (campaigns == null) {
       _dropsAskedAt = null;
       return;
     }
-    runInAction(() => _dropCampaigns = campaigns);
-    if (isChannelLive?.call() == false) return;
+    final live = isChannelLive?.call() != false;
+    final ((bool, DropSession?), DropsInventory?) answers =
+        live && campaigns.isNotEmpty && token != null && token.isNotEmpty
+        ? await (
+            service.getCurrentDropSession(
+              channelId: channelId,
+              authToken: token,
+            ),
+            service.getDropsInventory(authToken: token),
+          ).wait
+        : ((false, null), null);
+    final ((known, session), inventory) = answers;
+    runInAction(() {
+      _dropCampaigns = campaigns;
+      _dropSessionKnown = known;
+      _dropSession = session;
+      _dropsInventory = inventory;
+    });
+    if (!live) return;
     for (final campaign in campaigns) {
       if (_announcedDropCampaigns.add(campaign.id) &&
           !_communityDrops.isClosed) {
@@ -477,7 +511,9 @@ abstract class ChannelEventsStoreBase with Store {
     TwitchCommunityService? communityService,
     Future<String?> Function()? tokenProvider,
     Future<bool> Function(String channelId)? paidPromotionOf,
+    bool Function()? shouldAutoClaimBonus,
   }) : _paidPromotionOf = paidPromotionOf,
+       _shouldAutoClaimBonus = shouldAutoClaimBonus,
        _client = client ?? HermesClient(tokenProvider: tokenProvider),
        _pointsService = pointsService ?? TwitchPointsService.withDefaults(),
        _watchStreakService = watchStreakService,
@@ -683,6 +719,34 @@ abstract class ChannelEventsStoreBase with Store {
     }
 
     runInAction(() => _points = context);
+    unawaited(_maybeAutoClaimBonus());
+  }
+
+  /// Collects the bonus chest on its own when the viewer turned auto-claim on,
+  /// the way the 7TV and FFZ extensions do in a browser.
+  ///
+  /// Fires once per chest: the claim id is Twitch's own and unique to each
+  /// chest, so remembering the ids already claimed stops a later refresh that
+  /// still sees the same chest from sending a second request. Only ever starts
+  /// for a signed-in viewer — the shared [claimBonus] path checks the token
+  /// again and sends nothing without one — and it stands aside once Twitch has
+  /// refused the claim on integrity grounds this session, leaving the manual
+  /// button to explain why.
+  Future<void> _maybeAutoClaimBonus() async {
+    final claimId = _points.availableClaimId;
+    if (claimId == null ||
+        viewerId == null ||
+        _shouldAutoClaimBonus?.call() != true ||
+        isIntegrityBlocked(claimAction) ||
+        !_autoClaimedChestIds.add(claimId)) {
+      return;
+    }
+    final result = await claimBonus();
+    final kept =
+        result.status == PointsActionStatus.success ||
+        result.status == PointsActionStatus.integrityRefused ||
+        result.status == PointsActionStatus.tvSessionRefused;
+    if (!kept) _autoClaimedChestIds.remove(claimId);
   }
 
   /// Reads the viewer's watch streak (on connect and when the panel opens),

@@ -16,8 +16,14 @@ import 'package:onset/widgets/profile_picture.dart';
 class ChatTabs extends StatelessWidget {
   final ChatTabsStore chatTabsStore;
   final EdgeInsetsGeometry? listPadding;
+  final VoidCallback? onBack;
 
-  const ChatTabs({super.key, required this.chatTabsStore, this.listPadding});
+  const ChatTabs({
+    super.key,
+    required this.chatTabsStore,
+    this.listPadding,
+    this.onBack,
+  });
 
   Future<void> _handleAddChat(BuildContext context) =>
       addChatTab(context, chatTabsStore);
@@ -63,7 +69,7 @@ class ChatTabs extends StatelessWidget {
             }
 
             // Priority 3: Navigate back
-            Navigator.of(context).pop();
+            onBack != null ? onBack!() : Navigator.of(context).pop();
           },
           child: Stack(
             children: [

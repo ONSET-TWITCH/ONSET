@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/channel/video/captions.dart';
+import 'package:onset/screens/channel/video/ivs_surface.dart';
 import 'package:onset/screens/channel/video/player_glyph.dart';
 import 'package:onset/screens/channel/video/quality_selection.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
@@ -64,7 +65,7 @@ class IvsTextureVideo extends StatelessWidget {
                 child: SizedBox(
                   width: width,
                   height: height,
-                  child: Texture(textureId: id),
+                  child: IvsSurface(id: id),
                 ),
               );
             },

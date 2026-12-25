@@ -185,6 +185,83 @@ void main() {
     });
   });
 
+  group('getClipSource', () {
+    const slug = 'InexpensiveHotGrouseNerfBlueBlaster--wdg-mRtFp79lgSC';
+
+    Map<String, Object?> source({
+      Object? length = 18,
+      String url = 'https://d1ndex63qxojbr.cloudfront.net/r/1080.mp4',
+    }) => {
+      'data': {
+        'clip': {
+          'id': '1',
+          'title': 'What a play',
+          'durationSeconds': length,
+          'rawMediaKey': 'raw-key',
+          'rawMediaRelativeOffset': 44.65,
+          'playbackAccessToken': {'signature': 'sig', 'value': '{}'},
+          'videoQualities': [
+            {
+              'quality': '720',
+              'frameRate': 30,
+              'sourceURL': 'https://d1ndex63qxojbr.cloudfront.net/r/720.mp4',
+            },
+            {'quality': '1080', 'frameRate': 60, 'sourceURL': url},
+          ],
+          'assets': <Object?>[],
+        },
+      },
+    };
+
+    test(
+      'opens the clip itself, signed, not the recording around it',
+      () async {
+        reply(source());
+
+        final clip = await service.getClipSource(slug);
+
+        expect(clip.title, 'What a play');
+        expect(clip.length, 18);
+        expect(
+          clip.url,
+          signClipUrl(
+            'https://d1ndex63qxojbr.cloudfront.net/r/1080.mp4',
+            signature: 'sig',
+            token: '{}',
+          ),
+        );
+        for (final request in requests) {
+          expect((request.data as Map)['query'], isNot(contains('rawMedia')));
+        }
+      },
+    );
+
+    test('a clip Twitch is still making cannot be trimmed yet', () async {
+      reply(source(length: 0));
+
+      await expectLater(
+        service.getClipSource(slug),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('a video off Twitch is never opened', () async {
+      reply(source(url: 'https://evil.example/a.mp4'));
+
+      final clip = await service.getClipSource(slug);
+
+      expect(clip.url, startsWith('https://d1ndex63qxojbr.cloudfront.net/'));
+    });
+
+    test('a bad slug never reaches Twitch', () async {
+      await expectLater(
+        service.getClipSource('../x'),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(requests, isEmpty);
+    });
+  });
+
   group('getClipPlayback', () {
     const slug = 'InexpensiveHotGrouseNerfBlueBlaster--wdg-mRtFp79lgSC';
 

@@ -150,6 +150,7 @@ void main() {
 /// Values that keep a capital the checker reads as Title Case, by key, with
 /// the reason.
 const _titleCaseKept = {
+  'newYearGreeting': 'the greeting keeps its capitals',
   'settingsTwitchFamilyCenter': 'Family Center is the name of Twitch\'s page.',
   'modToolsModView': 'Mod View is the name of Twitch\'s moderation page.',
   'chatModActionWithReason':
@@ -173,6 +174,7 @@ const _endsWithSentence = {
 
 /// Names and words that keep their capital inside an English sentence.
 const _properNouns = {
+  'January',
   'VIPs',
   'VOD',
   'VODs',

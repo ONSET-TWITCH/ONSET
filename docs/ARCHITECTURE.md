@@ -37,7 +37,7 @@ repository root.
 android/             Android host app and the native Kotlin bridges
 ios/                 iOS host app (plugins only, no native player)
 packages/            simple_pip_mode (vendored plugin)
-assets/              fonts, celebration art, launcher icons, the ONSET mark, release notes
+assets/              fonts, celebration and holiday art, launcher icons, the ONSET mark, release notes
 docs/                this file and the in-app update setup (MISES_A_JOUR.md)
 tool/                developer scripts outside the app (onset_logo_assets.py,
                      readme_logo.py, readme_logo_anim/, readme_shots/) and

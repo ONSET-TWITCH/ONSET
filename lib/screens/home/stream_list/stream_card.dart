@@ -11,6 +11,7 @@ import 'package:onset/theme.dart';
 import 'package:onset/utils/common_utils.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/settings_lookup.dart';
+import 'package:onset/widgets/festive/festive_thumb.dart';
 import 'package:onset/widgets/motion/press_scale.dart';
 import 'package:onset/widgets/profile_picture.dart';
 import 'package:onset/widgets/uptime.dart';
@@ -100,52 +101,67 @@ class StreamCard extends StatelessWidget {
   Widget _thumbnail(BuildContext context, {required bool large}) {
     final radius = BorderRadius.circular(large ? 14 : 12);
     final inset = large ? 8.0 : 6.0;
-    return ClipRRect(
-      borderRadius: radius,
-      child: ColoredBox(
-        color: FeedColors.of(context).well,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            StreamThumbnail(stream: streamInfo, borderRadius: radius),
-            InsetHairline(borderRadius: radius),
-            if (hypeTrain case final status?)
-              PositionedDirectional(
-                start: 0,
-                top: 0,
-                child: HypeTrainCardPill(status: status),
-              ),
-            PositionedDirectional(
-              start: inset,
-              bottom: inset,
-              child: ViewerPill(
-                viewers: streamInfo.viewerCount,
-                height: large ? 22 : 20,
-                fontSize: large ? 12 : 11,
-              ),
-            ),
-            PositionedDirectional(
-              end: inset,
-              bottom: inset,
-              child: OverlayPill(
-                height: large ? 22 : 20,
-                radius: large ? 6 : 5,
-                padding: large ? 7 : 6,
-                color: OverImage.pillStrong,
-                child: Uptime(
-                  startTime: streamInfo.startedAt,
-                  style: TextStyle(
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRRect(
+          borderRadius: radius,
+          child: ColoredBox(
+            color: FeedColors.of(context).well,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                StreamThumbnail(stream: streamInfo, borderRadius: radius),
+                InsetHairline(borderRadius: radius),
+                PositionedDirectional(
+                  start: inset,
+                  bottom: inset,
+                  child: ViewerPill(
+                    viewers: streamInfo.viewerCount,
+                    height: large ? 22 : 20,
                     fontSize: large ? 12 : 11,
-                    fontWeight: FontWeight.w500,
-                    color: OnsetTokens.textBodyDark,
-                    height: 1,
                   ),
                 ),
-              ),
+                PositionedDirectional(
+                  end: inset,
+                  bottom: inset,
+                  child: OverlayPill(
+                    height: large ? 22 : 20,
+                    radius: large ? 6 : 5,
+                    padding: large ? 7 : 6,
+                    color: OverImage.pillStrong,
+                    child: Uptime(
+                      startTime: streamInfo.startedAt,
+                      style: TextStyle(
+                        fontSize: large ? 12 : 11,
+                        fontWeight: FontWeight.w500,
+                        color: OnsetTokens.textBodyDark,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+        FestiveThumbDecor(
+          id: 'live-${streamInfo.userId}',
+          radius: large ? 14 : 12,
+          live: true,
+        ),
+        if (hypeTrain case final status?)
+          PositionedDirectional(
+            start: 0,
+            end: 0,
+            top: 0,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.topStart,
+              child: HypeTrainCardPill(status: status),
+            ),
+          ),
+      ],
     );
   }
 

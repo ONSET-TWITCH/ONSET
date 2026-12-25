@@ -87,6 +87,10 @@ class TwitchClipService extends BaseApiClient {
       'videoQualities { quality frameRate sourceURL } '
       'assets { type videoQualities { quality frameRate sourceURL } } } }';
 
+  static const _sourceQuery =
+      'query ClipSource(\$slug: ID!) { clip(slug: \$slug) { title '
+      'durationSeconds } }';
+
   static const _clipExtrasQuery =
       'query ClipExtras(\$slug: ID!) { clip(slug: \$slug) { id '
       'isAutoCurated assets { type aspectRatio } } }';
@@ -429,6 +433,24 @@ class TwitchClipService extends BaseApiClient {
         await entry.delete();
       }
     }
+  }
+
+  Future<ClipSource> getClipSource(String slug) async {
+    _checkSlug(slug);
+    final data = await _gql('ClipSource', _sourceQuery, {'slug': slug});
+    final clip = data['clip'];
+    if (clip is! Map) throw const NotFoundException('Clip not found');
+    final length = clip['durationSeconds'];
+    if (length is! num || length <= 0) {
+      throw const ApiException('Twitch is still making this clip');
+    }
+    final playback = await getClipPlayback(slug);
+    final title = clip['title'];
+    return ClipSource(
+      title: title is String ? title : '',
+      url: playback.signedUrl(playback.renditions.first),
+      length: length.toDouble(),
+    );
   }
 
   Future<ClipPlayback> getClipPlayback(

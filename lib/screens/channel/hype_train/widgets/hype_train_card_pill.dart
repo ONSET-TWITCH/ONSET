@@ -25,7 +25,7 @@ class HypeTrainCardPill extends StatelessWidget {
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
           child: Container(
-            // The thumbnail leaves it unbounded: long names ellipsize.
+            // The large card leaves it unbounded: long names ellipsize.
             constraints: const BoxConstraints(maxWidth: 160),
             margin: const EdgeInsets.all(3),
             padding: const EdgeInsetsDirectional.only(end: HtDims.marginHalf),

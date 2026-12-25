@@ -9,6 +9,7 @@ import 'package:onset/models/user.dart';
 import 'package:onset/screens/channel/channel.dart';
 import 'package:onset/screens/onboarding/login_webview.dart';
 import 'package:onset/screens/settings/account/blocked_users.dart';
+import 'package:onset/screens/settings/account/drops_page.dart';
 import 'package:onset/screens/settings/account/edit_profile.dart';
 import 'package:onset/screens/settings/account/gift_settings.dart';
 import 'package:onset/screens/settings/account/twitch_tv_connect_sheet.dart';
@@ -136,6 +137,13 @@ class AccountSettings extends StatelessWidget {
                   onTap: () => openEditProfile(context, authStore),
                 ),
                 SettingsRow(
+                  key: const ValueKey('settings-drops'),
+                  glyph: SettingsGlyphKind.dice,
+                  title: l.settingsPageDrops,
+                  end: SettingsRowEnd.chevron,
+                  onTap: () => openDropsPage(context, authStore),
+                ),
+                SettingsRow(
                   glyph: SettingsGlyphKind.ban,
                   title: l.settingsPageBlocked,
                   value: '${authStore.user.blockedUsers.length}',
@@ -170,12 +178,13 @@ class AccountSettings extends StatelessWidget {
               title: l.settingsOnTwitch,
               children: [
                 for (final page in TwitchAccountPage.values)
-                  SettingsRow(
-                    glyph: page.glyph,
-                    title: page.title(l),
-                    end: SettingsRowEnd.external,
-                    onTap: () => openTwitchAccountPage(context, page),
-                  ),
+                  if (page != TwitchAccountPage.drops)
+                    SettingsRow(
+                      glyph: page.glyph,
+                      title: page.title(l),
+                      end: SettingsRowEnd.external,
+                      onTap: () => openTwitchAccountPage(context, page),
+                    ),
               ],
             ),
             SettingsGroup(
@@ -320,7 +329,7 @@ Future<bool> confirmLogout(BuildContext context, AuthStore authStore) async {
 }
 
 /// "Connect with Twitch": Twitch's login page.
-void openLogin(BuildContext context) => Navigator.push(
+Future<void> openLogin(BuildContext context) => Navigator.push(
   context,
   MaterialPageRoute(builder: (context) => LoginWebView()),
 );

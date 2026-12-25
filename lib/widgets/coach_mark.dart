@@ -73,7 +73,9 @@ class _CoachMarkState extends State<CoachMark> {
   }
 
   bool _controlHidden() =>
-      context.findAncestorWidgetOfExactType<IgnorePointer>()?.ignoring ?? false;
+      !(ModalRoute.of(context)?.isCurrent ?? true) ||
+      (context.findAncestorWidgetOfExactType<IgnorePointer>()?.ignoring ??
+          false);
 
   void _track() {
     WidgetsBinding.instance.addPostFrameCallback((_) {

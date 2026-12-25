@@ -4,35 +4,31 @@ import 'package:onset/screens/settings/stores/settings_store.dart';
 
 void main() {
   group('resolvePlayerEngine', () {
-    test('keeps the chosen engine on Android', () {
+    test('keeps the chosen engine where IVS has a native player', () {
       for (final engine in PlayerEngine.values) {
         expect(
-          resolvePlayerEngine(
-            setting: engine,
-            isAndroid: true,
-            forceWeb: false,
-          ),
+          resolvePlayerEngine(setting: engine, hasIvs: true, forceWeb: false),
           engine,
         );
       }
     });
 
-    test('never uses IVS off Android (it has no native player there)', () {
+    test('never uses IVS where it has no native player', () {
       expect(
         resolvePlayerEngine(
           setting: PlayerEngine.ivs,
-          isAndroid: false,
+          hasIvs: false,
           forceWeb: false,
         ),
         PlayerEngine.twitchWeb,
       );
     });
 
-    test('keeps mpv and web off Android', () {
+    test('keeps mpv and web where IVS has no native player', () {
       expect(
         resolvePlayerEngine(
           setting: PlayerEngine.nativeLowLatency,
-          isAndroid: false,
+          hasIvs: false,
           forceWeb: false,
         ),
         PlayerEngine.nativeLowLatency,
@@ -40,7 +36,7 @@ void main() {
       expect(
         resolvePlayerEngine(
           setting: PlayerEngine.twitchWeb,
-          isAndroid: false,
+          hasIvs: false,
           forceWeb: false,
         ),
         PlayerEngine.twitchWeb,
@@ -53,7 +49,7 @@ void main() {
           expect(
             resolvePlayerEngine(
               setting: engine,
-              isAndroid: android,
+              hasIvs: android,
               forceWeb: true,
             ),
             PlayerEngine.twitchWeb,

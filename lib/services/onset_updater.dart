@@ -89,6 +89,7 @@ class OnsetUpdater {
   Future<UpdateCheck> check({bool force = false}) async {
     if (!enabled) return const UpdateCheckSkipped();
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     final now = _now();
 
     if (!force) {
@@ -142,6 +143,11 @@ class OnsetUpdater {
     } catch (e) {
       debugPrint('Update cleanup failed: ${e.runtimeType}');
     }
+  }
+
+  static Future<void> forgetLastCheck() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_lastCheckKey);
   }
 
   /// The viewer chose "Later" for [release].

@@ -36,6 +36,8 @@ import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/alert_message.dart';
+import 'package:onset/widgets/festive/festive.dart';
+import 'package:onset/widgets/festive/festive_list.dart';
 import 'package:onset/widgets/motion/press_scale.dart';
 import 'package:onset/widgets/motion/staggered_entrance.dart';
 import 'package:onset/widgets/onset_scrollbar.dart';
@@ -222,6 +224,13 @@ class _StreamsListState extends State<StreamsList>
 
     final topPadding = MediaQuery.paddingOf(context).top + _extraTopPadding;
 
+    if (_following && FestiveScope.of(context) != null) {
+      return FestiveRefresh(
+        edgeOffset: topPadding,
+        onRefresh: _refresh,
+        child: Observer(builder: _body),
+      );
+    }
     return RefreshIndicator.adaptive(
       edgeOffset: topPadding,
       onRefresh: _refresh,
@@ -326,6 +335,7 @@ class _StreamsListState extends State<StreamsList>
               hasScrollBody: false,
               child: StaggeredEntrance(index: 3, child: status),
             ),
+            if (_following) const FestiveTail(),
             const SliverBottomPadding(),
           ],
         ),
@@ -358,6 +368,7 @@ class _StreamsListState extends State<StreamsList>
                 ...widget.leadingSlivers,
                 _filters,
                 ...slivers,
+                if (_following) const FestiveTail(),
                 // Room for the bottom navigation bar.
                 const SliverBottomPadding(),
               ],

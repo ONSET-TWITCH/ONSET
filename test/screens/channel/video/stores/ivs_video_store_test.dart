@@ -68,6 +68,7 @@ void main() {
     DateTime Function()? now,
     BufferFallback? bufferFallback,
     Duration autoLatencyWatchdog = const Duration(seconds: 1),
+    bool syncsChatDelay = true,
   }) async {
     final s = IvsVideoStore(
       userLogin: 'streamer',
@@ -86,6 +87,7 @@ void main() {
       bufferFallback: bufferFallback ?? BufferFallback(),
       autoLatencyWatchdog: autoLatencyWatchdog,
       backgroundPauseDelay: Duration.zero,
+      syncsChatDelay: syncsChatDelay,
     );
     created = s;
     await s.ready;
@@ -364,6 +366,17 @@ void main() {
         expect(settingsStore.syncedChatDelay, 60.0);
       },
     );
+
+    test('a player that does not sync chat leaves its delay alone', () async {
+      settingsStore
+        ..autoSyncChatDelay = true
+        ..syncedChatDelay = 1.5;
+      store = await createStore(syncsChatDelay: false);
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await native.emit({'type': 'latency', 'ms': 2400});
+
+      expect(settingsStore.syncedChatDelay, 1.5);
+    });
 
     test('the chat delay stays put while the stream is paused', () async {
       settingsStore.autoSyncChatDelay = true;
@@ -1670,6 +1683,22 @@ void main() {
       (_) {},
     );
 
+    test('a silenced player leaves the sound to the one heard', () async {
+      store = await createStore(audioFocus: focus);
+      store.setSilenced(true);
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+      expect(focusCalls, isEmpty);
+
+      store.setSilenced(false);
+      await settle();
+      expect(focusCalls, ['request']);
+
+      store.setSilenced(true);
+      await settle();
+      expect(focusCalls, ['request', 'abandon']);
+    });
+
     test('held while playing, let go on a pause', () async {
       store = await createStore(audioFocus: focus);
       expect(focusCalls, isEmpty);
@@ -1955,6 +1984,19 @@ void main() {
       expect(audioCalls.last.method, 'hide');
 
       store.setFocusSuppressed(false);
+      await settle();
+      expect(audioCalls.last.method, 'show');
+    });
+
+    test('a silenced player shows no notification', () async {
+      settingsStore.backgroundAudio = true;
+      store = await createStore(backgroundAudio: audio);
+      store.setSilenced(true);
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+      expect(audioCalls.where((c) => c.method == 'show'), isEmpty);
+
+      store.setSilenced(false);
       await settle();
       expect(audioCalls.last.method, 'show');
     });

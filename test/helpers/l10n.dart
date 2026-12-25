@@ -323,10 +323,19 @@ _leakChecks = () {
       if (!key.startsWith('@') && value is String)
         ..._variants(value).map((v) => v.replaceAll(_hole, '\n')),
   ].join('\n').toLowerCase();
-  bool inFrench(String words) => RegExp(
-    '(?<![\\p{L}\\d])${RegExp.escape(words.toLowerCase())}(?![\\p{L}\\d])',
-    unicode: true,
-  ).hasMatch(frenchCorpus);
+  final wordCharacter = RegExp(r'[\p{L}\d]', unicode: true);
+  bool isEdge(int i) =>
+      i < 0 ||
+      i >= frenchCorpus.length ||
+      !wordCharacter.hasMatch(frenchCorpus[i]);
+  bool inFrench(String words) {
+    final lower = words.toLowerCase();
+    var i = frenchCorpus.indexOf(lower);
+    while (i >= 0 && !(isEdge(i - 1) && isEdge(i + lower.length))) {
+      i = frenchCorpus.indexOf(lower, i + 1);
+    }
+    return i >= 0;
+  }
 
   final frenchLower = {for (final value in frenchValues) value.toLowerCase()};
   final checks = <_LeakCheck>[];

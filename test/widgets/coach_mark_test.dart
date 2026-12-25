@@ -124,4 +124,26 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(const ValueKey('coach-mark')), findsNothing);
   });
+
+  testWidgets('the tip hides while another screen covers its button', (
+    tester,
+  ) async {
+    final settings = SettingsStore.fromJson({});
+    await pumpLocalized(tester, _screen(settings), locale: en);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 300));
+    const tip = 'Watch on your TV: cast to a Google Cast device.';
+    expect(find.text(tip), findsOne);
+
+    final context = tester.element(find.byType(Scaffold));
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+    await tester.pumpAndSettle();
+    expect(find.text(tip), findsNothing);
+
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+    expect(find.text(tip), findsOne);
+  });
 }

@@ -9,6 +9,7 @@ import 'package:onset/screens/vod/stores/vod_chat_replay_store.dart';
 import 'package:onset/screens/vod/widgets/video_glyph.dart';
 import 'package:onset/screens/vod/widgets/video_kit.dart';
 import 'package:onset/screens/vod/widgets/vod_chat_message.dart';
+import 'package:onset/stores/update_offer_store.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/motion/motion.dart';
@@ -16,6 +17,8 @@ import 'package:onset/widgets/motion/press_scale.dart';
 import 'package:onset/widgets/motion/reduce_motion.dart';
 import 'package:onset/widgets/onset_scrollbar.dart';
 import 'package:onset/widgets/skeleton_loader.dart';
+import 'package:onset/widgets/update_pill.dart';
+import 'package:provider/provider.dart';
 
 /// The chat replay pane under (or beside) the VOD player:
 /// "Chat replay" with its "synced to video" pill
@@ -81,6 +84,15 @@ class _VodChatReplayState extends State<VodChatReplay> {
           child: Stack(
             children: [
               Positioned.fill(child: Observer(builder: _body)),
+              if (context.read<UpdateOfferStore?>() case final updates?)
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  top: 8,
+                  child: Center(
+                    child: UpdatePill(store: updates, hold: _noteShown),
+                  ),
+                ),
               if (_noteShown)
                 Positioned(
                   left: 12,

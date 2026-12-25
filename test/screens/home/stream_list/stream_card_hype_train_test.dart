@@ -48,6 +48,28 @@ void main() {
     expect(find.byType(HypeTrainCardPill), findsNothing);
   });
 
+  testWidgets('a long pill stays inside the thumbnail', (tester) async {
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pump(
+      tester,
+      const StreamCard(
+        streamInfo: _stream,
+        showThumbnail: true,
+        hypeTrain: HtCardStatus(level: 12, variant: HtVariant.goldenKappa),
+      ),
+    );
+    final pill = tester.getRect(find.byType(HypeTrainCardPill));
+    final card = tester.getRect(find.byType(StreamCard));
+    expect(
+      pill.width,
+      lessThanOrEqualTo(StreamCard.rowThumbnailWidth(card.width)),
+    );
+    expect(pill.left, card.left + 16);
+  });
+
   testWidgets('the large card too', (tester) async {
     await pump(
       tester,

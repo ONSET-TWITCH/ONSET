@@ -409,6 +409,13 @@ class _ChatSettingsState extends State<ChatSettings> {
             SettingsGroup(
               title: l.pointsChannelPoints,
               children: [
+                SettingsListSwitch(
+                  title: l.settingsAutoClaimBonus,
+                  subtitle: Text(l.settingsAutoClaimBonusDetail),
+                  value: settingsStore.autoClaimChannelPoints,
+                  onChanged: (newValue) =>
+                      settingsStore.autoClaimChannelPoints = newValue,
+                ),
                 SettingsRow(
                   title: l.settingsReplayPointsIntro,
                   subtitle: Text(l.settingsReplayPointsIntroDetail),

@@ -44,6 +44,15 @@ void main() {
         authToken: any(named: 'authToken'),
       ),
     ).thenAnswer((_) async => campaigns);
+    when(
+      () => community.getCurrentDropSession(
+        channelId: any(named: 'channelId'),
+        authToken: any(named: 'authToken'),
+      ),
+    ).thenAnswer((_) async => DropSession.tryParse(dropSessionResponse()));
+    when(
+      () => community.getDropsInventory(authToken: any(named: 'authToken')),
+    ).thenAnswer((_) async => DropsInventory.tryParse(inventoryResponse()));
   });
 
   ChannelEventsStore build({String? token = 'webtok', bool live = true}) =>
@@ -57,6 +66,57 @@ void main() {
         communityService: community,
         tokenProvider: () async => token,
       );
+
+  test('reads the drop session with the watched channel id', () async {
+    final store = build();
+
+    await store.refreshDrops();
+
+    expect(store.dropSessionKnown, isTrue);
+    expect(store.dropSession!.channelLogin, 'shroud');
+    verify(
+      () =>
+          community.getCurrentDropSession(channelId: '42', authToken: 'webtok'),
+    ).called(1);
+    store.dispose();
+  });
+
+  test('reads the inventory with the session, for fresher progress', () async {
+    final store = build();
+
+    await store.refreshDrops();
+
+    expect(store.dropsInventory!.inProgress, hasLength(1));
+    verify(() => community.getDropsInventory(authToken: 'webtok')).called(1);
+    store.dispose();
+  });
+
+  for (final (label, live, token, empty) in [
+    ('offline', false, 'webtok', false),
+    ('signed out', true, null, false),
+    ('without campaigns', true, 'webtok', true),
+  ]) {
+    test('does not ask for the drop session $label', () async {
+      if (empty) campaigns = const [];
+      final store = build(live: live, token: token);
+
+      await store.refreshDrops();
+
+      expect(store.dropSessionKnown, isFalse);
+      expect(store.dropSession, isNull);
+      verifyNever(
+        () => community.getCurrentDropSession(
+          channelId: any(named: 'channelId'),
+          authToken: any(named: 'authToken'),
+        ),
+      );
+      expect(store.dropsInventory, isNull);
+      verifyNever(
+        () => community.getDropsInventory(authToken: any(named: 'authToken')),
+      );
+      store.dispose();
+    });
+  }
 
   test('reads the campaigns and announces each one once', () async {
     final store = build();

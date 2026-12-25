@@ -173,6 +173,71 @@ class TwitchCommunityService extends BaseApiClient {
     );
   }
 
+  static const _inventoryQuery =
+      'query UserInventoryQuery { currentUser { id inventory { '
+      'gameEventDrops { __typename ...inventoryUserDropReward } '
+      'dropCampaignsInProgress { __typename ...DropCampaignModelFragment '
+      'timeBasedDrops { __typename ...TimeBasedDropModelFragment '
+      '...TimeBasedDropSelfEdgeFragment } } } } }  fragment '
+      'inventoryUserDropReward on UserDropReward { isConnected lastAwardedAt '
+      'totalCount benefit { id name game { id name } imageAssetURL '
+      'accountLinkURL } }$_dropCampaignFragments';
+
+  static const _rewardCampaignsQuery =
+      'query RewardCampaignsAvailableToUser { rewardCampaignsAvailableToUser { '
+      'id name brand startsAt '
+      'endsAt status summary instructions externalURL aboutURL isSitewide '
+      'game { id displayName } image { image1xURL } unlockRequirements { '
+      'subsGoal minuteWatchedGoal } rewards { id name bannerImage { '
+      'image1xURL } thumbnailImage { image1xURL } earnableUntil '
+      'redemptionInstructions redemptionURL } } }';
+
+  static const _currentDropSessionQuery =
+      'query CurrentDropSession(\$channelID: ID!) { currentUser { '
+      'dropCurrentSession(channelID: \$channelID) { channel { id name } '
+      'game { id displayName } currentMinutesWatched requiredMinutesWatched '
+      'dropID } } }';
+
+  Future<(bool, DropSession?)> getCurrentDropSession({
+    required String channelId,
+    required String authToken,
+  }) async {
+    if (authToken.isEmpty || !_numericId.hasMatch(channelId)) {
+      return (false, null);
+    }
+    return DropSession.tryParse(
+      await _ask('CurrentDropSession', _currentDropSessionQuery, {
+        'channelID': channelId,
+      }, authToken: authToken),
+    );
+  }
+
+  Future<DropsInventory?> getDropsInventory({required String authToken}) async {
+    if (authToken.isEmpty) return null;
+    return DropsInventory.tryParse(
+      await _ask(
+        'UserInventoryQuery',
+        _inventoryQuery,
+        const {},
+        authToken: authToken,
+      ),
+    );
+  }
+
+  Future<List<DropCampaign>?> getAvailableDropCampaigns({
+    required String authToken,
+  }) async {
+    if (authToken.isEmpty) return null;
+    return DropCampaign.listFromRewardCampaigns(
+      await _ask(
+        'RewardCampaignsAvailableToUser',
+        _rewardCampaignsQuery,
+        const {},
+        authToken: authToken,
+      ),
+    );
+  }
+
   static const _communityGoalsQuery =
       'query CommunityGoalQuery(\$id: ID!) { user(id: \$id) { channel { '
       'communityPointsSettings { goals { __typename '

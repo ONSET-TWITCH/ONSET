@@ -214,6 +214,48 @@ void main() {
       expect(await service.getDropCampaigns(channelId: '42'), isNull);
     });
   });
+  group('getAvailableDropCampaigns', () {
+    test('asks for the open reward campaigns', () async {
+      reply(rewardCampaignsResponse());
+
+      final campaigns = await service.getAvailableDropCampaigns(
+        authToken: 'tok',
+      );
+
+      expect(campaigns, hasLength(2));
+      expect(sent()['operationName'], 'RewardCampaignsAvailableToUser');
+      expect(sent()['query'], contains('rewardCampaignsAvailableToUser'));
+      expect(sent()['query'], isNot(contains('dropCampaigns')));
+    });
+  });
+
+  group('getCurrentDropSession', () {
+    test('asks with the watched channel id', () async {
+      reply(dropSessionResponse(channelId: '42'));
+
+      final (known, session) = await service.getCurrentDropSession(
+        channelId: '42',
+        authToken: 'tok',
+      );
+
+      expect(known, isTrue);
+      expect(session!.channelId, '42');
+      expect(sent()['variables'], {'channelID': '42'});
+      expect(sent()['query'], contains('dropCurrentSession(channelID:'));
+    });
+
+    test('sends nothing for a bad id or no token', () async {
+      expect(
+        await service.getCurrentDropSession(channelId: 'x', authToken: 'tok'),
+        (false, null),
+      );
+      expect(
+        await service.getCurrentDropSession(channelId: '42', authToken: ''),
+        (false, null),
+      );
+      expect(requests, isEmpty);
+    });
+  });
   group('getCreatorGoals', () {
     test('reads the active goals anonymously', () async {
       reply(creatorGoalsResponse);

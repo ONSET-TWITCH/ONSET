@@ -12,6 +12,7 @@ const _slug = 'SmellySlipperyEggnogDBstyle-YKZwOj2rR3IVcuor';
 void main() {
   late List<String> renamed;
   late List<String> deleted;
+  late List<String> trimmed;
   late Completer<AccountEditOutcome>? deleteAnswer;
   ClipChange? change;
 
@@ -24,11 +25,16 @@ void main() {
       deleted.add(slug);
       return deleteAnswer?.future ?? Future.value(AccountEditOutcome.done);
     },
+    trim: (context, slug) async {
+      trimmed.add(slug);
+      return true;
+    },
   );
 
   setUp(() {
     renamed = [];
     deleted = [];
+    trimmed = [];
     deleteAnswer = null;
     change = null;
   });
@@ -38,6 +44,7 @@ void main() {
     Locale locale = en,
     Size size = const Size(390, 844),
     double textScale = 1,
+    bool canTrim = false,
   }) async {
     await pumpLocalized(
       tester,
@@ -50,6 +57,7 @@ void main() {
                 slug: _slug,
                 title: 'Old title',
                 actions: actions(),
+                canTrim: canTrim,
               ),
               child: const Text('go'),
             ),
@@ -63,6 +71,21 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a clip you made opens in the trim editor', (tester) async {
+    await open(tester, canTrim: true);
+    await tester.tap(find.byKey(ClipManageKeys.trim));
+    await tester.pumpAndSettle();
+
+    expect(trimmed, [_slug]);
+    expect(change, ClipChange.trimmed);
+  });
+
+  testWidgets('someone else’s clip offers no trim', (tester) async {
+    await open(tester);
+
+    expect(find.byKey(ClipManageKeys.trim), findsNothing);
+  });
 
   testWidgets('rename saves the new title and says so', (tester) async {
     await open(tester);

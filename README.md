@@ -74,6 +74,29 @@ live edge.
   the same minute-watched signal as the official app, so your watch streaks
   stay alive and channel points keep adding up.
 
+## New in 1.3.3
+
+- **Multistream.** Watch up to four live channels on one screen and tap the
+  one you want to hear. Open it from the multistream button in the player, or
+  press and hold a live channel's card.
+- **Clip trimming in the app.** After you create a clip, pick its start, its
+  end and its title, then publish it. You no longer go through the twitch.tv
+  editor.
+- **A Drops and rewards page** in *Settings › Account*, with your progress, a
+  claim button and the open campaigns.
+- **The back button keeps the live stream** in the mini player while you
+  browse. You can turn that off in *Settings › Video*.
+- **Automatic bonus collection** for channel points. It is off until you turn
+  it on in *Settings › Chat*.
+- **Holiday scenes on Home**, with snow until December 31, then fireworks
+  until January 3. At midnight on New Year's Eve, by your phone's own clock,
+  Home plays a short show once. If you are watching a stream or a VOD, you get
+  a few seconds of fireworks over the video, and the show waits for you on
+  Home. *Settings › General › Holiday effects* turns all of it off, and
+  nothing plays when your phone is set to reduce motion.
+
+The full list is in the [release notes](assets/release-notes.md).
+
 ## Live rewind
 
 A second or two after you open a live channel, a rewind button (◀◀) appears in
@@ -110,6 +133,8 @@ Android, the main differences are:
   follow it.
 - **Live rewind**, so you can scrub back through a live stream without leaving
   the live edge behind.
+- **Multistream**, with up to four live channels on one screen.
+- **Clip trimming and a Drops page** inside the app.
 - **Layouts for phones and for tablets**, such as Settings with the sections
   beside the page.
 - **English and French.**
@@ -127,12 +152,14 @@ Android only for now and is published through this repository's releases.
 <ul>
 <li>Low-latency IVS player, with the Twitch web player as fallback</li>
 <li>Live rewind: scrub back through a live stream and catch up</li>
+<li>Multistream: up to four live channels on one screen</li>
 <li>Subscriber-only VODs play without a subscription</li>
-<li>Watch streaks and channel points keep counting in the native player</li>
+<li>Watch streaks, Drops and channel points count in every player</li>
 <li>Latency pill and video stats in the overlay</li>
 <li>Picture-in-picture, a floating mini player, background audio</li>
 <li>Landscape and full screen, with side or overlay chat</li>
-<li>Past broadcasts with chat replay, clips, followed videos</li>
+<li>Past broadcasts with chat replay, followed videos</li>
+<li>Clips: watch, create, trim and publish them</li>
 </ul>
 </td>
 <td width="50%" valign="top">
@@ -155,6 +182,7 @@ Android only for now and is published through this repository's releases.
 <li>Following, with Continue watching and followed categories</li>
 <li>Live and top streams, categories, search, channel profiles</li>
 <li>Hype trains, raids, polls, predictions, channel points, whispers</li>
+<li>Drops and rewards: progress, claiming, open campaigns</li>
 </ul>
 </td>
 <td valign="top">
@@ -162,6 +190,7 @@ Android only for now and is published through this repository's releases.
 <ul>
 <li>Phone and tablet layouts, light and dark themes, custom accent</li>
 <li>Follows the system's reduce-motion setting</li>
+<li>Holiday scenes on Home, with a switch to turn them off</li>
 <li>Go-live and mention notifications, schedule reminders</li>
 <li>In-app updates from this project's releases, installed only when you tap Update</li>
 </ul>
@@ -224,11 +253,13 @@ APKs taken from this repository's releases.
 
 **How do updates work?**
 ONSET looks for a newer build when it starts and when it comes back to the
-foreground (at most every 6 hours once it is up to date). When one exists it
-shows **Update available**. The first time you tap **Update**, ONSET asks
+foreground (at most every 6 hours once it is up to date), and a notification
+tells you when one is published. When one exists it shows **Update available**
+with its size and its release notes. The first time you tap **Update**, ONSET asks
 to be allowed to install apps: tap **Open settings**, turn on *Allow from this
-source*, and come back. ONSET then downloads the update, checks its SHA-256
-and opens Android's installer, which asks you to confirm. **Later** hides
+source*, and come back. ONSET then downloads the update while you keep
+watching, checks its SHA-256 and opens Android's installer, which asks you to
+confirm. **Later** hides
 that build for 24 hours. A download that does not match its checksum is
 deleted and never installed. You can also check by hand with **Check for updates** in the
 Updates section of Settings.
@@ -309,9 +340,9 @@ sponsored by Twitch.
    A release build without `android/key.properties` is signed with the debug
    key.
 
-The native player is Android-only (7.0 and later), drawn into a Flutter
-texture. The Dart code stays iOS-compatible, and iOS plays through the web
-player.
+On Android (7.0 and later) the native player is drawn into a Flutter texture.
+The repository also holds a Swift bridge for the same Amazon player on iOS,
+still in progress: no iOS build is published yet.
 
 ### Firebase (optional)
 
@@ -338,7 +369,8 @@ workflow passes the same values from the `FIREBASE_*` repository secrets when
 they exist (it writes no `google-services.json`, so its builds get none of the
 Gradle plugins). This repository has them for Android, so the published
 builds include Firebase, sending no crash reports, analytics or performance
-data until the viewer turns the setting on.
+data until the viewer turns the setting on. They also use Firebase Cloud
+Messaging to receive the notification that a new build is out.
 
 ### Signed releases and in-app updates
 
@@ -426,7 +458,8 @@ code layout and the conventions.
 
 ONSET has no account system of its own. The builds published here include
 Firebase, but send no crash reports, analytics or performance data unless you
-turn on "Share crash logs and analytics" (off by default). What the app stores and
+turn on "Share crash logs and analytics" (off by default). They receive the
+"update available" notification through Firebase Cloud Messaging. What the app stores and
 sends is described in the [privacy policy](PRIVACY.md)
 ([version française](PRIVACY.fr.md)).
 

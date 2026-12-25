@@ -273,3 +273,30 @@ jobs:
             --notes-file notes.txt \
             --target "$GITHUB_SHA" \
             --latest
+
+
+  notify:
+    name: Tell the phones
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the push script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tool/update_push
+          persist-credentials: false
+
+      - name: Send the update notification
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          BUILD: ${{ needs.build.outputs.build }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "No FIREBASE_SERVICE_ACCOUNT secret: no update notification."
+            exit 0
+          fi
+          python3 -m pip install --quiet google-auth==2.63.7 requests==2.34.2
+          python3 tool/update_push/send_update_push.py "$GITHUB_REPOSITORY" "$BUILD"

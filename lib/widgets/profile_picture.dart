@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:onset/apis/twitch_api.dart';
+import 'package:onset/widgets/festive/new_year/new_year_scene.dart';
 import 'package:onset/widgets/onset_cached_network_image.dart';
 import 'package:provider/provider.dart';
 
@@ -136,26 +137,30 @@ class _ProfilePictureState extends State<ProfilePicture> {
     final diameter = widget.radius * 2;
     final placeholderColor = Theme.of(context).colorScheme.surfaceContainer;
 
-    return ClipOval(
-      child: FutureBuilder<String>(
-        future: _url,
-        // A picture already known shows from the first frame.
-        initialData: _urlCache[widget.userLogin],
-        builder: (context, snapshot) {
-          return snapshot.hasData
-              ? OnsetCachedNetworkImage(
-                  width: diameter,
-                  height: diameter,
-                  imageUrl: snapshot.data!,
-                  placeholder: (context, url) =>
-                      ColoredBox(color: placeholderColor),
-                )
-              : Container(
-                  color: placeholderColor,
-                  width: diameter,
-                  height: diameter,
-                );
-        },
+    return NewYearHat(
+      seed: widget.userLogin.hashCode,
+      size: diameter,
+      child: ClipOval(
+        child: FutureBuilder<String>(
+          future: _url,
+          // A picture already known shows from the first frame.
+          initialData: _urlCache[widget.userLogin],
+          builder: (context, snapshot) {
+            return snapshot.hasData
+                ? OnsetCachedNetworkImage(
+                    width: diameter,
+                    height: diameter,
+                    imageUrl: snapshot.data!,
+                    placeholder: (context, url) =>
+                        ColoredBox(color: placeholderColor),
+                  )
+                : Container(
+                    color: placeholderColor,
+                    width: diameter,
+                    height: diameter,
+                  );
+          },
+        ),
       ),
     );
   }

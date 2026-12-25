@@ -40,6 +40,8 @@ void main() {
     expect(find.textContaining('Watch the stream'), findsOneWidget);
     expect(find.textContaining('Collect the bonus'), findsOneWidget);
     expect(find.textContaining('watch streak'), findsOneWidget);
+    expect(find.text('Each channel sets its own amounts.'), findsOneWidget);
+    expect(find.textContaining('may not count'), findsNothing);
   });
 
   testWidgets('the explainer reads in French', (tester) async {

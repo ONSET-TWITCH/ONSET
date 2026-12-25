@@ -8,6 +8,7 @@ import 'package:onset/screens/home/stream_list/stream_card_parts.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/common_utils.dart';
 import 'package:onset/utils/context_extensions.dart';
+import 'package:onset/widgets/festive/festive_thumb.dart';
 import 'package:onset/widgets/motion/press_scale.dart';
 import 'package:onset/widgets/motion/rolling_number.dart';
 import 'package:onset/widgets/uptime.dart';
@@ -101,160 +102,171 @@ class LargeStreamCard extends StatelessWidget {
       ],
     ];
 
-    final card = ClipRRect(
-      borderRadius: radius,
-      child: ColoredBox(
-        color: FeedColors.of(context).well,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            StreamThumbnail(stream: streamInfo, borderRadius: radius),
-            // 35 % black at the top, clear in the middle, 90 % at
-            // the bottom (gradients only: nothing is blurred).
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x59000000),
-                    Color(0x00000000),
-                    Color(0x00000000),
-                    Color(0xE6000000),
-                  ],
-                  stops: [0, 0.3, 0.45, 1],
+    final card = Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRRect(
+          borderRadius: radius,
+          child: ColoredBox(
+            color: FeedColors.of(context).well,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                StreamThumbnail(stream: streamInfo, borderRadius: radius),
+                // 35 % black at the top, clear in the middle, 90 % at
+                // the bottom (gradients only: nothing is blurred).
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x59000000),
+                        Color(0x00000000),
+                        Color(0x00000000),
+                        Color(0xE6000000),
+                      ],
+                      stops: [0, 0.3, 0.45, 1],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            InsetHairline(borderRadius: radius),
-            PositionedDirectional(
-              start: inset,
-              top: inset,
-              end: inset,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 6,
-                children: [
-                  Row(
-                    spacing: 8,
+                InsetHairline(borderRadius: radius),
+                PositionedDirectional(
+                  start: large ? 20 : inset,
+                  end: large ? 20 : inset,
+                  bottom: large ? 20 : inset,
+                  child: Row(
+                    crossAxisAlignment: large
+                        ? CrossAxisAlignment.end
+                        : CrossAxisAlignment.center,
+                    spacing: large ? 14 : 10,
                     children: [
-                      LiveBadge(large: large),
-                      Semantics(
-                        label: context.l10n.streamViewers(
-                          count: streamInfo.viewerCount,
-                        ),
-                        child: ExcludeSemantics(
-                          child: OverlayPill(
-                            height: large ? 26 : 24,
-                            radius: large ? 7 : 6,
-                            padding: large ? 9 : 8,
-                            child: RollingViewers(
-                              viewers: streamInfo.viewerCount,
-                              spelled: large,
-                              fontSize: large ? 13 : 12,
-                            ),
-                          ),
-                        ),
+                      RingedAvatar(
+                        login: streamInfo.userLogin,
+                        size: large ? 52 : 40,
                       ),
-                      const Spacer(),
-                      if (!large)
-                        OverlayPill(
-                          child: Uptime(
-                            startTime: streamInfo.startedAt,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: OnsetTokens.textBodyDark,
-                              height: 1,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: large ? 4 : 3,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: OnsetTokens.displayFamily,
+                                fontSize: large ? 22 : 16,
+                                fontWeight: large
+                                    ? FontWeight.w800
+                                    : FontWeight.w700,
+                                letterSpacing:
+                                    (large ? -0.025 : -0.01) *
+                                    (large ? 22 : 16),
+                                color: OverImage.text,
+                              ),
                             ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  if (hypeTrain case final status?)
-                    HypeTrainCardPill(status: status),
-                ],
-              ),
-            ),
-            PositionedDirectional(
-              start: large ? 20 : inset,
-              end: large ? 20 : inset,
-              bottom: large ? 20 : inset,
-              child: Row(
-                crossAxisAlignment: large
-                    ? CrossAxisAlignment.end
-                    : CrossAxisAlignment.center,
-                spacing: large ? 14 : 10,
-                children: [
-                  RingedAvatar(
-                    login: streamInfo.userLogin,
-                    size: large ? 52 : 40,
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: large ? 4 : 3,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: OnsetTokens.displayFamily,
-                            fontSize: large ? 22 : 16,
-                            fontWeight: large
-                                ? FontWeight.w800
-                                : FontWeight.w700,
-                            letterSpacing:
-                                (large ? -0.025 : -0.01) * (large ? 22 : 16),
-                            color: OverImage.text,
-                          ),
-                        ),
-                        if (title.isNotEmpty)
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: large ? 15 : 13,
-                              color: OverImage.body,
-                            ),
-                          ),
-                        if (metaLine.isNotEmpty)
-                          Semantics(
-                            button: openCategory != null,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: openCategory,
-                              child: Text.rich(
-                                TextSpan(children: metaLine),
+                            if (title.isNotEmpty)
+                              Text(
+                                title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: OnsetType.tabular(
-                                  TextStyle(
-                                    fontSize: large ? 13 : 12,
-                                    color: OverImage.secondary,
+                                style: TextStyle(
+                                  fontSize: large ? 15 : 13,
+                                  color: OverImage.body,
+                                ),
+                              ),
+                            if (metaLine.isNotEmpty)
+                              Semantics(
+                                button: openCategory != null,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: openCategory,
+                                  child: Text.rich(
+                                    TextSpan(children: metaLine),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: OnsetType.tabular(
+                                      TextStyle(
+                                        fontSize: large ? 13 : 12,
+                                        color: OverImage.secondary,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                      ],
+                          ],
+                        ),
+                      ),
+                      if (large)
+                        _WatchButton(
+                          onPressed: () => openStream(context, streamInfo),
+                        )
+                      else if (streak != null)
+                        StreakPill(value: streak, overImage: true),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        FestiveThumbDecor(
+          id: 'live-${streamInfo.userId}',
+          radius: radius.topLeft.x,
+          live: true,
+        ),
+        PositionedDirectional(
+          start: inset,
+          top: inset,
+          end: inset,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 6,
+            children: [
+              Row(
+                spacing: 8,
+                children: [
+                  LiveBadge(large: large),
+                  Semantics(
+                    label: context.l10n.streamViewers(
+                      count: streamInfo.viewerCount,
+                    ),
+                    child: ExcludeSemantics(
+                      child: OverlayPill(
+                        height: large ? 26 : 24,
+                        radius: large ? 7 : 6,
+                        padding: large ? 9 : 8,
+                        child: RollingViewers(
+                          viewers: streamInfo.viewerCount,
+                          spelled: large,
+                          fontSize: large ? 13 : 12,
+                        ),
+                      ),
                     ),
                   ),
-                  if (large)
-                    _WatchButton(
-                      onPressed: () => openStream(context, streamInfo),
-                    )
-                  else if (streak != null)
-                    StreakPill(value: streak, overImage: true),
+                  const Spacer(),
+                  if (!large)
+                    OverlayPill(
+                      child: Uptime(
+                        startTime: streamInfo.startedAt,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: OnsetTokens.textBodyDark,
+                          height: 1,
+                        ),
+                      ),
+                    ),
                 ],
               ),
-            ),
-          ],
+              if (hypeTrain case final status?)
+                HypeTrainCardPill(status: status),
+            ],
+          ),
         ),
-      ),
+      ],
     );
 
     // The card sinks as soon as the finger is down (design system press).

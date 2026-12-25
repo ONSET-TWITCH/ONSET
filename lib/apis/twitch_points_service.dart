@@ -138,22 +138,35 @@ query OnsetCommunityPoints(\$login: String!) {
     required PointsReward reward,
     required String authToken,
     String? userInput,
-  }) => _mutate(
-    operation: 'redeemCommunityPointsCustomReward',
-    inputType: 'RedeemCommunityPointsCustomRewardInput!',
-    input: {
-      'channelID': channelId,
-      'cost': reward.cost,
-      'rewardID': reward.id,
-      'title': reward.title,
-      // Twitch requires a caller-generated id so a retried request cannot
-      // charge the viewer twice.
-      'transactionID': _transactionId(),
-      'prompt': reward.prompt,
-      if (userInput != null && userInput.isNotEmpty) 'textInput': userInput,
-    },
-    authToken: authToken,
-  );
+  }) => reward.isHighlight
+      ? _mutate(
+          operation: 'sendHighlightedChatMessage',
+          inputType: 'SendHighlightedChatMessageInput!',
+          input: {
+            'channelID': channelId,
+            'cost': reward.cost,
+            'message': userInput ?? '',
+            'transactionID': _transactionId(),
+          },
+          authToken: authToken,
+        )
+      : _mutate(
+          operation: 'redeemCommunityPointsCustomReward',
+          inputType: 'RedeemCommunityPointsCustomRewardInput!',
+          input: {
+            'channelID': channelId,
+            'cost': reward.cost,
+            'rewardID': reward.id,
+            'title': reward.title,
+            // Twitch requires a caller-generated id so a retried request cannot
+            // charge the viewer twice.
+            'transactionID': _transactionId(),
+            'prompt': reward.prompt,
+            if (userInput != null && userInput.isNotEmpty)
+              'textInput': userInput,
+          },
+          authToken: authToken,
+        );
 
   /// Claims the periodic bonus chest.
   Future<String?> claimBonus({

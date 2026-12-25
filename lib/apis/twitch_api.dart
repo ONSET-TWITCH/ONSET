@@ -89,15 +89,11 @@ class ClipCreateException extends ApiException {
   String toString() => 'ClipCreateException: $reason';
 }
 
-/// A clip Twitch started making: its id, and the twitch.tv page where its
-/// title and range are set and it is published.
+/// A clip Twitch started making: its id.
 class ClipCreation {
-  const ClipCreation({required this.id, this.editUrl});
+  const ClipCreation({required this.id});
 
   final String id;
-
-  /// Null when Twitch sent no twitch.tv link.
-  final Uri? editUrl;
 
   /// The clip's public link.
   String get link => 'https://clips.twitch.tv/$id';
@@ -586,13 +582,7 @@ class TwitchApi extends BaseApiClient {
     if (clipId is! String || !isValidClipSlug(clipId)) {
       throw const ClipCreateException(ClipCreateFailure.unknown);
     }
-    final edit = Uri.tryParse('${clip['edit_url']}');
-    final onTwitch =
-        edit != null &&
-        edit.scheme == 'https' &&
-        edit.userInfo.isEmpty &&
-        (edit.host == 'twitch.tv' || edit.host.endsWith('.twitch.tv'));
-    return ClipCreation(id: clipId, editUrl: onTwitch ? edit : null);
+    return ClipCreation(id: clipId);
   }
 
   Future<List<Clip>> getClipsBetween({

@@ -17,6 +17,7 @@ SettingsStore _$SettingsStoreFromJson(
       ) ??
       ThemeType.system
   ..accentColor = (json['accentColor'] as num?)?.toInt() ?? 4291362621
+  ..festiveEffects = json['festiveEffects'] as bool? ?? true
   ..showThumbnails = json['showThumbnails'] as bool? ?? true
   ..largeStreamCard = json['largeStreamCard'] as bool? ?? false
   ..startTab =
@@ -62,6 +63,7 @@ SettingsStore _$SettingsStoreFromJson(
   ..dataSaver = json['dataSaver'] as bool? ?? false
   ..followedVideosSeenAt = json['followedVideosSeenAt'] as String? ?? ''
   ..pointsIntroSeen = json['pointsIntroSeen'] as bool? ?? false
+  ..autoClaimChannelPoints = json['autoClaimChannelPoints'] as bool? ?? false
   ..appOpens = (json['appOpens'] as num?)?.toInt() ?? 0
   ..feedbackPromptAtOpen = (json['feedbackPromptAtOpen'] as num?)?.toInt() ?? 0
   ..feedbackPromptDone = json['feedbackPromptDone'] as bool? ?? false
@@ -93,6 +95,7 @@ SettingsStore _$SettingsStoreFromJson(
       AppLanguage.system
   ..languagePromptVersion =
       (json['languagePromptVersion'] as num?)?.toInt() ?? 0
+  ..newYearSeen = (json['newYearSeen'] as num?)?.toInt() ?? 0
   ..savedShowVideo = json['showVideo'] as bool? ?? true
   ..warnMatureContent = json['warnMatureContent'] as bool? ?? true
   ..showCaptions = json['showCaptions'] as bool? ?? false
@@ -126,6 +129,7 @@ SettingsStore _$SettingsStoreFromJson(
   ..backgroundAudioHeadphonesOnly =
       json['backgroundAudioHeadphonesOnly'] as bool? ?? false
   ..autoPictureInPicture = json['autoPictureInPicture'] as bool? ?? true
+  ..miniPlayerOnBack = json['miniPlayerOnBack'] as bool? ?? true
   ..playerEngine =
       $enumDecodeNullable(
         _$PlayerEngineEnumMap,
@@ -295,6 +299,7 @@ Map<String, dynamic> _$SettingsStoreToJson(
 ) => <String, dynamic>{
   'themeType': _$ThemeTypeEnumMap[instance.themeType]!,
   'accentColor': instance.accentColor,
+  'festiveEffects': instance.festiveEffects,
   'showThumbnails': instance.showThumbnails,
   'largeStreamCard': instance.largeStreamCard,
   'startTab': _$HomeTabEnumMap[instance.startTab]!,
@@ -310,6 +315,7 @@ Map<String, dynamic> _$SettingsStoreToJson(
   'dataSaver': instance.dataSaver,
   'followedVideosSeenAt': instance.followedVideosSeenAt,
   'pointsIntroSeen': instance.pointsIntroSeen,
+  'autoClaimChannelPoints': instance.autoClaimChannelPoints,
   'appOpens': instance.appOpens,
   'feedbackPromptAtOpen': instance.feedbackPromptAtOpen,
   'feedbackPromptDone': instance.feedbackPromptDone,
@@ -322,6 +328,7 @@ Map<String, dynamic> _$SettingsStoreToJson(
   'notInterestedChannels': instance.notInterestedChannels,
   'appLanguage': _$AppLanguageEnumMap[instance.appLanguage]!,
   'languagePromptVersion': instance.languagePromptVersion,
+  'newYearSeen': instance.newYearSeen,
   'showVideo': instance.savedShowVideo,
   'warnMatureContent': instance.warnMatureContent,
   'showCaptions': instance.showCaptions,
@@ -337,6 +344,7 @@ Map<String, dynamic> _$SettingsStoreToJson(
   'backgroundAudio': instance.backgroundAudio,
   'backgroundAudioHeadphonesOnly': instance.backgroundAudioHeadphonesOnly,
   'autoPictureInPicture': instance.autoPictureInPicture,
+  'miniPlayerOnBack': instance.miniPlayerOnBack,
   'playerEngine': _$PlayerEngineEnumMap[instance.playerEngine]!,
   'liveCatchUpMode': _$LiveCatchUpModeEnumMap[instance.liveCatchUpMode]!,
   'bufferProfile': _$BufferProfileEnumMap[instance.bufferProfile]!,
@@ -593,6 +601,24 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
   set accentColor(int value) {
     _$accentColorAtom.reportWrite(value, super.accentColor, () {
       super.accentColor = value;
+    });
+  }
+
+  late final _$festiveEffectsAtom = Atom(
+    name: '_SettingsStoreBase.festiveEffects',
+    context: context,
+  );
+
+  @override
+  bool get festiveEffects {
+    _$festiveEffectsAtom.reportRead();
+    return super.festiveEffects;
+  }
+
+  @override
+  set festiveEffects(bool value) {
+    _$festiveEffectsAtom.reportWrite(value, super.festiveEffects, () {
+      super.festiveEffects = value;
     });
   }
 
@@ -882,6 +908,28 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     });
   }
 
+  late final _$autoClaimChannelPointsAtom = Atom(
+    name: '_SettingsStoreBase.autoClaimChannelPoints',
+    context: context,
+  );
+
+  @override
+  bool get autoClaimChannelPoints {
+    _$autoClaimChannelPointsAtom.reportRead();
+    return super.autoClaimChannelPoints;
+  }
+
+  @override
+  set autoClaimChannelPoints(bool value) {
+    _$autoClaimChannelPointsAtom.reportWrite(
+      value,
+      super.autoClaimChannelPoints,
+      () {
+        super.autoClaimChannelPoints = value;
+      },
+    );
+  }
+
   late final _$appOpensAtom = Atom(
     name: '_SettingsStoreBase.appOpens',
     context: context,
@@ -1116,6 +1164,24 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
         super.languagePromptVersion = value;
       },
     );
+  }
+
+  late final _$newYearSeenAtom = Atom(
+    name: '_SettingsStoreBase.newYearSeen',
+    context: context,
+  );
+
+  @override
+  int get newYearSeen {
+    _$newYearSeenAtom.reportRead();
+    return super.newYearSeen;
+  }
+
+  @override
+  set newYearSeen(int value) {
+    _$newYearSeenAtom.reportWrite(value, super.newYearSeen, () {
+      super.newYearSeen = value;
+    });
   }
 
   late final _$savedShowVideoAtom = Atom(
@@ -1398,6 +1464,24 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
         super.autoPictureInPicture = value;
       },
     );
+  }
+
+  late final _$miniPlayerOnBackAtom = Atom(
+    name: '_SettingsStoreBase.miniPlayerOnBack',
+    context: context,
+  );
+
+  @override
+  bool get miniPlayerOnBack {
+    _$miniPlayerOnBackAtom.reportRead();
+    return super.miniPlayerOnBack;
+  }
+
+  @override
+  set miniPlayerOnBack(bool value) {
+    _$miniPlayerOnBackAtom.reportWrite(value, super.miniPlayerOnBack, () {
+      super.miniPlayerOnBack = value;
+    });
   }
 
   late final _$playerEngineAtom = Atom(
@@ -3214,6 +3298,7 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     return '''
 themeType: ${themeType},
 accentColor: ${accentColor},
+festiveEffects: ${festiveEffects},
 showThumbnails: ${showThumbnails},
 largeStreamCard: ${largeStreamCard},
 startTab: ${startTab},
@@ -3229,6 +3314,7 @@ clipDiscovery: ${clipDiscovery},
 dataSaver: ${dataSaver},
 followedVideosSeenAt: ${followedVideosSeenAt},
 pointsIntroSeen: ${pointsIntroSeen},
+autoClaimChannelPoints: ${autoClaimChannelPoints},
 appOpens: ${appOpens},
 feedbackPromptAtOpen: ${feedbackPromptAtOpen},
 feedbackPromptDone: ${feedbackPromptDone},
@@ -3241,6 +3327,7 @@ alertsOverLandscapeVideo: ${alertsOverLandscapeVideo},
 notInterestedChannels: ${notInterestedChannels},
 appLanguage: ${appLanguage},
 languagePromptVersion: ${languagePromptVersion},
+newYearSeen: ${newYearSeen},
 savedShowVideo: ${savedShowVideo},
 chatOnlyForPage: ${chatOnlyForPage},
 warnMatureContent: ${warnMatureContent},
@@ -3256,6 +3343,7 @@ keepScreenAwake: ${keepScreenAwake},
 backgroundAudio: ${backgroundAudio},
 backgroundAudioHeadphonesOnly: ${backgroundAudioHeadphonesOnly},
 autoPictureInPicture: ${autoPictureInPicture},
+miniPlayerOnBack: ${miniPlayerOnBack},
 playerEngine: ${playerEngine},
 liveCatchUpMode: ${liveCatchUpMode},
 bufferProfile: ${bufferProfile},

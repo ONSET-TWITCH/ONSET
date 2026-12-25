@@ -308,6 +308,10 @@ const l10nAllowlist = <String, Map<String, String>>{
   'lib/widgets/launch/onset_mark.dart': {
     'ONSET': 'The wordmark\'s screen-reader label: the app\'s name, a brand.',
   },
+  'lib/widgets/onset_update_prompt.dart': {
+    'ONSET':
+        'The update sheet\'s title next to the icon: the app\'s name, a brand.',
+  },
 };
 
 /// Why an [ApiException]'s English message is allowed: it is for logs and

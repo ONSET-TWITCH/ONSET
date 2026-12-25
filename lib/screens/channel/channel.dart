@@ -89,6 +89,7 @@ import 'package:onset/screens/vod/vod_screen.dart';
 import 'package:onset/services/minute_watched_tracker.dart';
 import 'package:onset/services/playback_focus.dart';
 import 'package:onset/services/realtime/twitch_eventsub_client.dart';
+import 'package:onset/stores/update_offer_store.dart';
 import 'package:onset/stores/whisper_store.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/common_utils.dart';
@@ -99,6 +100,7 @@ import 'package:onset/utils/pip_callbacks.dart';
 import 'package:onset/widgets/announce.dart';
 import 'package:onset/widgets/blurred_container.dart';
 import 'package:onset/widgets/draggable_divider.dart';
+import 'package:onset/widgets/festive/new_year/new_year_moment.dart';
 import 'package:onset/widgets/follow/follow_flow.dart';
 import 'package:onset/widgets/motion/reduce_motion.dart';
 import 'package:onset/widgets/onset_notification.dart';
@@ -187,6 +189,7 @@ class _VideoChatState extends State<VideoChat>
     channelName: widget.userName,
     isChannelLive: () => _videoStore.streamInfo != null,
     paidPromotionOf: context.read<TwitchVodService?>()?.streamHasPaidPromotion,
+    shouldAutoClaimBonus: () => context.settingsStore.autoClaimChannelPoints,
   );
 
   /// Whether the viewer follows this channel and, beside a tablet's video,
@@ -362,6 +365,7 @@ class _VideoChatState extends State<VideoChat>
 
   MinuteWatchedTracker? _minuteWatchedTracker;
   ReactionDisposer? _disposeMinuteWatchedReaction;
+  var _minuteWatchedEpoch = 0;
 
   LiveRewindStore? _rewind;
 
@@ -837,7 +841,7 @@ class _VideoChatState extends State<VideoChat>
   PlayerController _buildPlayerController({bool forceWeb = false}) {
     final engine = resolvePlayerEngine(
       setting: context.settingsStore.playerEngine,
-      isAndroid: Platform.isAndroid,
+      hasIvs: Platform.isAndroid || Platform.isIOS,
       forceWeb: forceWeb,
     );
     if (engine == PlayerEngine.ivs) {
@@ -984,6 +988,7 @@ class _VideoChatState extends State<VideoChat>
         _liveProgress.attach(_videoStore);
       });
       _watchStreamEnd();
+      _startMinuteWatchedTracking();
       if (notice != null) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(
@@ -1150,28 +1155,43 @@ class _VideoChatState extends State<VideoChat>
   }
 
   void _startMinuteWatchedTracking() {
+    final epoch = ++_minuteWatchedEpoch;
+    _disposeMinuteWatchedReaction?.call();
+    _disposeMinuteWatchedReaction = null;
+    _minuteWatchedTracker?.dispose();
+    _minuteWatchedTracker = null;
     final store = _videoStore;
-    if (store is! IvsVideoStore) return;
     final auth = context.authStore;
     final spade = context.read<TwitchSpadeService>();
-    _disposeMinuteWatchedReaction = reaction<StreamTwitch?>(
-      (_) => auth.isLoggedIn ? store.streamInfo : null,
-      (info) {
-        _minuteWatchedTracker?.dispose();
-        _minuteWatchedTracker = null;
-        if (info == null) return;
-        _minuteWatchedTracker = MinuteWatchedTracker(
-          spadeService: spade,
-          channelId: widget.userId,
-          channelLogin: widget.userLogin,
-          viewerLogin: () => auth.user.details?.login ?? '',
-          viewerUserId: () => auth.user.details?.id ?? '',
-          broadcastId: () => store.streamInfo?.id ?? '',
-          gameName: () => store.streamInfo?.gameName ?? '',
-          gameId: () => store.streamInfo?.gameId ?? '',
-        )..start();
-      },
-      fireImmediately: true,
+    unawaited(
+      TwitchSpadeService.deviceId().then((deviceId) {
+        if (!mounted || epoch != _minuteWatchedEpoch) return;
+        _disposeMinuteWatchedReaction = reaction<String?>(
+          (_) => auth.isLoggedIn ? store.streamInfo?.id : null,
+          (broadcastId) {
+            _minuteWatchedTracker?.dispose();
+            _minuteWatchedTracker = null;
+            if (broadcastId == null) return;
+            _minuteWatchedTracker = MinuteWatchedTracker(
+              spadeService: spade,
+              deviceId: deviceId,
+              channelId: widget.userId,
+              channelLogin: widget.userLogin,
+              viewerLogin: () => auth.user.details?.login ?? '',
+              viewerUserId: () => auth.user.details?.id ?? '',
+              broadcastId: () => store.streamInfo?.id ?? '',
+              gameName: () => store.streamInfo?.gameName ?? '',
+              gameId: () => store.streamInfo?.gameId ?? '',
+              onResult: (status) {
+                if (store is IvsVideoStore) {
+                  store.setMinuteWatchedStatus(status);
+                }
+              },
+            )..start();
+          },
+          fireImmediately: true,
+        );
+      }),
     );
   }
 
@@ -1366,6 +1386,17 @@ class _VideoChatState extends State<VideoChat>
       return;
     }
     if (_handOffToMiniPlayer()) Navigator.of(context).pop();
+  }
+
+  void _leaveFromBack() {
+    final settings = context.settingsStore;
+    if (settings.miniPlayerOnBack &&
+        settings.showVideo &&
+        !_playbackPaused &&
+        _videoStore.streamInfo != null) {
+      _handOffToMiniPlayer();
+    }
+    Navigator.of(context).pop();
   }
 
   bool _handOffToMiniPlayer() {
@@ -1615,21 +1646,23 @@ class _VideoChatState extends State<VideoChat>
     // pill) makes the picture repaint.
     final player = PanelAvoidTarget(
       holder: _panelAvoid,
-      child: RepaintBoundary(
-        child: GestureDetector(
-          onLongPress: _videoStore.handleToggleOverlay,
-          child: store is IvsVideoStore
-              ? switch (_rewind) {
-                  final rewind? => LiveRewindVideo(
-                    key: _videoKey,
-                    videoStore: store,
-                    rewind: rewind,
-                  ),
-                  null => IvsTextureVideo(key: _videoKey, videoStore: store),
-                }
-              : store is NativeVideoStore
-              ? NativeVideo(key: _videoKey, videoStore: store)
-              : Video(key: _videoKey, videoStore: store as VideoStore),
+      child: NewYearVideo(
+        child: RepaintBoundary(
+          child: GestureDetector(
+            onLongPress: _videoStore.handleToggleOverlay,
+            child: store is IvsVideoStore
+                ? switch (_rewind) {
+                    final rewind? => LiveRewindVideo(
+                      key: _videoKey,
+                      videoStore: store,
+                      rewind: rewind,
+                    ),
+                    null => IvsTextureVideo(key: _videoKey, videoStore: store),
+                  }
+                : store is NativeVideoStore
+                ? NativeVideo(key: _videoKey, videoStore: store)
+                : Video(key: _videoKey, videoStore: store as VideoStore),
+          ),
         ),
       ),
     );
@@ -1656,6 +1689,7 @@ class _VideoChatState extends State<VideoChat>
       child: Observer(
         builder: (_) {
           final videoOverlay = VideoOverlay(
+            onBack: _leaveFromBack,
             videoStore: _videoStore,
             chatStore: _chatStore,
             settingsStore: settingsStore,
@@ -1840,6 +1874,7 @@ class _VideoChatState extends State<VideoChat>
               child: ChatTabs(
                 key: _chatKey,
                 chatTabsStore: _chatTabsStore,
+                onBack: _leaveFromBack,
                 // In chat-only mode, account for the blurred AppBar height
                 listPadding: chatOnly
                     ? EdgeInsets.only(top: context.safePaddingTop)
@@ -1860,6 +1895,7 @@ class _VideoChatState extends State<VideoChat>
                     ? () => _eventsStore.bannerGoals
                     : null,
                 onDismissGoal: _eventsStore.dismissGoal,
+                updates: context.read<UpdateOfferStore?>(),
               ),
             ),
             Observer(
@@ -2034,6 +2070,14 @@ class _VideoChatState extends State<VideoChat>
                                 Stack(
                                   children: [
                                     _buildPipGestureWrapper(child: player),
+                                    if (!settingsStore.showOverlay)
+                                      PopScope(
+                                        canPop: Platform.isIOS,
+                                        onPopInvokedWithResult: (didPop, _) {
+                                          if (!didPop) _leaveFromBack();
+                                        },
+                                        child: const SizedBox.shrink(),
+                                      ),
                                     if (settingsStore.showOverlay)
                                       LayoutBuilder(
                                         builder: (context, constraints) {

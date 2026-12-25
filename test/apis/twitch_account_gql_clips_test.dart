@@ -89,6 +89,133 @@ void main() {
     });
   });
 
+  group('publishClip', () {
+    test('publishes the chosen moment and its title', () async {
+      reply({
+        'data': {
+          'publishClip': {
+            'clip': {'slug': _slug},
+            'error': null,
+          },
+        },
+      });
+      final result = await service.publishClip(
+        slug: _slug,
+        title: '  Clutch ',
+        offset: 12.5,
+        duration: 20.0,
+        authToken: 't',
+      );
+      expect(result.succeeded, isTrue);
+      expect(result.value, _slug);
+      expect((sent.single.data as Map)['operationName'], 'PublishClip');
+      expect(
+        (sent.single.data as Map)['query'],
+        contains(
+          'publishClip(input: \$input) { clip { slug } error { message } }',
+        ),
+      );
+      expect(
+        sent.single.extra[TwitchTvSessionInterceptor.userActionKey],
+        isTrue,
+      );
+      expect(input(), {
+        'slug': _slug,
+        'title': 'Clutch',
+        'segments': [
+          {'offsetSeconds': 12.5, 'durationSeconds': 20.0},
+        ],
+      });
+    });
+
+    test(
+      'no error means published, even when Twitch leaves the clip out',
+      () async {
+        reply({
+          'data': {
+            'publishClip': {'clip': null, 'error': null},
+          },
+        });
+        final result = await service.publishClip(
+          slug: _slug,
+          title: 'x',
+          offset: 0.0,
+          duration: 10.0,
+          authToken: 't',
+        );
+        expect(result.succeeded, isTrue);
+        expect(result.value, _slug);
+      },
+    );
+
+    test('a Twitch service error keeps its words', () async {
+      reply({
+        'errors': [
+          {'message': 'service error'},
+        ],
+        'data': {'publishClip': null},
+      });
+      final result = await service.publishClip(
+        slug: _slug,
+        title: 'x',
+        offset: 0.0,
+        duration: 10.0,
+        authToken: 't',
+      );
+      expect(result.outcome, AccountEditOutcome.failed);
+      expect(result.code, 'service error');
+    });
+
+    test('Twitch’s error is a refusal', () async {
+      reply({
+        'data': {
+          'publishClip': {
+            'clip': null,
+            'error': {'message': 'segment out of range'},
+          },
+        },
+      });
+      final result = await service.publishClip(
+        slug: _slug,
+        title: 'x',
+        offset: 0.0,
+        duration: 10.0,
+        authToken: 't',
+      );
+      expect(result.outcome, AccountEditOutcome.refused);
+      expect(result.code, 'segment out of range');
+    });
+
+    test('a moment Twitch would refuse sends nothing', () async {
+      for (final (offset, duration, title) in [
+        (-1.0, 10.0, 'x'),
+        (0.0, 4.9, 'x'),
+        (0.0, 60.1, 'x'),
+        (double.nan, 10.0, 'x'),
+        (0.0, 10.0, '  '),
+        (0.0, 10.0, 'a' * 101),
+      ]) {
+        final result = await service.publishClip(
+          slug: _slug,
+          title: title,
+          offset: offset,
+          duration: duration,
+          authToken: 't',
+        );
+        expect(result.outcome, AccountEditOutcome.failed);
+      }
+      final signedOut = await service.publishClip(
+        slug: _slug,
+        title: 'x',
+        offset: 0.0,
+        duration: 10.0,
+        authToken: '',
+      );
+      expect(signedOut.outcome, AccountEditOutcome.signedOut);
+      expect(sent, isEmpty);
+    });
+  });
+
   group('renameClip', () {
     test('saves the trimmed title', () async {
       reply({

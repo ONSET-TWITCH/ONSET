@@ -235,6 +235,18 @@ class ClipRendition {
       frameRate > 31 ? '${height}p${frameRate.round()}' : '${height}p';
 }
 
+class ClipSource {
+  const ClipSource({
+    required this.title,
+    required this.url,
+    required this.length,
+  });
+
+  final String title;
+  final String url;
+  final double length;
+}
+
 /// What a clip needs to play: its renditions (best first) and the access
 /// token that signs them. Never log a signed URL: it carries the token.
 class ClipPlayback {

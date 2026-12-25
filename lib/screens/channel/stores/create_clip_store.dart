@@ -42,7 +42,7 @@ abstract class CreateClipStoreBase with Store {
     required this.broadcasterId,
     required this.isLoggedIn,
     this.checkEligibility,
-    @visibleForTesting this.pollInterval = const Duration(seconds: 5),
+    @visibleForTesting this.pollInterval = const Duration(milliseconds: 1500),
     @visibleForTesting this.renderTimeout = const Duration(seconds: 60),
   });
 

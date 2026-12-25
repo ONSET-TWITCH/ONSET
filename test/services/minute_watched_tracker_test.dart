@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -21,12 +23,13 @@ void main() {
         viewerLogin: any(named: 'viewerLogin'),
         viewerUserId: any(named: 'viewerUserId'),
         playSessionId: any(named: 'playSessionId'),
+        deviceId: any(named: 'deviceId'),
         game: any(named: 'game'),
         gameId: any(named: 'gameId'),
       ),
     ).thenAnswer((_) {
       callCount++;
-      return Future<void>.value();
+      return Future<int?>.value(204);
     });
   });
 
@@ -34,14 +37,18 @@ void main() {
     String Function()? viewerLogin,
     String Function()? viewerUserId,
     String Function()? broadcastId,
+    String deviceId = 'device-xyz',
+    void Function(int? status)? onResult,
   }) =>
       MinuteWatchedTracker(
         spadeService: spade,
+        deviceId: deviceId,
         channelId: '100',
         channelLogin: 'streamer',
         viewerLogin: viewerLogin ?? () => 'viewer',
         viewerUserId: viewerUserId ?? () => '200',
         broadcastId: broadcastId ?? () => 'bcast-1',
+        onResult: onResult,
       );
 
   test('start sends an event immediately', () {
@@ -87,6 +94,89 @@ void main() {
     tracker.start();
     expect(callCount, 0);
     tracker.dispose();
+  });
+
+  test('forwards the persistent device id on every send', () {
+    final tracker = buildTracker(deviceId: 'stable-device-1');
+    tracker.start();
+    verify(
+      () => spade.sendMinuteWatched(
+        channelId: any(named: 'channelId'),
+        broadcastId: any(named: 'broadcastId'),
+        channelLogin: any(named: 'channelLogin'),
+        viewerLogin: any(named: 'viewerLogin'),
+        viewerUserId: any(named: 'viewerUserId'),
+        playSessionId: any(named: 'playSessionId'),
+        deviceId: 'stable-device-1',
+        game: any(named: 'game'),
+        gameId: any(named: 'gameId'),
+      ),
+    ).called(1);
+    tracker.dispose();
+  });
+
+  test('two trackers share the device id while play session ids differ', () {
+    final playSessionIds = <String>[];
+    final deviceIds = <String>[];
+    when(
+      () => spade.sendMinuteWatched(
+        channelId: any(named: 'channelId'),
+        broadcastId: any(named: 'broadcastId'),
+        channelLogin: any(named: 'channelLogin'),
+        viewerLogin: any(named: 'viewerLogin'),
+        viewerUserId: any(named: 'viewerUserId'),
+        playSessionId: any(named: 'playSessionId'),
+        deviceId: any(named: 'deviceId'),
+        game: any(named: 'game'),
+        gameId: any(named: 'gameId'),
+      ),
+    ).thenAnswer((invocation) {
+      playSessionIds.add(
+        invocation.namedArguments[#playSessionId] as String,
+      );
+      deviceIds.add(invocation.namedArguments[#deviceId] as String);
+      return Future<int?>.value(204);
+    });
+
+    buildTracker(deviceId: 'shared-device').start();
+    buildTracker(deviceId: 'shared-device').start();
+
+    expect(deviceIds, ['shared-device', 'shared-device']);
+    expect(playSessionIds.toSet().length, 2);
+  });
+
+  test('reports the spade status through onResult', () async {
+    final statuses = <int?>[];
+    final tracker = buildTracker(onResult: statuses.add);
+    tracker.start();
+    await Future<void>.delayed(Duration.zero);
+    expect(statuses, [204]);
+    tracker.dispose();
+  });
+
+  test('does not report through onResult after dispose', () async {
+    final statuses = <int?>[];
+    final completer = Completer<int?>();
+    when(
+      () => spade.sendMinuteWatched(
+        channelId: any(named: 'channelId'),
+        broadcastId: any(named: 'broadcastId'),
+        channelLogin: any(named: 'channelLogin'),
+        viewerLogin: any(named: 'viewerLogin'),
+        viewerUserId: any(named: 'viewerUserId'),
+        playSessionId: any(named: 'playSessionId'),
+        deviceId: any(named: 'deviceId'),
+        game: any(named: 'game'),
+        gameId: any(named: 'gameId'),
+      ),
+    ).thenAnswer((_) => completer.future);
+
+    final tracker = buildTracker(onResult: statuses.add);
+    tracker.start();
+    tracker.dispose();
+    completer.complete(204);
+    await Future<void>.delayed(Duration.zero);
+    expect(statuses, isEmpty);
   });
 
   test('periodic timer fires after 60 seconds', () {

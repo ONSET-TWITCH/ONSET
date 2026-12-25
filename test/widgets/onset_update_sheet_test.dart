@@ -22,6 +22,17 @@ const _release = OnsetRelease(
   apkSize: 38 * _mb,
 );
 
+final _long = OnsetRelease(
+  build: 72,
+  tag: 'build-72',
+  notes: [
+    for (var i = 1; i <= 40; i++) '- Point $i of a long update.',
+  ].join('\n'),
+  apkAssetId: 1,
+  shaAssetId: 2,
+  apkSize: 38 * _mb,
+);
+
 void main() {
   late _MockUpdater updater;
 
@@ -32,7 +43,11 @@ void main() {
     when(() => updater.postpone(any())).thenAnswer((_) async {});
   });
 
-  Future<void> pumpOffer(WidgetTester tester, Size size) async {
+  Future<void> pumpOffer(
+    WidgetTester tester,
+    Size size, {
+    OnsetRelease release = _release,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -43,11 +58,8 @@ void main() {
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => offerUpdate(
-                context,
-                updater,
-                const UpdateAvailable(_release, 68),
-              ),
+              onPressed: () =>
+                  offerUpdate(context, updater, UpdateAvailable(release, 68)),
               child: const Text('offer'),
             ),
           ),
@@ -58,36 +70,72 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final size in const [Size(390, 844), Size(1280, 854)]) {
-    testWidgets('${size.width.toInt()} wide: the build, what is installed, '
-        'the notes, Update and Later', (tester) async {
+  for (final size in const [
+    Size(390, 844),
+    Size(844, 390),
+    Size(1280, 854),
+    Size(854, 1280),
+  ]) {
+    testWidgets('${size.width.toInt()}×${size.height.toInt()}: the builds, '
+        'the size, the notes, Update and Later', (tester) async {
       await pumpOffer(tester, size);
 
-      expect(find.text('NEW BUILD'), findsOneWidget);
-      expect(find.text('Update available'), findsOneWidget);
-      expect(find.text('ONSET build 72 is ready.'), findsOneWidget);
+      expect(find.text('ONSET'), findsOneWidget);
+      expect(find.text('UPDATE'), findsOneWidget);
+      expect(find.text('68'), findsOneWidget);
+      expect(find.text('72'), findsOneWidget);
+      expect(find.text('38.0 MB'), findsOneWidget);
       expect(
-        find.text(
-          'Installed: build 68 · 38.0 MB · Verified with SHA-256 before installing',
-        ),
+        find.textContaining('Chat waits', findRichText: true),
         findsOneWidget,
       );
-      expect(find.text(_release.notes), findsOneWidget);
+      expect(
+        find.text('Verified with SHA-256 before installing'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.text('Later'));
       await tester.pumpAndSettle();
       verify(() => updater.postpone(_release)).called(1);
-      expect(find.text('Update available'), findsNothing);
+      expect(find.text('Low-latency Twitch'), findsNothing);
+    });
+
+    testWidgets('${size.width.toInt()}×${size.height.toInt()}: long notes '
+        'scroll, the top and Later stay', (tester) async {
+      await pumpOffer(tester, size, release: _long);
+      expect(tester.takeException(), isNull);
+      final last = find.textContaining('Point 40', findRichText: true);
+      expect(find.text('UPDATE').hitTestable(), findsOneWidget);
+      expect(find.text('Later').hitTestable(), findsOneWidget);
+      expect(last.hitTestable(), findsNothing);
+
+      await tester.scrollUntilVisible(
+        last,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      expect(last.hitTestable(), findsOneWidget);
+      expect(find.text('UPDATE').hitTestable(), findsOneWidget);
+      expect(find.text('Later').hitTestable(), findsOneWidget);
     });
   }
 
-  testWidgets('on a phone, back answers "Later" too', (tester) async {
+  testWidgets('short notes: the sheet fits them, no room left over', (
+    tester,
+  ) async {
+    await pumpOffer(tester, const Size(390, 844));
+    final sheet = tester.getRect(find.byType(UpdateSheet));
+    expect(sheet.height, lessThan(844 * 0.88));
+  });
+
+  testWidgets('back answers "Later" too', (tester) async {
     await pumpOffer(tester, const Size(390, 844));
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
     verify(() => updater.postpone(_release)).called(1);
-    expect(find.text('Update available'), findsNothing);
+    expect(find.text('Low-latency Twitch'), findsNothing);
   });
 
   testWidgets('the release notes page: versions, dates, points', (

@@ -8,6 +8,7 @@ import 'package:onset/screens/vod/widgets/video_glyph.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/image_size.dart';
+import 'package:onset/widgets/festive/festive_thumb.dart';
 import 'package:onset/widgets/motion/press_scale.dart';
 import 'package:onset/widgets/onset_cached_network_image.dart';
 import 'package:onset/widgets/onset_photo_view_dialog.dart';
@@ -358,76 +359,84 @@ class _VideoPicture extends StatelessWidget {
     );
     return AspectRatio(
       aspectRatio: 16 / 9,
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: colors.well),
-            if (url == null)
-              placeholder
-            else
-              Semantics(
-                container: true,
-                image: true,
-                label: context.l10n.profileThumbnail,
-                onLongPressHint: context.l10n.streamEnlargeHint,
-                child: GestureDetector(
-                  onLongPress: () {
-                    HapticFeedback.lightImpact();
-                    showDialog(
-                      context: context,
-                      builder: (context) => OnsetPhotoViewDialog(imageUrl: url),
-                    );
-                  },
-                  child: LayoutBuilder(
-                    builder: (context, constraints) => OnsetCachedNetworkImage(
-                      imageUrl: url,
-                      fit: BoxFit.cover,
-                      memCacheWidth: imagePixelWidth(
-                        constraints.maxWidth,
-                        MediaQuery.devicePixelRatioOf(context),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: borderRadius,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: colors.well),
+                if (url == null)
+                  placeholder
+                else
+                  Semantics(
+                    container: true,
+                    image: true,
+                    label: context.l10n.profileThumbnail,
+                    onLongPressHint: context.l10n.streamEnlargeHint,
+                    child: GestureDetector(
+                      onLongPress: () {
+                        HapticFeedback.lightImpact();
+                        showDialog(
+                          context: context,
+                          builder: (context) =>
+                              OnsetPhotoViewDialog(imageUrl: url),
+                        );
+                      },
+                      child: LayoutBuilder(
+                        builder: (context, constraints) =>
+                            OnsetCachedNetworkImage(
+                              imageUrl: url,
+                              fit: BoxFit.cover,
+                              memCacheWidth: imagePixelWidth(
+                                constraints.maxWidth,
+                                MediaQuery.devicePixelRatioOf(context),
+                              ),
+                              placeholder: (context, url) =>
+                                  SkeletonLoader(borderRadius: borderRadius),
+                              errorWidget: (context, _, _) => placeholder,
+                            ),
                       ),
-                      placeholder: (context, url) =>
-                          SkeletonLoader(borderRadius: borderRadius),
-                      errorWidget: (context, _, _) => placeholder,
                     ),
                   ),
-                ),
-              ),
-            InsetHairline(borderRadius: borderRadius),
-            if (chips.isNotEmpty)
-              Positioned(
-                left: inset,
-                top: inset,
-                child: Row(spacing: 4, children: chips),
-              ),
-            Positioned(
-              right: inset,
-              bottom: progress == null ? inset : inset + 3,
-              child: VideoCardChip(
-                large: large,
-                ring: false,
-                child: Text(lengthLabel),
-              ),
-            ),
-            if (progress != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 3,
-                child: ColoredBox(
-                  color: const Color(0x2EFFFFFF),
-                  child: FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: progress.clamp(0.0, 1.0),
-                    child: ColoredBox(color: context.onsetColors.live),
+                InsetHairline(borderRadius: borderRadius),
+                Positioned(
+                  right: inset,
+                  bottom: progress == null ? inset : inset + 3,
+                  child: VideoCardChip(
+                    large: large,
+                    ring: false,
+                    child: Text(lengthLabel),
                   ),
                 ),
-              ),
-          ],
-        ),
+                if (progress != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 3,
+                    child: ColoredBox(
+                      color: const Color(0x2EFFFFFF),
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: progress.clamp(0.0, 1.0),
+                        child: ColoredBox(color: context.onsetColors.live),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (url != null) FestiveThumbDecor(id: 'video-$url', radius: radius),
+          if (chips.isNotEmpty)
+            Positioned(
+              left: inset,
+              top: inset,
+              child: Row(spacing: 4, children: chips),
+            ),
+        ],
       ),
     );
   }

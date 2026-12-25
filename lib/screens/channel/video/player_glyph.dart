@@ -27,6 +27,7 @@ enum PlayerGlyphKind {
   eyeOff,
   close,
   share,
+  grid,
 }
 
 class PlayerGlyph extends StatelessWidget {
@@ -143,6 +144,12 @@ class _PlayerGlyphPainter extends CustomPainter {
               ..close(),
             stroke,
           );
+      case PlayerGlyphKind.grid:
+        canvas
+          ..drawRRect(box(4, 4, 7, 7, 1.8), stroke)
+          ..drawRRect(box(13, 4, 7, 7, 1.8), stroke)
+          ..drawRRect(box(4, 13, 7, 7, 1.8), stroke)
+          ..drawRRect(box(13, 13, 7, 7, 1.8), stroke);
       case PlayerGlyphKind.videos:
         canvas
           ..drawRRect(box(3.5, 7, 17, 12, 2), stroke)

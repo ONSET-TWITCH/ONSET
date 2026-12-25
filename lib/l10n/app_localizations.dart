@@ -1640,6 +1640,18 @@ abstract class AppLocalizations {
   /// **'Keeps a playing video in a floating window when you leave the app.'**
   String get settingsAutoPipDetail;
 
+  /// Settings › Video › Playback: switch that makes the back button shrink a live stream into the in-app mini player instead of closing it (Android).
+  ///
+  /// In en, this message translates to:
+  /// **'Back button opens the mini player'**
+  String get settingsMiniPlayerOnBack;
+
+  /// Settings › Video › Playback: what « Back button opens the mini player » does.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps a live stream playing in a small window while you browse the app.'**
+  String get settingsMiniPlayerOnBackDetail;
+
   /// Settings › Video: the group about the controls drawn over the video.
   ///
   /// In en, this message translates to:
@@ -3188,12 +3200,6 @@ abstract class AppLocalizations {
   /// **'Couldn’t download the update.'**
   String get updateDownloadFailed;
 
-  /// Update dialog: the build installed now (in a line with the size and the check).
-  ///
-  /// In en, this message translates to:
-  /// **'Installed: build {build}'**
-  String updateInstalledBuild({required int build});
-
   /// Update dialog: the download size, in megabytes.
   ///
   /// In en, this message translates to:
@@ -3211,18 +3217,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update available'**
   String get updateAvailable;
-
-  /// Update dialog: the small capitals above the title.
-  ///
-  /// In en, this message translates to:
-  /// **'NEW BUILD'**
-  String get updateNewBuild;
-
-  /// Update dialog: the build that can be installed.
-  ///
-  /// In en, this message translates to:
-  /// **'ONSET build {build} is ready.'**
-  String updateReady({required int build});
 
   /// Update dialog: downloads and installs the update.
   ///
@@ -3253,6 +3247,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{received} / {total} MB'**
   String updateProgress({required double received, required double total});
+
+  /// Update sheet: the line under ONSET, next to its icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Low-latency Twitch'**
+  String get updateTagline;
+
+  /// Update sheet: small capitals over the installed build number.
+  ///
+  /// In en, this message translates to:
+  /// **'INSTALLED'**
+  String get updateStatInstalled;
+
+  /// Update sheet: small capitals over the new build number.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW'**
+  String get updateStatNew;
+
+  /// Update sheet: small capitals over the download size.
+  ///
+  /// In en, this message translates to:
+  /// **'SIZE'**
+  String get updateStatSize;
+
+  /// Update sheet: what a screen reader calls the progress ring that stops the download.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the download'**
+  String get updateStop;
+
+  /// Update sheet and chat pill: how much of the update is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String updatePercent({required int percent});
+
+  /// The small chat pill that says an ONSET update is ready, next to the ONSET icon (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updatePill;
 
   /// What a screen reader says for a stream card's preview picture. name is the channel's display name.
   ///
@@ -6196,6 +6232,12 @@ abstract class AppLocalizations {
   /// **'Slow frames'**
   String get latencyStatsSlowFrames;
 
+  /// Stats panel: the row showing the HTTP status of the last minute-watched event sent to Twitch (204 means the watch was counted, so channel points and the watch streak advance).
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get latencyStatsWatch;
+
   /// Stats panel, Auto latency row: off for this stream (« désactivée » agrees with « latence »). Lower case.
   ///
   /// In en, this message translates to:
@@ -6429,12 +6471,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clip thumbnail'**
   String get clipCreateThumbnail;
-
-  /// The title of the in-app twitch.tv page of the clip editor.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit clip'**
-  String get clipCreateEditorTitle;
 
   /// Error message. Create clip sheet, failed: the login lacks the permission.
   ///
@@ -10355,7 +10391,7 @@ abstract class AppLocalizations {
   /// Under the watch streak in the channel points sheet.
   ///
   /// In en, this message translates to:
-  /// **'Twitch counts streaks. Watching in this app may not count toward them.'**
+  /// **'Twitch counts streaks. Watch each of the channel’s streams to keep yours going.'**
   String get pointsStreakNote;
 
   /// A toggle under the watch streak card that shows or hides a short explanation of how Twitch counts streaks.
@@ -10367,7 +10403,7 @@ abstract class AppLocalizations {
   /// The explanation shown when the viewer opens “Where’s my streak?”.
   ///
   /// In en, this message translates to:
-  /// **'Twitch counts the live streams you watch in a row on this channel. A streak shows up here once Twitch has counted it, which can take a few minutes after a stream starts. If you miss a stream, the streak is suspended until the next one, and watching that one live saves it.'**
+  /// **'Twitch counts the live streams you watch in a row on this channel. A streak shows up here once Twitch has counted it, which can take a few minutes after a stream starts. If you miss a stream, the streak is suspended until the next one, and watching that one live saves it. A channel can also turn streaks off, and then none starts there.'**
   String get streakHelpBody;
 
   /// Error message. The channel points sheet when Twitch refuses the bonus to the app.
@@ -11918,7 +11954,7 @@ abstract class AppLocalizations {
   /// How to earn points: the note at the end.
   ///
   /// In en, this message translates to:
-  /// **'Each channel sets its own amounts. Watching in this app may not count everywhere it would on Twitch.'**
+  /// **'Each channel sets its own amounts.'**
   String get pointsEarnNote;
 
   /// Settings › Chat › Channel points: brings back the intro card in the points sheet.
@@ -11938,6 +11974,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The intro will show again.'**
   String get settingsPointsIntroReset;
+
+  /// Settings › Chat › Channel points: switch that collects the periodic bonus chest on its own when it appears, like the 7TV/FFZ browser extensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect the bonus automatically'**
+  String get settingsAutoClaimBonus;
+
+  /// Settings › Chat: the line under Collect the bonus automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'When the bonus appears, ONSET collects it for you without a tap.'**
+  String get settingsAutoClaimBonusDetail;
 
   /// The one-time feedback prompt's title (after a dozen app opens).
   ///
@@ -12761,6 +12809,12 @@ abstract class AppLocalizations {
   /// **'Share in chat'**
   String get streakShareInChat;
 
+  /// Channel points sheet: title of the dialog that asks for an optional message before sharing the watch streak in chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your watch streak in chat?'**
+  String get streakShareDialogTitle;
+
   /// Snack bar once the viewer's watch streak milestone was shared in chat.
   ///
   /// In en, this message translates to:
@@ -12953,10 +13007,10 @@ abstract class AppLocalizations {
   /// **'Log in to see your progress and claim rewards.'**
   String get dropsSignInForProgress;
 
-  /// Note in the Drops card explaining how Twitch counts Drop progress.
+  /// Note at the bottom of the Drops card: Twitch counts Drop progress in one channel at a time.
   ///
   /// In en, this message translates to:
-  /// **'Twitch counts Drop progress from its own player, so watching in ONSET may not add to it. You can only earn progress in one channel at a time.'**
+  /// **'You can only earn Drop progress in one channel at a time.'**
   String get dropsProgressNote;
 
   /// Button in the Drops card that opens the publisher’s page to link a game account, needed before claiming.
@@ -14176,16 +14230,76 @@ abstract class AppLocalizations {
   /// **'Name your clip in ONSET'**
   String get clipCreateRenameDetail;
 
-  /// Row on a clip that was just made: it opens twitch.tv’s clip editor to choose the moment.
+  /// Row on a clip that was just made, and in the manage sheet of a clip you made: it opens ONSET’s trim editor to choose the moment.
   ///
   /// In en, this message translates to:
   /// **'Trim'**
   String get clipCreateTrim;
 
+  /// Clip trim editor: screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim clip'**
+  String get clipTrimTitle;
+
+  /// Clip trim editor: length of the selected moment, in seconds with one decimal.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String clipTrimLength({required double seconds});
+
+  /// Clip trim editor: label above the clip title field.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get clipTrimTitleLabel;
+
+  /// Clip trim editor: button that saves the trimmed clip on Twitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get clipTrimPublish;
+
+  /// Clip trim editor: snackbar after Twitch saved the clip.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clip was published.'**
+  String get clipTrimPublished;
+
+  /// Clip trim editor: snackbar when Twitch refused or failed to save the trim.
+  ///
+  /// In en, this message translates to:
+  /// **'Twitch couldn’t save the trim. Try again.'**
+  String get clipTrimFailed;
+
+  /// Clip trim editor: shown when the clip could not be opened: still being made, deleted, or no network.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open this clip. Twitch may still be preparing it: try again in a moment.'**
+  String get clipTrimUnavailable;
+
+  /// Clip trim editor: screen-reader label of the start handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip start'**
+  String get clipTrimStart;
+
+  /// Clip trim editor: screen-reader label of the end handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip end'**
+  String get clipTrimEnd;
+
+  /// Clip trim editor: screen-reader label of the selected moment on the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip moment, drag to move it'**
+  String get clipTrimSelection;
+
   /// Second line of the Trim row.
   ///
   /// In en, this message translates to:
-  /// **'Choose the moment in the twitch.tv clip editor'**
+  /// **'Choose the exact moment to keep'**
   String get clipCreateTrimDetail;
 
   /// Row that picks a new profile picture and sends it to Twitch.
@@ -14331,6 +14445,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Timeout length for a right swipe'**
   String get modToolsSwipeTimeoutLength;
+
+  /// Title of the in-app page listing the viewer’s Twitch Drops, opened from Settings › Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Drops and rewards'**
+  String get settingsPageDrops;
+
+  /// Screen-reader name of the two-option switch at the top of the Drops page (Inventory, All campaigns).
+  ///
+  /// In en, this message translates to:
+  /// **'Drops view'**
+  String get dropsTabsLabel;
+
+  /// Option of the Drops page’s switch: the viewer’s Drops in progress and the rewards obtained.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get dropsTabInventory;
+
+  /// Option of the Drops page’s switch: every open Drops campaign.
+  ///
+  /// In en, this message translates to:
+  /// **'All campaigns'**
+  String get dropsTabCampaigns;
+
+  /// Group label above the Drops campaigns the viewer is making progress on.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get dropsInProgress;
+
+  /// Group label above the Drops rewards the viewer already received.
+  ///
+  /// In en, this message translates to:
+  /// **'Obtained'**
+  String get dropsObtained;
+
+  /// Shown in the In progress group when the viewer has no Drop in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'No Drops in progress.'**
+  String get dropsNoneInProgress;
+
+  /// Shown in the Obtained group when the viewer has no reward yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No rewards obtained yet.'**
+  String get dropsNoneObtained;
+
+  /// Shown on the All campaigns tab when Twitch lists no campaign.
+  ///
+  /// In en, this message translates to:
+  /// **'No open campaigns right now.'**
+  String get dropsNoCampaigns;
+
+  /// Error message. Shown on the Drops page when Twitch did not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your Drops. Pull down to refresh.'**
+  String get dropsLoadFailed;
+
+  /// Under a Drop’s progress bar: how much of the required watch time is done.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {hours, plural, one{{hours} hour} other{{hours} hours}}'**
+  String dropsWatchHours({required int percent, required int hours});
+
+  /// Under a Drop’s progress bar when the required watch time is not whole hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {minutes, plural, one{{minutes} minute} other{{minutes} minutes}}'**
+  String dropsWatchMinutes({required int percent, required int minutes});
+
+  /// Screen-reader value of a Drop’s progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String dropsProgressValue({required int percent});
+
+  /// Screen-reader label of the Claim button of a Drop; the name is the reward’s.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim {name}'**
+  String dropsClaimName({required String name});
+
+  /// Badge on an obtained reward whose game account is not linked yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection required'**
+  String get dropsConnectionRequired;
+
+  /// Under a campaign on the All campaigns tab: its start and end dates, already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'From {start} to {end}'**
+  String dropsCampaignDates({required String start, required String end});
+
+  /// Row at the bottom of the Drops page that opens Twitch’s own Drops inventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on twitch.tv'**
+  String get dropsOpenOnTwitch;
+
+  /// In the channel’s Drops card: Twitch counts the viewer’s Drop watch time on this channel; current and required are minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Twitch is counting your Drops here · {current}/{required} min'**
+  String dropsSessionHere({required int current, required int required});
+
+  /// In the channel’s Drops card: Twitch counts the viewer’s Drop watch time on another channel, named by its login.
+  ///
+  /// In en, this message translates to:
+  /// **'Twitch is counting your Drops on {channel}'**
+  String dropsSessionElsewhere({required String channel});
+
+  /// In the channel’s Drops card when Twitch counts no Drop watch time for the viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Twitch isn’t counting Drops for you right now'**
+  String get dropsSessionNone;
+
+  /// Under a campaign on the All campaigns tab: the watch time it asks for, in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch {minutes} min'**
+  String dropsRequirementWatch({required int minutes});
+
+  /// Under a campaign on the All campaigns tab: the number of subscriptions it asks for.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} subscription} other{{count} subscriptions}}'**
+  String dropsRequirementSubs({required int count});
+
+  /// Multistream screen: title. Several live streams play at once in a grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Multistream'**
+  String get multistreamTitle;
+
+  /// Video settings sheet: second line of the row that opens the multistream screen with this channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch up to 4 streams at once'**
+  String get multistreamOpenDetail;
+
+  /// Multistream screen: button that adds one of the viewer's followed live channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a stream'**
+  String get multistreamAdd;
+
+  /// Multistream screen: button on a tile that closes that channel's stream.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String multistreamRemove({required String name});
+
+  /// Multistream screen: screen-reader label of a silent tile; tapping it gives that stream the sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to {name}'**
+  String multistreamListen({required String name});
+
+  /// Multistream screen: screen-reader label of the tile whose sound is playing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, with sound'**
+  String multistreamHeard({required String name});
+
+  /// Multistream add sheet: shown when no followed channel can be added.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the channels you follow are live right now.'**
+  String get multistreamNoneLive;
+
+  /// Multistream add sheet: shown when the followed live channels failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the channels you follow.'**
+  String get multistreamLoadFailed;
+
+  /// The ONSET update notifications. An Android notification channel's name, listed in the system's settings for the app: short, sentence case.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get notifChannelUpdates;
+
+  /// The ONSET update notifications. An Android notification channel's description, under its name in the system's settings: one sentence, no final full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'When a new version of ONSET is ready'**
+  String get notifChannelUpdatesDescription;
+
+  /// Notification title when a new ONSET build was published.
+  ///
+  /// In en, this message translates to:
+  /// **'ONSET update available'**
+  String get updatePushTitle;
+
+  /// Notification text under updatePushTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open ONSET to install it.'**
+  String get updatePushBody;
+
+  /// Clip trim editor: shown when Twitch refuses to publish, with Twitch's own message (in English).
+  ///
+  /// In en, this message translates to:
+  /// **'Twitch refused: {reason}'**
+  String clipTrimRefused({required String reason});
+
+  /// General settings, Theme group: switch for the temporary holiday decorations.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday effects'**
+  String get settingsFestiveEffects;
+
+  /// Detail under settingsFestiveEffects. Short sentence, no final full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday scene on Home, decorated thumbnails, and a holiday launch, until January 3'**
+  String get settingsFestiveEffectsDetail;
+
+  /// Shown under the snow globe during the holiday launch film.
+  ///
+  /// In en, this message translates to:
+  /// **'Happy holidays'**
+  String get festiveGreeting;
+
+  /// Written over the fireworks at midnight on New Year and at the launch until January 3rd.
+  ///
+  /// In en, this message translates to:
+  /// **'Happy New Year'**
+  String get newYearGreeting;
+
+  /// Pill shown in the last seconds of the year. seconds is the countdown, always last.
+  ///
+  /// In en, this message translates to:
+  /// **'2027 in {seconds}'**
+  String newYearCountdown({required int seconds});
+
+  /// Hint under the midnight show: a tap anywhere ends it.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to skip'**
+  String get newYearSkip;
+
+  /// Clip trim editor: shown when the viewer's twitch.tv session has ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in again to publish your clip.'**
+  String get clipTrimSignedOut;
+
+  /// Clip trim editor: shown when Twitch refuses because the clip's editing window is over.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip is too old to trim: Twitch only allows it shortly after the clip is made.'**
+  String get clipTrimTooOld;
+
+  /// One-time tip beside the new multistream button of the live player.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch up to four live streams at once.'**
+  String get coachMarkMultistream;
+
+  /// Long-press menu of a live card: opens this live in the multistream screen to add others beside it.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch in multistream'**
+  String get userActionsMultistream;
 }
 
 class _AppLocalizationsDelegate

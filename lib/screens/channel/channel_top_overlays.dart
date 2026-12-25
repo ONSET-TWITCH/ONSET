@@ -15,9 +15,11 @@ import 'package:onset/screens/channel/hype_train/widgets/hype_train_slot.dart';
 import 'package:onset/screens/channel/hype_train/widgets/hype_train_tokens.dart';
 import 'package:onset/screens/channel/hype_train/widgets/hype_train_video_pill.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
+import 'package:onset/stores/update_offer_store.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/link_router.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
+import 'package:onset/widgets/update_pill.dart';
 
 /// Whether the keyboard is up, from the [ChannelKeyboardScope] above (a
 /// dependency: the overlays follow it coming up and going away). Without
@@ -156,7 +158,10 @@ class ChannelChatTopOverlay extends StatefulWidget {
     this.bottomBarHeight = 0,
     this.goals,
     this.onDismissGoal,
+    this.updates,
   });
+
+  final UpdateOfferStore? updates;
 
   final List<CreatorGoal> Function()? goals;
   final ValueChanged<String>? onDismissGoal;
@@ -252,6 +257,11 @@ class _ChannelChatTopOverlayState extends State<ChannelChatTopOverlay> {
           // On a phone the highlight stays one line under a running train,
           // and while typing.
           final highlightsCompact = compact || (!wide && (trainUp || typing));
+          final tiers = [
+            trainUp,
+            showHighlights && highlights.visible,
+            widget.goals?.call().isNotEmpty ?? false,
+          ].where((up) => up).length;
           final chatOnly = !settings.showVideo;
           final top =
               (chatOnly ? context.safePaddingTop : 0) +
@@ -319,6 +329,24 @@ class _ChannelChatTopOverlayState extends State<ChannelChatTopOverlay> {
                         CreatorGoalBanner(
                           goals: goals,
                           onDismiss: widget.onDismissGoal,
+                        ),
+                      if (widget.updates case final updates?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Align(
+                            alignment: tiers >= 3
+                                ? AlignmentDirectional.centerEnd
+                                : Alignment.center,
+                            child: UpdatePill(
+                              store: updates,
+                              compact: tiers >= 3 || typing,
+                              hold:
+                                  typing ||
+                                  (hypeTrain?.expanded ?? false) ||
+                                  (highlights?.current?.kind.shortLived ??
+                                      false),
+                            ),
+                          ),
                         ),
                     ],
                   ),

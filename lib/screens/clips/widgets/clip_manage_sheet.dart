@@ -3,41 +3,62 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide Clip;
 import 'package:flutter/services.dart';
 import 'package:onset/apis/twitch_account_gql_service.dart';
+import 'package:onset/apis/twitch_clip_service.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/clip.dart';
 import 'package:onset/models/profile_edit.dart';
+import 'package:onset/screens/clips/clip_trim_screen.dart';
 import 'package:onset/screens/vod/widgets/video_glyph.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
 import 'package:onset/widgets/sheet/sheet_glyph.dart';
 
 class ClipManageActions {
-  const ClipManageActions({required this.rename, required this.delete});
+  const ClipManageActions({
+    required this.rename,
+    required this.delete,
+    this.trim,
+  });
 
   factory ClipManageActions.of(
     TwitchAccountGqlService service, {
     required String Function() token,
+    TwitchClipService? clips,
   }) => ClipManageActions(
     rename: (slug, title) =>
         service.renameClip(slug: slug, title: title, authToken: token()),
     delete: (slug) => service.deleteClip(slug: slug, authToken: token()),
+    trim: switch (clips) {
+      final clips? => (context, slug) => openClipTrim(
+        context,
+        slug: slug,
+        clips: clips,
+        account: service,
+        authToken: token(),
+      ),
+      null => null,
+    },
   );
 
   final Future<AccountEditResult<String>> Function(String slug, String title)
   rename;
   final Future<AccountEditOutcome> Function(String slug) delete;
+  final Future<bool> Function(BuildContext context, String slug)? trim;
 }
 
-enum ClipChange { renamed, deleted }
+enum ClipChange { renamed, trimmed, deleted }
 
 Future<ClipChange?> showClipManageSheet(
   BuildContext context, {
   required String slug,
   required String title,
   required ClipManageActions actions,
+  bool canTrim = false,
 }) async {
+  final trim = canTrim ? actions.trim : null;
   final choice = await showOnsetSheet<ClipChange>(
     context: context,
-    builder: (sheetContext) => _ClipManageSheet(title: title),
+    builder: (sheetContext) =>
+        _ClipManageSheet(title: title, canTrim: trim != null),
   );
   if (choice == null || !context.mounted) return null;
   return switch (choice) {
@@ -47,9 +68,16 @@ Future<ClipChange?> showClipManageSheet(
       title: title,
       rename: actions.rename,
     ),
+    ClipChange.trimmed => _trimClip(context, slug: slug, trim: trim!),
     ClipChange.deleted => _deleteClip(context, slug: slug, actions: actions),
   };
 }
+
+Future<ClipChange?> _trimClip(
+  BuildContext context, {
+  required String slug,
+  required Future<bool> Function(BuildContext context, String slug) trim,
+}) async => await trim(context, slug) ? ClipChange.trimmed : null;
 
 Future<ClipChange?> renameClip(
   BuildContext context, {
@@ -108,9 +136,10 @@ Future<ClipChange?> _deleteClip(
 }
 
 class _ClipManageSheet extends StatelessWidget {
-  const _ClipManageSheet({required this.title});
+  const _ClipManageSheet({required this.title, required this.canTrim});
 
   final String title;
+  final bool canTrim;
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +165,14 @@ class _ClipManageSheet extends StatelessWidget {
           end: SheetRowEnd.chevron,
           onTap: () => Navigator.pop(context, ClipChange.renamed),
         ),
+        if (canTrim)
+          SheetRow(
+            key: ClipManageKeys.trim,
+            leading: VideoGlyph(VideoGlyphKind.clip, color: colors.text),
+            label: l.clipCreateTrim,
+            end: SheetRowEnd.chevron,
+            onTap: () => Navigator.pop(context, ClipChange.trimmed),
+          ),
         SheetRow(
           key: ClipManageKeys.delete,
           glyph: SheetGlyphKind.trash,
@@ -151,6 +188,7 @@ class _ClipManageSheet extends StatelessWidget {
 
 abstract final class ClipManageKeys {
   static const rename = ValueKey('clip-manage-rename');
+  static const trim = ValueKey('clip-manage-trim');
   static const delete = ValueKey('clip-manage-delete');
   static const save = ValueKey('clip-rename-save');
   static const confirmDelete = ValueKey('clip-delete-confirm');

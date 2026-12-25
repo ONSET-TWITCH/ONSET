@@ -12,6 +12,7 @@ enum NewFeature {
   landscapeAlerts,
   cast,
   floatingPlayer,
+  multistream,
 }
 
 class NewFeaturePill extends StatelessWidget {

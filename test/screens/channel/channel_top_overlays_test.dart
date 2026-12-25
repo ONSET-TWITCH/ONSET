@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:onset/apis/twitch_hype_train_service.dart';
 import 'package:onset/models/community_highlight_event.dart';
+import 'package:onset/models/creator_goal.dart';
 import 'package:onset/models/hype_train.dart';
 import 'package:onset/models/hype_train_event.dart';
+import 'package:onset/models/onset_release.dart';
 import 'package:onset/screens/channel/channel_top_overlays.dart';
 import 'package:onset/screens/channel/chat/gift_bomb_tracker.dart';
 import 'package:onset/screens/channel/chat/incoming_raid.dart';
@@ -19,11 +21,16 @@ import 'package:onset/screens/channel/hype_train/widgets/hype_train_slot.dart';
 import 'package:onset/screens/channel/hype_train/widgets/hype_train_tokens.dart';
 import 'package:onset/screens/channel/hype_train/widgets/hype_train_video_pill.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
+import 'package:onset/services/onset_updater.dart';
+import 'package:onset/stores/update_offer_store.dart';
+import 'package:onset/widgets/update_pill.dart';
 
 import '../../helpers/community_highlights_harness.dart' as ch;
 import 'hype_train/widgets/hype_train_widget_harness.dart';
 
 class MockChatTabsStore extends Mock implements ChatTabsStore {}
+
+class _MockUpdater extends Mock implements OnsetUpdater {}
 
 HtHarness running() => HtHarness(
   snapshot: HtOngoingSnapshot(
@@ -450,6 +457,8 @@ void main() {
       double width = 360,
       double height = 420,
       FocusNode? focus,
+      UpdateOfferStore? updates,
+      List<CreatorGoal> Function()? goals,
     }) => Align(
       alignment: Alignment.topRight,
       child: SizedBox(
@@ -465,11 +474,105 @@ void main() {
               chatTabsStore: tabs,
               chatInputFocus: focus,
               bottomBarHeight: 56,
+              updates: updates,
+              goals: goals,
             ),
           ],
         ),
       ),
     );
+
+    UpdateOfferStore updateOffer() => UpdateOfferStore(_MockUpdater())
+      ..offer(
+        const UpdateAvailable(
+          OnsetRelease(
+            build: 2070,
+            tag: 'build-2070',
+            notes: '',
+            apkAssetId: 1,
+            shaAssetId: 2,
+            apkSize: 1,
+          ),
+          2066,
+        ),
+      )
+      ..markAnnounced();
+
+    UpdatePill pill(WidgetTester tester) =>
+        tester.widget<UpdatePill>(find.byType(UpdatePill));
+
+    testWidgets('the update pill goes under the train and the highlight', (
+      tester,
+    ) async {
+      await start(tester);
+      final train = running();
+      await pumpAt(
+        tester,
+        const Size(360, 740),
+        chat(train: train, updates: updateOffer()),
+      );
+      expect(
+        tester.getTopLeft(find.byType(UpdatePill)).dy,
+        greaterThan(tester.getBottomLeft(find.byType(HighlightSlot)).dy),
+      );
+      expect(pill(tester).compact, isFalse);
+      expect(pill(tester).hold, isFalse);
+      expect(tester.takeException(), isNull);
+      await train.close(tester);
+    });
+
+    testWidgets('with three tiers up the update pill is the logo alone', (
+      tester,
+    ) async {
+      await start(tester);
+      final train = running();
+      await pumpAt(
+        tester,
+        const Size(360, 740),
+        chat(
+          train: train,
+          updates: updateOffer(),
+          goals: () => const [
+            CreatorGoal(
+              id: 'g',
+              kind: CreatorGoalKind.subs,
+              state: CreatorGoalState.active,
+              description: 'Subs',
+              current: 812,
+              target: 1000,
+            ),
+          ],
+        ),
+      );
+      expect(pill(tester).compact, isTrue);
+      expect(tester.takeException(), isNull);
+      await train.close(tester);
+    });
+
+    testWidgets('typing holds the update pill, folded', (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await start(tester);
+      await pumpAt(
+        tester,
+        const Size(360, 740),
+        Column(
+          children: [
+            Expanded(
+              child: chat(focus: focus, updates: updateOffer()),
+            ),
+            TextField(focusNode: focus),
+          ],
+        ),
+      );
+      expect(pill(tester).hold, isFalse);
+      focus.requestFocus();
+      await tester.pump();
+      await tester.pump();
+      expect(focus.hasFocus, isTrue);
+      expect(pill(tester).hold, isTrue);
+      expect(pill(tester).compact, isTrue);
+    });
 
     HighlightSlot slot(WidgetTester tester) =>
         tester.widget<HighlightSlot>(find.byType(HighlightSlot));

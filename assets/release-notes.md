@@ -1,5 +1,34 @@
 <!-- ONSET release notes: one "## v1.2.0" entry per version, newest first, its date on the next line. -->
 
+## v1.3.3
+
+December 25, 2026
+
+Watch up to four streams at once, trim your clips without leaving ONSET, follow your Drops in one place, and see the new year in at midnight.
+
+### New
+
+- **Multistream:** watch up to four live streams on one screen and tap the one you want to hear. Start it from the multistream button in the player, or press and hold a live channel’s card.
+- **Trim your clips in ONSET:** right after you make a clip, choose its start, its end and its title, then publish it. The twitch.tv editor no longer opens.
+- **Drops and rewards page** in `Settings › Account`: your Drops in progress, the rewards you have, and every open campaign. Claim a reward there with one tap.
+- **Collect the bonus automatically:** turn it on in `Settings › Chat` and ONSET collects the bonus chest for you. It’s off by default.
+- **A show for 2027:** when your phone’s own clock turns to midnight on the last day of the year, Home counts down and lights up. If you’re watching something, a few seconds of fireworks play over the video instead, and the show waits for you on Home.
+- **Holiday effects** on Home until January 3: snow first, then a city under fireworks. A switch in `Settings › General` turns them off.
+
+### Improvements
+
+- The back button keeps the live stream playing in the mini player. You can change this in `Settings › Video`.
+- The Drops card on a channel shows your progress for each reward, and whether Twitch is counting your time there.
+- Watch time counts toward your streaks and Drops with every player, not only ONSET’s own.
+- You can add a message when you share your watch streak, and pick emotes for the rewards that ask for text.
+- [Android] The update window is new: it shows the size and the release notes, and the download carries on while you watch. A notification tells you when an update is out.
+
+### Fixes
+
+- The “Highlight my message” reward works.
+- A highlighted message from someone who is chatting for the first time is labeled as highlighted.
+- Pressing a volume key while a page closes no longer crashes ONSET.
+
 ## v1.3.2
 
 December 19, 2026

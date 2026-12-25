@@ -24,7 +24,8 @@ class PointsReward {
   ///
   /// The distinction matters because they are spent through different
   /// mutations: `redeemCommunityPointsCustomReward` takes custom rewards only,
-  /// and the built-in ones go through `unlockChosenSubscriberEmote` and
+  /// the highlighted message goes through `sendHighlightedChatMessage`, and
+  /// the other built-in ones through `unlockChosenSubscriberEmote` and
   /// friends, which need an emote chosen first.
   final String? automaticType;
 
@@ -52,10 +53,15 @@ class PointsReward {
 
   /// Whether this app can currently spend on it.
   ///
-  /// False for the built-in rewards: their mutations exist and were verified by
-  /// name, but each needs a picker this app does not have yet. Showing them
-  /// without a tap target is honest; offering one that cannot work is not.
-  bool get isRedeemable => !isAutomatic;
+  /// False for the built-in rewards other than the highlighted message: their
+  /// mutations exist and were verified by name, but each needs a picker this
+  /// app does not have yet. Showing them without a tap target is honest;
+  /// offering one that cannot work is not.
+  bool get isRedeemable => !isAutomatic || isHighlight;
+
+  bool get isHighlight => automaticType == highlightType;
+
+  static const highlightType = 'SEND_HIGHLIGHTED_MESSAGE';
 
   /// Whether [balance] is enough to redeem this.
   bool affordableWith(int? balance) => balance != null && balance >= cost;
@@ -116,6 +122,7 @@ class PointsReward {
       isEnabled: json['isEnabled'] as bool? ?? true,
       imageUrl: image is Map<String, dynamic> ? image['url'] as String? : null,
       automaticType: type,
+      requiresInput: type == highlightType,
     );
   }
 

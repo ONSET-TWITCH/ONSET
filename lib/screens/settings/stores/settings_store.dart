@@ -38,6 +38,7 @@ abstract class _SettingsStoreBase with Store {
   /// (`0xff9146ff`). Users who already picked a colour
   /// keep it — this only applies to fresh installs and to a settings reset.
   static const defaultAccentColor = 0xffc8ff3d;
+  static const defaultFestiveEffects = true;
 
   // Stream card defaults
   static const defaultShowThumbnails = true;
@@ -67,6 +68,10 @@ abstract class _SettingsStoreBase with Store {
   @JsonKey(defaultValue: defaultAccentColor)
   @observable
   var accentColor = defaultAccentColor;
+
+  @JsonKey(defaultValue: defaultFestiveEffects)
+  @observable
+  var festiveEffects = defaultFestiveEffects;
 
   // Stream card options
   @JsonKey(defaultValue: defaultShowThumbnails)
@@ -148,6 +153,10 @@ abstract class _SettingsStoreBase with Store {
   @JsonKey(defaultValue: false)
   @observable
   var pointsIntroSeen = false;
+
+  @JsonKey(defaultValue: false)
+  @observable
+  var autoClaimChannelPoints = false;
 
   @JsonKey(defaultValue: 0)
   @observable
@@ -238,6 +247,10 @@ abstract class _SettingsStoreBase with Store {
   @observable
   var languagePromptVersion = kLanguagePromptVersion;
 
+  @JsonKey(defaultValue: 0)
+  @observable
+  var newYearSeen = 0;
+
   /// The viewer chose [language] (the onboarding, the one-time question):
   /// the question is answered for good.
   @action
@@ -252,6 +265,7 @@ abstract class _SettingsStoreBase with Store {
   void resetGeneralSettings() {
     themeType = defaultThemeType;
     accentColor = defaultAccentColor;
+    festiveEffects = defaultFestiveEffects;
 
     largeStreamCard = defaultLargeStreamCard;
     showThumbnails = defaultShowThumbnails;
@@ -285,6 +299,7 @@ abstract class _SettingsStoreBase with Store {
   static const defaultBackgroundAudio = false;
   static const defaultBackgroundAudioHeadphonesOnly = false;
   static const defaultAutoPictureInPicture = true;
+  static const defaultMiniPlayerOnBack = true;
   static const defaultPlayerEngine = PlayerEngine.ivs;
   static const defaultLiveCatchUpMode = LiveCatchUpMode.speedUp;
 
@@ -390,6 +405,10 @@ abstract class _SettingsStoreBase with Store {
   @observable
   var autoPictureInPicture = defaultAutoPictureInPicture;
 
+  @JsonKey(defaultValue: defaultMiniPlayerOnBack)
+  @observable
+  var miniPlayerOnBack = defaultMiniPlayerOnBack;
+
   @JsonKey(
     defaultValue: defaultPlayerEngine,
     unknownEnumValue: PlayerEngine.ivs,
@@ -459,6 +478,7 @@ abstract class _SettingsStoreBase with Store {
     backgroundAudio = defaultBackgroundAudio;
     backgroundAudioHeadphonesOnly = defaultBackgroundAudioHeadphonesOnly;
     autoPictureInPicture = defaultAutoPictureInPicture;
+    miniPlayerOnBack = defaultMiniPlayerOnBack;
     playerEngine = defaultPlayerEngine;
     liveCatchUpMode = defaultLiveCatchUpMode;
     bufferProfile = defaultBufferProfile;

@@ -584,6 +584,7 @@ const notAppLabels = {
     'GIPHY',
     'GitHub',
     'Google Firebase',
+    'Firebase Cloud Messaging',
     'Google Play',
     'Off by default.',
     'While it is off, no crash reports, analytics, or performance data are '
@@ -626,6 +627,7 @@ const notAppLabels = {
     'GIPHY',
     'GitHub',
     'Google Firebase',
+    'Firebase Cloud Messaging',
     'Google Play',
     'Désactivé par défaut.',
     'Réglage désactivé, aucun rapport de plantage, aucune statistique ni '

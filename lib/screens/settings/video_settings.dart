@@ -141,6 +141,14 @@ class VideoSettings extends StatelessWidget {
                     onChanged: (newValue) =>
                         settingsStore.autoPictureInPicture = newValue,
                   ),
+                if (android)
+                  SettingsListSwitch(
+                    title: l.settingsMiniPlayerOnBack,
+                    subtitle: Text(l.settingsMiniPlayerOnBackDetail),
+                    value: settingsStore.miniPlayerOnBack,
+                    onChanged: (newValue) =>
+                        settingsStore.miniPlayerOnBack = newValue,
+                  ),
               ],
             ),
             SettingsGroup(

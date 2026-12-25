@@ -1,5 +1,34 @@
 <!-- Notes de version d’ONSET en français : la traduction de release-notes.md, version pour version (mêmes versions, sections, points et étiquettes [Android]/[iOS]). -->
 
+## v1.3.3
+
+25 décembre 2026
+
+Regardez jusqu’à quatre lives en même temps, coupez vos clips sans quitter ONSET, suivez vos Drops au même endroit et passez la nouvelle année à minuit.
+
+### Nouveautés
+
+- **Multi-live** : regardez jusqu’à quatre lives sur un seul écran et appuyez sur celui que vous voulez entendre. Lancez-le avec le bouton multi-live du lecteur, ou en appuyant longuement sur la carte d’une chaîne en live.
+- **Coupez vos clips dans ONSET** : juste après avoir créé un clip, choisissez son début, sa fin et son titre, puis publiez-le. L’éditeur de twitch.tv ne s’ouvre plus.
+- **Page « Drops et récompenses »** dans `Paramètres › Compte` : vos Drops en cours, les récompenses obtenues et toutes les campagnes ouvertes. Récupérez une récompense d’un appui.
+- **Récupérer le bonus automatiquement** : activez-le dans `Paramètres › Chat` et ONSET récupère le coffre bonus pour vous. C’est désactivé par défaut.
+- **Un spectacle pour 2027** : le 31 décembre à minuit, à l’heure de votre téléphone, l’accueil lance un compte à rebours et s’illumine. Si vous regardez quelque chose, quelques secondes de feu d’artifice passent sur la vidéo, et le spectacle vous attend sur l’accueil.
+- **Effets de fêtes** sur l’accueil jusqu’au 3 janvier : la neige d’abord, puis une ville sous les feux d’artifice. Un réglage dans `Paramètres › Général` les désactive.
+
+### Améliorations
+
+- Le bouton retour garde le live dans le mini-lecteur. Ce choix se change dans `Paramètres › Vidéo`.
+- La carte Drops d’une chaîne montre votre progression pour chaque récompense, et si Twitch y compte votre temps.
+- Le temps de visionnage compte pour vos séries et vos Drops avec tous les lecteurs, pas seulement celui d’ONSET.
+- Vous pouvez ajouter un message quand vous partagez votre série de visionnage, et choisir des emotes pour les récompenses qui demandent un texte.
+- [Android] La fenêtre de mise à jour est nouvelle : elle montre la taille et les notes de version, et le téléchargement continue pendant que vous regardez. Une notification vous prévient quand une mise à jour est sortie.
+
+### Corrections
+
+- La récompense « Mettre mon message en avant » fonctionne.
+- Le message mis en avant d’une personne qui écrit pour la première fois est bien indiqué comme mis en avant.
+- Appuyer sur une touche de volume pendant qu’une page se ferme ne fait plus planter ONSET.
+
 ## v1.3.2
 
 19 décembre 2026

@@ -30,6 +30,8 @@ class UserActionsModal extends StatelessWidget {
   /// Offers the channel's profile (not from the profile itself).
   final bool showProfile;
 
+  final VoidCallback? onMultistream;
+
   const UserActionsModal({
     super.key,
     required this.authStore,
@@ -39,6 +41,7 @@ class UserActionsModal extends StatelessWidget {
     this.showPinOption = false,
     this.isPinned,
     this.showProfile = true,
+    this.onMultistream,
   });
 
   @override
@@ -62,6 +65,17 @@ class UserActionsModal extends StatelessWidget {
                 userId: userId,
                 displayName: name,
               );
+            },
+          ),
+        if (onMultistream case final watch?)
+          SheetRow(
+            key: const ValueKey('watch-multistream'),
+            leading: const Icon(Icons.grid_view_rounded, size: 22),
+            label: l.userActionsMultistream,
+            detail: l.multistreamOpenDetail,
+            onTap: () {
+              Navigator.pop(context);
+              watch();
             },
           ),
         SheetRow(

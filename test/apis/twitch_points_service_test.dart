@@ -242,6 +242,36 @@ void main() {
       expect(sent['textInput'], 'Darude - Sandstorm');
     });
 
+    test('highlight my message goes through its own mutation', () async {
+      const reward = PointsReward(
+        id: 'h1',
+        title: 'Highlight my message',
+        cost: 250,
+        requiresInput: true,
+        automaticType: 'SEND_HIGHLIGHTED_MESSAGE',
+      );
+
+      await service.redeemReward(
+        channelId: '42',
+        reward: reward,
+        authToken: 'tok',
+        userInput: 'Look at me',
+      );
+
+      final query = body(requests.single)['query'] as String;
+      expect(query, contains('sendHighlightedChatMessage'));
+      expect(query, contains('SendHighlightedChatMessageInput!'));
+      expect(query, contains('error { code }'));
+      final sent = input(requests.single);
+      expect(sent, {
+        'channelID': '42',
+        'cost': 250,
+        'message': 'Look at me',
+        'transactionID': isA<String>(),
+      });
+      expect(sent['transactionID'], isNotEmpty);
+    });
+
     test('empty text is not sent, the prompt still is', () async {
       await service.redeemReward(
         channelId: '42',

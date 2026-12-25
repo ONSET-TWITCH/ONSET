@@ -140,6 +140,66 @@ mixin _$ChannelEventsStore on ChannelEventsStoreBase, Store {
     });
   }
 
+  late final _$_dropSessionKnownAtom = Atom(
+    name: 'ChannelEventsStoreBase._dropSessionKnown',
+    context: context,
+  );
+
+  bool get dropSessionKnown {
+    _$_dropSessionKnownAtom.reportRead();
+    return super._dropSessionKnown;
+  }
+
+  @override
+  bool get _dropSessionKnown => dropSessionKnown;
+
+  @override
+  set _dropSessionKnown(bool value) {
+    _$_dropSessionKnownAtom.reportWrite(value, super._dropSessionKnown, () {
+      super._dropSessionKnown = value;
+    });
+  }
+
+  late final _$_dropSessionAtom = Atom(
+    name: 'ChannelEventsStoreBase._dropSession',
+    context: context,
+  );
+
+  DropSession? get dropSession {
+    _$_dropSessionAtom.reportRead();
+    return super._dropSession;
+  }
+
+  @override
+  DropSession? get _dropSession => dropSession;
+
+  @override
+  set _dropSession(DropSession? value) {
+    _$_dropSessionAtom.reportWrite(value, super._dropSession, () {
+      super._dropSession = value;
+    });
+  }
+
+  late final _$_dropsInventoryAtom = Atom(
+    name: 'ChannelEventsStoreBase._dropsInventory',
+    context: context,
+  );
+
+  DropsInventory? get dropsInventory {
+    _$_dropsInventoryAtom.reportRead();
+    return super._dropsInventory;
+  }
+
+  @override
+  DropsInventory? get _dropsInventory => dropsInventory;
+
+  @override
+  set _dropsInventory(DropsInventory? value) {
+    _$_dropsInventoryAtom.reportWrite(value, super._dropsInventory, () {
+      super._dropsInventory = value;
+    });
+  }
+
   late final _$_weeklyRewardsAtom = Atom(
     name: 'ChannelEventsStoreBase._weeklyRewards',
     context: context,

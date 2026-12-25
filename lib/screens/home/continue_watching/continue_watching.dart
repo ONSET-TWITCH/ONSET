@@ -11,6 +11,8 @@ import 'package:onset/screens/vod/widgets/vod_card.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/image_size.dart';
+import 'package:onset/widgets/festive/festive.dart';
+import 'package:onset/widgets/festive/festive_thumb.dart';
 import 'package:onset/widgets/motion/press_scale.dart';
 import 'package:onset/widgets/onset_cached_network_image.dart';
 import 'package:onset/widgets/profile_picture.dart';
@@ -94,88 +96,94 @@ class _ResumeThumbnail extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = item.vod.previewThumbnailUrl;
     final borderRadius = BorderRadius.circular(radius);
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: ColoredBox(
-        color: FeedColors.of(context).well,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (url != null && url.isNotEmpty)
-              LayoutBuilder(
-                builder: (context, constraints) => OnsetCachedNetworkImage(
-                  imageUrl: url,
-                  fit: BoxFit.cover,
-                  memCacheWidth: imagePixelWidth(
-                    constraints.maxWidth,
-                    MediaQuery.devicePixelRatioOf(context),
-                  ),
-                  placeholder: (context, url) =>
-                      SkeletonLoader(borderRadius: borderRadius),
-                  errorWidget: (context, _, _) => const SizedBox.shrink(),
-                ),
-              ),
-            if (resumeLabel) ...[
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x00000000), Color(0x8C000000)],
-                    stops: [0.55, 1],
-                  ),
-                ),
-              ),
-              PositionedDirectional(
-                start: 8,
-                bottom: 11,
-                child: OverlayPill(
-                  height: 22,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 5,
-                    children: [
-                      const Icon(
-                        Icons.play_arrow_rounded,
-                        size: 12,
-                        color: OverImage.text,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRRect(
+          borderRadius: borderRadius,
+          child: ColoredBox(
+            color: FeedColors.of(context).well,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (url != null && url.isNotEmpty)
+                  LayoutBuilder(
+                    builder: (context, constraints) => OnsetCachedNetworkImage(
+                      imageUrl: url,
+                      fit: BoxFit.cover,
+                      memCacheWidth: imagePixelWidth(
+                        constraints.maxWidth,
+                        MediaQuery.devicePixelRatioOf(context),
                       ),
-                      Text(
-                        context.l10n.continueWatchingResumeAt(
-                          time: formatResumeTime(item.positionSec),
-                        ),
-                        style: OnsetType.tabular(
-                          const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                      placeholder: (context, url) =>
+                          SkeletonLoader(borderRadius: borderRadius),
+                      errorWidget: (context, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                if (resumeLabel) ...[
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x00000000), Color(0x8C000000)],
+                        stops: [0.55, 1],
+                      ),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    start: 8,
+                    bottom: 11,
+                    child: OverlayPill(
+                      height: 22,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 5,
+                        children: [
+                          const Icon(
+                            Icons.play_arrow_rounded,
+                            size: 12,
                             color: OverImage.text,
-                            height: 1,
                           ),
-                        ),
+                          Text(
+                            context.l10n.continueWatchingResumeAt(
+                              time: formatResumeTime(item.positionSec),
+                            ),
+                            style: OnsetType.tabular(
+                              const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: OverImage.text,
+                                height: 1,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ),
+                ],
+                InsetHairline(borderRadius: borderRadius),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 3,
+                  child: ColoredBox(
+                    color: const Color(0x2EFFFFFF),
+                    child: FractionallySizedBox(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: item.progress,
+                      child: ColoredBox(color: context.onsetColors.live),
+                    ),
                   ),
                 ),
-              ),
-            ],
-            InsetHairline(borderRadius: borderRadius),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 3,
-              child: ColoredBox(
-                color: const Color(0x2EFFFFFF),
-                child: FractionallySizedBox(
-                  alignment: AlignmentDirectional.centerStart,
-                  widthFactor: item.progress,
-                  child: ColoredBox(color: context.onsetColors.live),
-                ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+        FestiveThumbDecor(id: 'vod-${item.vod.id}', radius: radius),
+      ],
     );
   }
 }
@@ -222,6 +230,9 @@ class ContinueWatchingShelf extends StatelessWidget {
                     MediaQuery.textScalerOf(context).scale(40),
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
+                  clipBehavior: FestiveScope.of(context) != null
+                      ? Clip.none
+                      : Clip.hardEdge,
                   padding: EdgeInsets.only(
                     left: OnsetSpacing.gutterPhone + padding.left,
                     right: OnsetSpacing.gutterPhone + padding.right,

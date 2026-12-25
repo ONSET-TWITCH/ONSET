@@ -519,7 +519,7 @@ void main() {
               child: CreateClipSheet(
                 store: store,
                 onLogIn: () {},
-                onOpenEditor: (_) {},
+                onTrim: (_) {},
                 onShare: (_) {},
               ),
             ),
@@ -558,14 +558,7 @@ void main() {
               if (error != null) throw error();
               return name == 'rendering'
                   ? created.future
-                  : Future.value(
-                      ClipCreation(
-                        id: 'Slug-abc',
-                        editUrl: Uri.parse(
-                          'https://www.twitch.tv/streamer/clip/Slug-abc',
-                        ),
-                      ),
-                    );
+                  : Future.value(const ClipCreation(id: 'Slug-abc'));
             });
             when(
               () => api.getCreatedClip('Slug-abc'),

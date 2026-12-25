@@ -956,6 +956,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keeps a playing video in a floating window when you leave the app.';
 
   @override
+  String get settingsMiniPlayerOnBack => 'Back button opens the mini player';
+
+  @override
+  String get settingsMiniPlayerOnBackDetail =>
+      'Keeps a live stream playing in a small window while you browse the app.';
+
+  @override
   String get settingsOverlay => 'Overlay';
 
   @override
@@ -1879,11 +1886,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateDownloadFailed => 'Couldn’t download the update.';
 
   @override
-  String updateInstalledBuild({required int build}) {
-    return 'Installed: build $build';
-  }
-
-  @override
   String updateSize({required double megabytes}) {
     final intl.NumberFormat megabytesNumberFormat =
         intl.NumberFormat.decimalPatternDigits(
@@ -1900,14 +1902,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateAvailable => 'Update available';
-
-  @override
-  String get updateNewBuild => 'NEW BUILD';
-
-  @override
-  String updateReady({required int build}) {
-    return 'ONSET build $build is ready.';
-  }
 
   @override
   String get updateNow => 'Update';
@@ -1938,6 +1932,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return '$receivedString / $totalString MB';
   }
+
+  @override
+  String get updateTagline => 'Low-latency Twitch';
+
+  @override
+  String get updateStatInstalled => 'INSTALLED';
+
+  @override
+  String get updateStatNew => 'NEW';
+
+  @override
+  String get updateStatSize => 'SIZE';
+
+  @override
+  String get updateStop => 'Stop the download';
+
+  @override
+  String updatePercent({required int percent}) {
+    return '$percent%';
+  }
+
+  @override
+  String get updatePill => 'Update';
 
   @override
   String streamPreviewSemantics({required String name}) {
@@ -4028,6 +4045,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get latencyStatsSlowFrames => 'Slow frames';
 
   @override
+  String get latencyStatsWatch => 'Watch';
+
+  @override
   String get latencyAutoOff => 'off';
 
   @override
@@ -4167,9 +4187,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clipCreateThumbnail => 'Clip thumbnail';
-
-  @override
-  String get clipCreateEditorTitle => 'Edit clip';
 
   @override
   String get clipCreateFailedMissingScope =>
@@ -7748,14 +7765,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pointsStreakNote =>
-      'Twitch counts streaks. Watching in this app may not count toward them.';
+      'Twitch counts streaks. Watch each of the channel’s streams to keep yours going.';
 
   @override
   String get streakHelpTitle => 'Where’s my streak?';
 
   @override
   String get streakHelpBody =>
-      'Twitch counts the live streams you watch in a row on this channel. A streak shows up here once Twitch has counted it, which can take a few minutes after a stream starts. If you miss a stream, the streak is suspended until the next one, and watching that one live saves it.';
+      'Twitch counts the live streams you watch in a row on this channel. A streak shows up here once Twitch has counted it, which can take a few minutes after a stream starts. If you miss a stream, the streak is suspended until the next one, and watching that one live saves it. A channel can also turn streaks off, and then none starts there.';
 
   @override
   String get pointsBonusBlocked =>
@@ -9070,8 +9087,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Subscribers earn more for everything above.';
 
   @override
-  String get pointsEarnNote =>
-      'Each channel sets its own amounts. Watching in this app may not count everywhere it would on Twitch.';
+  String get pointsEarnNote => 'Each channel sets its own amounts.';
 
   @override
   String get settingsReplayPointsIntro => 'Show the channel points intro again';
@@ -9082,6 +9098,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPointsIntroReset => 'The intro will show again.';
+
+  @override
+  String get settingsAutoClaimBonus => 'Collect the bonus automatically';
+
+  @override
+  String get settingsAutoClaimBonusDetail =>
+      'When the bonus appears, ONSET collects it for you without a tap.';
 
   @override
   String get feedbackPromptTitle => 'Enjoying ONSET?';
@@ -9632,6 +9655,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get streakShareInChat => 'Share in chat';
 
   @override
+  String get streakShareDialogTitle => 'Share your watch streak in chat?';
+
+  @override
   String get streakSharedInChat => 'Your watch streak was shared in chat.';
 
   @override
@@ -9802,7 +9828,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dropsProgressNote =>
-      'Twitch counts Drop progress from its own player, so watching in ONSET may not add to it. You can only earn progress in one channel at a time.';
+      'You can only earn Drop progress in one channel at a time.';
 
   @override
   String get dropsLinkAccount => 'Link your game account';
@@ -10867,8 +10893,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clipCreateTrim => 'Trim';
 
   @override
-  String get clipCreateTrimDetail =>
-      'Choose the moment in the twitch.tv clip editor';
+  String get clipTrimTitle => 'Trim clip';
+
+  @override
+  String clipTrimLength({required double seconds}) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '$secondsString s';
+  }
+
+  @override
+  String get clipTrimTitleLabel => 'Title';
+
+  @override
+  String get clipTrimPublish => 'Publish';
+
+  @override
+  String get clipTrimPublished => 'Your clip was published.';
+
+  @override
+  String get clipTrimFailed => 'Twitch couldn’t save the trim. Try again.';
+
+  @override
+  String get clipTrimUnavailable =>
+      'Couldn’t open this clip. Twitch may still be preparing it: try again in a moment.';
+
+  @override
+  String get clipTrimStart => 'Clip start';
+
+  @override
+  String get clipTrimEnd => 'Clip end';
+
+  @override
+  String get clipTrimSelection => 'Clip moment, drag to move it';
+
+  @override
+  String get clipCreateTrimDetail => 'Choose the exact moment to keep';
 
   @override
   String get editProfileAvatarChange => 'Change profile picture';
@@ -11003,4 +11068,191 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modToolsSwipeTimeoutLength => 'Timeout length for a right swipe';
+
+  @override
+  String get settingsPageDrops => 'Drops and rewards';
+
+  @override
+  String get dropsTabsLabel => 'Drops view';
+
+  @override
+  String get dropsTabInventory => 'Inventory';
+
+  @override
+  String get dropsTabCampaigns => 'All campaigns';
+
+  @override
+  String get dropsInProgress => 'In progress';
+
+  @override
+  String get dropsObtained => 'Obtained';
+
+  @override
+  String get dropsNoneInProgress => 'No Drops in progress.';
+
+  @override
+  String get dropsNoneObtained => 'No rewards obtained yet.';
+
+  @override
+  String get dropsNoCampaigns => 'No open campaigns right now.';
+
+  @override
+  String get dropsLoadFailed =>
+      'Couldn’t load your Drops. Pull down to refresh.';
+
+  @override
+  String dropsWatchHours({required int percent, required int hours}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '$hours hour',
+    );
+    return '$percent% of $_temp0';
+  }
+
+  @override
+  String dropsWatchMinutes({required int percent, required int minutes}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '$minutes minute',
+    );
+    return '$percent% of $_temp0';
+  }
+
+  @override
+  String dropsProgressValue({required int percent}) {
+    return '$percent%';
+  }
+
+  @override
+  String dropsClaimName({required String name}) {
+    return 'Claim $name';
+  }
+
+  @override
+  String get dropsConnectionRequired => 'Connection required';
+
+  @override
+  String dropsCampaignDates({required String start, required String end}) {
+    return 'From $start to $end';
+  }
+
+  @override
+  String get dropsOpenOnTwitch => 'Open on twitch.tv';
+
+  @override
+  String dropsSessionHere({required int current, required int required}) {
+    return 'Twitch is counting your Drops here · $current/$required min';
+  }
+
+  @override
+  String dropsSessionElsewhere({required String channel}) {
+    return 'Twitch is counting your Drops on $channel';
+  }
+
+  @override
+  String get dropsSessionNone =>
+      'Twitch isn’t counting Drops for you right now';
+
+  @override
+  String dropsRequirementWatch({required int minutes}) {
+    return 'Watch $minutes min';
+  }
+
+  @override
+  String dropsRequirementSubs({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subscriptions',
+      one: '$count subscription',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multistreamTitle => 'Multistream';
+
+  @override
+  String get multistreamOpenDetail => 'Watch up to 4 streams at once';
+
+  @override
+  String get multistreamAdd => 'Add a stream';
+
+  @override
+  String multistreamRemove({required String name}) {
+    return 'Remove $name';
+  }
+
+  @override
+  String multistreamListen({required String name}) {
+    return 'Listen to $name';
+  }
+
+  @override
+  String multistreamHeard({required String name}) {
+    return '$name, with sound';
+  }
+
+  @override
+  String get multistreamNoneLive =>
+      'None of the channels you follow are live right now.';
+
+  @override
+  String get multistreamLoadFailed => 'Couldn’t load the channels you follow.';
+
+  @override
+  String get notifChannelUpdates => 'Updates';
+
+  @override
+  String get notifChannelUpdatesDescription =>
+      'When a new version of ONSET is ready';
+
+  @override
+  String get updatePushTitle => 'ONSET update available';
+
+  @override
+  String get updatePushBody => 'Open ONSET to install it.';
+
+  @override
+  String clipTrimRefused({required String reason}) {
+    return 'Twitch refused: $reason';
+  }
+
+  @override
+  String get settingsFestiveEffects => 'Holiday effects';
+
+  @override
+  String get settingsFestiveEffectsDetail =>
+      'Holiday scene on Home, decorated thumbnails, and a holiday launch, until January 3';
+
+  @override
+  String get festiveGreeting => 'Happy holidays';
+
+  @override
+  String get newYearGreeting => 'Happy New Year';
+
+  @override
+  String newYearCountdown({required int seconds}) {
+    return '2027 in $seconds';
+  }
+
+  @override
+  String get newYearSkip => 'Tap to skip';
+
+  @override
+  String get clipTrimSignedOut => 'Log in again to publish your clip.';
+
+  @override
+  String get clipTrimTooOld =>
+      'This clip is too old to trim: Twitch only allows it shortly after the clip is made.';
+
+  @override
+  String get coachMarkMultistream => 'Watch up to four live streams at once.';
+
+  @override
+  String get userActionsMultistream => 'Watch in multistream';
 }

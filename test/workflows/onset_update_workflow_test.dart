@@ -193,7 +193,10 @@ void main() {
     expect(recheck, contains(r'actions/runs/$GITHUB_RUN_ID/artifacts'));
     expect(recheck, contains('select(.name == "onset-update")'));
     expect(recheck, contains('gh api -X DELETE'));
-    final publish = workflow.substring(workflow.indexOf('\n  publish:'));
+    final publish = workflow.substring(
+      workflow.indexOf('\n  publish:'),
+      workflow.indexOf('\n  notify:'),
+    );
     expect(publish, contains('      actions: write\n'));
     expect(publish, isNot(contains('secrets.')));
   });
@@ -212,5 +215,28 @@ void main() {
       workflow.indexOf('- name: Check the repository is still private'),
       lessThan(workflow.indexOf('- name: Create the release')),
     );
+  });
+
+  test('after publishing, the phones are told on this repository\'s topic', () {
+    final notify = workflow.substring(workflow.indexOf('\n  notify:'));
+
+    expect(notify, contains('needs: [build, publish]'));
+    expect(notify, contains('      contents: read\n'));
+    expect(
+      notify,
+      contains(
+        r'FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}',
+      ),
+    );
+    expect(notify, isNot(contains('UPDATE_TOKEN')));
+    expect(notify, contains('exit 0'));
+    expect(
+      notify,
+      contains(r'send_update_push.py "$GITHUB_REPOSITORY" "$BUILD"'),
+    );
+    final script = File(
+      'tool/update_push/send_update_push.py',
+    ).readAsStringSync();
+    expect(script, contains("'updates-' + re.sub(r'[^A-Za-z0-9._~%-]', '_'"));
   });
 }

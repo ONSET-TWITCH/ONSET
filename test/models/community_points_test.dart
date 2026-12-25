@@ -99,7 +99,10 @@ void main() {
       PointsActionResult.fromError('failed integrity check').needsTvConnect,
       isTrue,
     );
-    expect(PointsActionResult.fromError('unauthorized').needsTvConnect, isFalse);
+    expect(
+      PointsActionResult.fromError('unauthorized').needsTvConnect,
+      isFalse,
+    );
   });
 
   test('a redeem names its reward, words the refusals Twitch documents, '
@@ -364,7 +367,19 @@ void main() {
       expect(reward.imageUrl, 'https://x/default.png');
       expect(reward.automaticType, 'SEND_HIGHLIGHTED_MESSAGE');
       expect(reward.isAutomatic, isTrue);
+      expect(reward.isRedeemable, isTrue);
+      expect(reward.requiresInput, isTrue);
+    });
+
+    test('other built-in rewards still need their picker', () {
+      final reward = PointsReward.tryParseAutomatic({
+        'id': 'b',
+        'type': 'RANDOM_SUB_EMOTE_UNLOCK',
+        'cost': 300,
+      })!;
+
       expect(reward.isRedeemable, isFalse);
+      expect(reward.requiresInput, isFalse);
     });
 
     test('falls back to the image without a default one', () {

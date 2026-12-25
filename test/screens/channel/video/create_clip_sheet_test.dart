@@ -13,20 +13,17 @@ void main() {
   late MockTwitchApi api;
   late bool loggedIn;
   late List<String> actions;
-  late List<Uri> edited;
+  late List<String> trimmed;
 
   setUp(() {
     api = MockTwitchApi();
     loggedIn = true;
     actions = [];
-    edited = [];
+    trimmed = [];
     when(() => api.getTokenScopes()).thenAnswer((_) async => {'clips:edit'});
-    when(() => api.createClip(broadcasterId: '42')).thenAnswer(
-      (_) async => ClipCreation(
-        id: 'Slug-abc',
-        editUrl: Uri.parse('https://www.twitch.tv/streamer/clip/Slug-abc'),
-      ),
-    );
+    when(
+      () => api.createClip(broadcasterId: '42'),
+    ).thenAnswer((_) async => const ClipCreation(id: 'Slug-abc'));
     when(
       () => api.getCreatedClip('Slug-abc'),
     ).thenAnswer((_) async => const CreatedClip(id: 'Slug-abc'));
@@ -35,6 +32,7 @@ void main() {
   Future<CreateClipStore> pump(
     WidgetTester tester, {
     void Function(String slug)? onRename,
+    bool canTrim = true,
   }) async {
     final store = CreateClipStore(
       twitchApi: api,
@@ -49,7 +47,7 @@ void main() {
           body: CreateClipSheet(
             store: store,
             onLogIn: () => actions.add('log in'),
-            onOpenEditor: edited.add,
+            onTrim: canTrim ? trimmed.add : null,
             onShare: (link) => actions.add('share $link'),
             onRename: onRename,
           ),
@@ -76,7 +74,7 @@ void main() {
 
     expect(find.text('Rendering clip…'), findsNothing);
     await tester.tap(find.text('Trim'));
-    expect(edited, [Uri.parse('https://www.twitch.tv/streamer/clip/Slug-abc')]);
+    expect(trimmed, ['Slug-abc']);
 
     await tester.tap(find.text('Share clip'));
     expect(actions, ['share https://clips.twitch.tv/Slug-abc']);
@@ -132,7 +130,7 @@ void main() {
       }
       return const ClipCreation(id: 'Slug-abc');
     });
-    final store = await pump(tester);
+    final store = await pump(tester, canTrim: false);
 
     store.start();
     await tester.pump();
@@ -144,7 +142,11 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(find.text('Copy link'), findsOneWidget);
-    expect(find.text('Trim'), findsNothing, reason: 'no edit link given');
+    expect(
+      find.text('Trim'),
+      findsNothing,
+      reason: 'trimming needs the Twitch account connection',
+    );
   });
 
   testWidgets('the finished clip can be renamed from ONSET', (tester) async {
@@ -213,7 +215,6 @@ void main() {
             channelName: 'Streamer',
             gameName: 'Dota 2',
             onLogIn: () {},
-            onOpenEditor: (_) {},
             onShare: (_) {},
           ),
         ),

@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
+import 'package:onset/widgets/festive/festive.dart';
+import 'package:onset/widgets/festive/festive_world.dart';
+import 'package:onset/widgets/launch/festive_intro.dart';
 import 'package:onset/widgets/launch/onset_mark.dart';
 import 'package:onset/widgets/motion/motion.dart';
 import 'package:onset/widgets/motion/reduce_motion.dart';
@@ -18,7 +21,7 @@ import 'package:onset/widgets/motion/staggered_entrance.dart';
 /// rings leave the tile → O-N-S-E-T rise one by one over a signal
 /// underline → the tile flies to its place in the header, taking on its
 /// corners → the ground clears and the home cards come in, 60 ms apart.
-/// 1.4 s in all.
+/// 1.4 s in all. During the holidays a film plays instead ([FestiveIntro]).
 ///
 /// - Never blocks loading: [child] (the app) is built from the first frame
 ///   underneath, and only its [StaggeredEntrance]s wait (an [EntranceGate])
@@ -235,6 +238,8 @@ class _LaunchIntroState extends State<LaunchIntro>
   AppLifecycleListener? _lifecycle;
   bool _decided = false;
   bool _done = false;
+  FestiveFilm? _film;
+  FestiveCut _cut = FestiveCut.christmas;
 
   /// The landing in progress, if any ([LaunchIntro.land]).
   _LandingTimeline? _landing;
@@ -262,12 +267,61 @@ class _LaunchIntroState extends State<LaunchIntro>
     if (!widget.play || !_canPlay(context)) {
       _done = true;
       _revealed.value = true;
+      FestiveIntro.discard();
       return;
     }
 
     _start();
-    _controller.forward(from: widget.fromTile ? _Timeline.tileEnd : 0);
+    final season = widget.holdOnName ? null : Festive.seasonIn(context);
+    if (season != null) {
+      unawaited(_playFilm(MediaQuery.sizeOf(context), season));
+    } else {
+      FestiveIntro.discard();
+      _playBase();
+    }
   }
+
+  void _playBase() =>
+      _controller.forward(from: widget.fromTile ? _Timeline.tileEnd : 0);
+
+  Future<void> _playFilm(Size size, FestiveSeason season) async {
+    final cut = _cut = FestiveCut.of(season);
+    FestiveFilm? film;
+    Duration? at;
+    try {
+      film = _film = FestiveIntro.take(size, season);
+      FestiveWorld.shared.approach(season);
+      at = await film.start().timeout(FestiveIntro.patience);
+    } catch (e) {
+      debugPrint('No holiday film: $e');
+    }
+    if (!mounted || _film != film) return;
+    if (at == null) {
+      if (film != null) setState(_dropFilm);
+      _playBase();
+      return;
+    }
+    _controller
+      ..duration = cut.duration
+      ..forward(
+        from: (at.inMilliseconds / cut.duration.inMilliseconds).clamp(
+          0.001,
+          0.1,
+        ),
+      );
+  }
+
+  void _dropFilm() {
+    final film = _film;
+    if (film == null) return;
+    _film = null;
+    FestiveWorld.shared.land();
+    WidgetsBinding.instance.addPostFrameCallback((_) => film.dispose());
+  }
+
+  double get _reveal => _film == null
+      ? _Timeline.reveal
+      : _cut.reveal.inMilliseconds / _cut.duration.inMilliseconds;
 
   bool _canPlay(BuildContext context) {
     final screenReader = MediaQuery.maybeAccessibleNavigationOf(context);
@@ -319,8 +373,11 @@ class _LaunchIntroState extends State<LaunchIntro>
       _finish();
       return;
     }
-    if (!_revealed.value && _controller.value >= _Timeline.reveal) {
+    if (!_revealed.value && _controller.value >= _reveal) {
       _revealed.value = true;
+      if (_film != null) {
+        FestiveWorld.shared.land(at: t * _cut.duration.inMilliseconds / 1000);
+      }
     }
   }
 
@@ -372,6 +429,7 @@ class _LaunchIntroState extends State<LaunchIntro>
     _lifecycle = null;
     _controller.stop();
     _revealed.value = true;
+    _dropFilm();
     if (_landing != null) {
       _landing = null;
       LaunchIntro._landingNotifier.value = false;
@@ -385,6 +443,7 @@ class _LaunchIntroState extends State<LaunchIntro>
     // A landing cut short by the app's teardown still swaps the page, as
     // promised (after this frame: the tree is locked now).
     _coverAfterFrame();
+    _dropFilm();
     LaunchIntro._mounted.remove(this);
     LaunchIntro._running.remove(this);
     LaunchIntro._updateRunning();
@@ -424,7 +483,7 @@ class _LaunchIntroState extends State<LaunchIntro>
                     // Covering: a tap skips. Once the app shows through,
                     // taps go to it.
                     return IgnorePointer(
-                      ignoring: t >= (landing?.reveal ?? _Timeline.reveal),
+                      ignoring: t >= (landing?.reveal ?? _reveal),
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: _finish,
@@ -436,6 +495,19 @@ class _LaunchIntroState extends State<LaunchIntro>
                                 slot: _slotRect(context),
                                 slotIsReal: _hasRealSlot,
                                 slotRadius: _slotRadius,
+                              )
+                            : _film != null
+                            ? FestiveIntroFrame(
+                                t: t,
+                                cut: _cut,
+                                film: _film!,
+                                splash: widget.fromTile
+                                    ? widget.splashTile?.value
+                                    : null,
+                                slot: _slotRect(context),
+                                slotIsReal: _hasRealSlot,
+                                slotRadius: _slotRadius,
+                                tileKey: LaunchIntro.tileKey,
                               )
                             : _IntroFrame(
                                 t: t,

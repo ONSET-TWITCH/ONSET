@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -51,6 +52,12 @@ import 'package:onset/services/realtime/twitch_eventsub_client.dart';
 import 'package:onset/stores/mini_player_store.dart';
 import 'package:onset/stores/whisper_store.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/widgets/festive/festive.dart';
+import 'package:onset/widgets/festive/festive_scene.dart';
+import 'package:onset/widgets/festive/festive_world.dart';
+import 'package:onset/widgets/festive/new_year/new_year_clock.dart';
+import 'package:onset/widgets/festive/new_year/new_year_show.dart';
+import 'package:onset/widgets/launch/festive_intro.dart';
 import 'package:onset/widgets/launch/launch_intro.dart';
 import 'package:onset/widgets/profile_picture.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -169,7 +176,7 @@ void main() {
 
   tearDown(() => whispers.dispose());
 
-  Future<void> pump(
+  Future<Widget> home(
     WidgetTester tester, {
     Size size = const Size(390, 844),
     ThemeMode mode = ThemeMode.light,
@@ -177,6 +184,7 @@ void main() {
     bool reduceMotion = false,
     Locale? locale,
     double textScale = 1,
+    bool intro = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -187,34 +195,63 @@ void main() {
       textScale: textScale,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-        child: child!,
+        child: intro
+            ? LaunchIntro(
+                play: true,
+                slotKey: OnsetShell.markKey,
+                child: child!,
+              )
+            : child!,
       ),
     );
     final themes = OnsetThemes(colorSchemeSeed: OnsetTokens.accent);
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          Provider<AuthStore>.value(value: auth ?? FakeAuthStore()),
-          Provider<SettingsStore>.value(value: settings),
-          Provider<TwitchApi>.value(value: api),
-          Provider<TwitchClipService>.value(value: clips),
-          Provider<TwitchVodService>.value(value: vods),
-          Provider<TwitchHypeTrainService>.value(value: MockHypeTrainService()),
-          Provider<ActivityStore>.value(value: activity),
-          Provider<WhisperStore>.value(value: whispers),
-          Provider<MiniPlayerStore>.value(value: mini),
+    return MultiProvider(
+      providers: [
+        Provider<AuthStore>.value(value: auth ?? FakeAuthStore()),
+        Provider<SettingsStore>.value(value: settings),
+        Provider<TwitchApi>.value(value: api),
+        Provider<TwitchClipService>.value(value: clips),
+        Provider<TwitchVodService>.value(value: vods),
+        Provider<TwitchHypeTrainService>.value(value: MockHypeTrainService()),
+        Provider<ActivityStore>.value(value: activity),
+        Provider<WhisperStore>.value(value: whispers),
+        Provider<MiniPlayerStore>.value(value: mini),
+      ],
+      child: MaterialApp(
+        locale: app.locale,
+        supportedLocales: app.supportedLocales,
+        localizationsDelegates: app.delegates,
+        theme: themes.light,
+        darkTheme: themes.dark,
+        themeMode: mode,
+        builder: app.builder,
+        navigatorObservers: [
+          if (intro) LaunchIntro.navigatorObserver,
+          OnsetShell.routeObserver,
         ],
-        child: MaterialApp(
-          locale: app.locale,
-          supportedLocales: app.supportedLocales,
-          localizationsDelegates: app.delegates,
-          theme: themes.light,
-          darkTheme: themes.dark,
-          themeMode: mode,
-          builder: app.builder,
-          navigatorObservers: [OnsetShell.routeObserver],
-          home: const Home(),
-        ),
+        home: const Home(),
+      ),
+    );
+  }
+
+  Future<void> pump(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    ThemeMode mode = ThemeMode.light,
+    AuthStore? auth,
+    bool reduceMotion = false,
+    Locale? locale,
+    double textScale = 1,
+  }) async {
+    await tester.pumpWidget(
+      await home(
+        tester,
+        size: size,
+        mode: mode,
+        auth: auth,
+        reduceMotion: reduceMotion,
+        locale: locale,
+        textScale: textScale,
       ),
     );
     await tester.pump();
@@ -274,7 +311,10 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.byType(Settings), findsOneWidget);
-    expect(find.text('Twitch session, blocked users, twitch.tv, log out'), findsOneWidget);
+    expect(
+      find.text('Twitch session, blocked users, twitch.tv, log out'),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(Settings), findsNothing);
@@ -1983,12 +2023,12 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => updater.check()).called(1);
       expect(find.text(english.languagePromptTitle), findsOneWidget);
-      expect(find.text('Update available'), findsNothing);
+      expect(find.text(english.updateTagline), findsNothing);
 
       await tester.tap(find.text(english.languagePromptConfirm));
       await tester.pumpAndSettle();
       expect(find.text(english.languagePromptTitle), findsNothing);
-      expect(find.text('Update available'), findsWidgets);
+      expect(find.text(english.updateTagline), findsWidgets);
       await close(tester);
     });
 
@@ -2092,6 +2132,508 @@ void main() {
       }
     }
   });
+
+  group('the holiday scene', () {
+    final world = FestiveWorld.shared;
+
+    setUp(() {
+      Festive.clock = () => DateTime(2026, 12, 24);
+      settings.festiveEffects = false;
+      world.reset();
+    });
+    tearDown(() {
+      Festive.clock = () => DateTime(2026, 6);
+      world.reset();
+    });
+
+    Future<void> beat(WidgetTester tester) async {
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+    }
+
+    Future<void> open(
+      WidgetTester tester, {
+      Size size = const Size(390, 844),
+      ThemeMode mode = ThemeMode.dark,
+    }) async {
+      await pump(
+        tester,
+        size: size,
+        mode: mode,
+        auth: FakeAuthStore(loggedIn: true),
+      );
+      settings.festiveEffects = true;
+      await beat(tester);
+    }
+
+    for (final (name, size) in const [
+      ('phone', Size(390, 844)),
+      ('tablet', Size(1280, 800)),
+    ]) {
+      for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+        testWidgets('is behind the pages on a $name (${mode.name}), never '
+            'behind a video feed', (tester) async {
+          await open(tester, size: size, mode: mode);
+          expect(find.byType(FestiveScene), findsOneWidget);
+          expect(find.byType(BackdropFilter), findsNothing);
+          for (final section in ['browse', 'activity', 'profile']) {
+            await tester.tap(nav(section));
+            await beat(tester);
+            expect(find.byType(FestiveScene), findsOneWidget, reason: section);
+          }
+          await tester.tap(nav('home'));
+          await beat(tester);
+          for (final feed in ['Clips', 'Live']) {
+            await tester.tap(find.text(feed));
+            await beat(tester);
+            expect(find.byType(FestiveScene), findsNothing, reason: feed);
+            expect(world.running, isFalse, reason: feed);
+          }
+          await tester.tap(find.text('Following'));
+          await beat(tester);
+          expect(world.running, isTrue);
+          expect(tester.takeException(), isNull);
+          await close(tester);
+        });
+      }
+    }
+
+    testWidgets('has one clock, stopped by anything in front of Home', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(world.running, isTrue);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+      Future<void> stopsFor(String what, VoidCallback show) async {
+        show();
+        await beat(tester);
+        expect(world.running, isFalse, reason: what);
+        final time = world.time;
+        await tester.pump(const Duration(seconds: 1));
+        expect(world.time, time, reason: what);
+        navigator.pop();
+        await beat(tester);
+        expect(world.running, isTrue, reason: 'after $what');
+      }
+
+      await stopsFor(
+        'a page (a live, a VOD, a clip)',
+        () => navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+        ),
+      );
+      await stopsFor(
+        'a dialog',
+        () => showDialog<void>(
+          context: navigator.context,
+          builder: (_) => const AlertDialog(),
+        ),
+      );
+      await close(tester);
+      expect(world.running, isFalse);
+    });
+
+    testWidgets('has its clock stopped by the mini player and the background', (
+      tester,
+    ) async {
+      await open(tester);
+      final player = MockIvsVideoStore();
+      final chat = MockChatTabsStore();
+      mini.adopt(
+        player: player,
+        chatTabsStore: chat,
+        userLogin: 'viewer',
+        userId: '1',
+        displayName: 'Viewer',
+      );
+      await tester.pump();
+      expect(world.running, isFalse);
+      mini.close();
+      await tester.pump();
+      expect(world.running, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      expect(world.running, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(world.running, isTrue);
+      await close(tester);
+    });
+
+    testWidgets('is gone with the setting, out of season or under reduced '
+        'motion', (tester) async {
+      await open(tester);
+      settings.festiveEffects = false;
+      await tester.pump();
+      expect(find.byType(FestiveScene), findsNothing);
+      await close(tester);
+
+      Festive.clock = () => DateTime(2027, 1, 4);
+      settings.festiveEffects = true;
+      await pump(tester, auth: FakeAuthStore(loggedIn: true));
+      expect(find.byType(FestiveScene), findsNothing);
+      expect(find.byType(BackdropFilter), findsWidgets);
+      await close(tester);
+
+      Festive.clock = () => DateTime(2026, 12, 24);
+      await pump(
+        tester,
+        auth: FakeAuthStore(loggedIn: true),
+        reduceMotion: true,
+      );
+      expect(find.byType(FestiveScene), findsNothing);
+      await close(tester);
+    });
+  });
+
+  group('New Year at midnight', () {
+    final world = FestiveWorld.shared;
+    late FestiveFilm Function(String) film;
+
+    setUp(() {
+      film = FestiveFilm.create;
+      FestiveFilm.create = _Film.new;
+      settings.festiveEffects = false;
+      world.reset();
+    });
+    tearDown(() {
+      FestiveFilm.create = film;
+      Festive.clock = () => DateTime(2026, 6);
+      world.reset();
+    });
+
+    Future<void> decode(WidgetTester tester) async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+    }
+
+    Future<void> live(WidgetTester tester, double seconds) async {
+      for (var i = 0; i < seconds * 25; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+    }
+
+    Future<void> open(
+      WidgetTester tester,
+      DateTime at, {
+      bool reduceMotion = false,
+      bool loggedIn = true,
+      Size size = const Size(390, 844),
+    }) async {
+      Festive.clock = () => DateTime(2026, 6);
+      await pump(
+        tester,
+        size: size,
+        auth: FakeAuthStore(loggedIn: loggedIn),
+        reduceMotion: reduceMotion,
+      );
+      final from = tester.binding.clock.now();
+      Festive.clock = () => at.add(tester.binding.clock.now().difference(from));
+      settings.festiveEffects = true;
+      NewYearClock.shared.start();
+      await tester.pump();
+    }
+
+    Future<void> leave(WidgetTester tester) async {
+      await close(tester);
+      NewYearClock.shared.stop();
+      expect(NewYearShow.phase.value, NewYearPhase.idle);
+      expect(world.running, isFalse);
+      expect(tester.takeException(), isNull);
+    }
+
+    final eve = DateTime(2026, 12, 31, 23, 59, 50);
+    Finder show() => find.byKey(const ValueKey('new-year-show'));
+    FestiveSeason? season(WidgetTester tester) =>
+        tester.widget<FestiveScene>(find.byType(FestiveScene)).season;
+
+    for (final loggedIn in [true, false]) {
+      testWidgets('on Home (${loggedIn ? 'logged in' : 'logged out'}): the '
+          'countdown, the show once, then the theme, with no restart', (
+        tester,
+      ) async {
+        final alive = <ui.Image>{};
+        ui.Image.onCreate = alive.add;
+        ui.Image.onDispose = alive.remove;
+        addTearDown(() => ui.Image.onCreate = ui.Image.onDispose = null);
+        int heroes() => alive.where((image) => image.height == 1060).length;
+        int screens() => alive.where((image) => image.height == 844).length;
+        await open(tester, eve, loggedIn: loggedIn);
+        await live(tester, 2);
+        expect(show(), findsNothing);
+        if (loggedIn) expect(season(tester), FestiveSeason.christmas);
+        await live(tester, 3);
+        await decode(tester);
+        expect(NewYearShow.phase.value, NewYearPhase.counting);
+        expect(find.textContaining('2027 in'), findsOneWidget);
+        if (loggedIn) expect(season(tester), FestiveSeason.christmas);
+        await live(tester, 6.5);
+        expect(NewYearShow.phase.value, NewYearPhase.playing);
+        expect(settings.newYearSeen, 2027);
+        expect(heroes(), 1);
+        expect(screens(), greaterThan(0));
+        await live(tester, 9);
+        expect(show(), findsNothing);
+        expect(heroes(), 0);
+        expect(screens(), 0);
+        if (loggedIn) {
+          expect(season(tester), FestiveSeason.newYear);
+          expect(world.running, isTrue);
+        }
+        await live(tester, 6);
+        expect(show(), findsNothing);
+        await leave(tester);
+      });
+    }
+
+    testWidgets('a page is open: nothing on Home, then the show on the way '
+        'back, once', (tester) async {
+      await open(tester, eve);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator))
+        ..push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+      await live(tester, 16);
+      await decode(tester);
+      expect(NewYearShow.phase.value, NewYearPhase.idle);
+      expect(settings.newYearSeen, 0);
+      navigator.pop();
+      await live(tester, 1);
+      for (var i = 0; i < 8 && show().evaluate().isEmpty; i++) {
+        await decode(tester);
+        await live(tester, 1);
+      }
+      expect(show(), findsOneWidget);
+      await live(tester, 10);
+      expect(show(), findsNothing);
+      expect(settings.newYearSeen, 2027);
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+        ),
+      );
+      await live(tester, 1);
+      navigator.pop();
+      await live(tester, 6);
+      expect(show(), findsNothing);
+      await leave(tester);
+    });
+
+    testWidgets('the app was closed at midnight: the launch film, then the '
+        'show on Home, once', (tester) async {
+      final from = tester.binding.clock.now();
+      Festive.clock = () => DateTime(
+        2027,
+        1,
+        1,
+        10,
+      ).add(tester.binding.clock.now().difference(from));
+      settings.festiveEffects = true;
+      await tester.pumpWidget(
+        await home(tester, auth: FakeAuthStore(loggedIn: true), intro: true),
+      );
+      await live(tester, 2);
+      expect(LaunchIntro.running.value, isTrue);
+      expect(show(), findsNothing);
+      await live(tester, 2.4);
+      expect(LaunchIntro.running.value, isFalse);
+      for (var i = 0; i < 10 && show().evaluate().isEmpty; i++) {
+        await decode(tester);
+        await live(tester, 0.6);
+      }
+      expect(show(), findsOneWidget);
+      await live(tester, 10);
+      expect(show(), findsNothing);
+      expect(settings.newYearSeen, 2027);
+      expect(season(tester), FestiveSeason.newYear);
+      expect(world.running, isTrue);
+      await leave(tester);
+
+      await tester.pumpWidget(
+        await home(tester, auth: FakeAuthStore(loggedIn: true), intro: true),
+      );
+      await live(tester, 11);
+      expect(show(), findsNothing);
+      await leave(tester);
+    });
+
+    testWidgets('a tap skips it in 1.5 s at most; a page opened early leaves '
+        'nothing and the show comes back', (tester) async {
+      await open(tester, DateTime(2027, 1, 2, 9));
+      Future<void> comes() async {
+        for (var i = 0; i < 10 && show().evaluate().isEmpty; i++) {
+          await decode(tester);
+          await live(tester, 0.6);
+        }
+        expect(show(), findsOneWidget);
+        await live(tester, 0.4);
+      }
+
+      await comes();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator))
+        ..push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+      await live(tester, 0.2);
+      expect(NewYearShow.phase.value, NewYearPhase.idle);
+      expect(settings.newYearSeen, 0);
+      expect(world.running, isFalse);
+      navigator.pop();
+      await comes();
+      await tester.tapAt(const Offset(200, 400));
+      await live(tester, 1.6);
+      expect(show(), findsNothing);
+      expect(settings.newYearSeen, 2027);
+      await leave(tester);
+    });
+
+    testWidgets('turning the device early starts it again, back skips it '
+        'without leaving Home', (tester) async {
+      Future<void> comes() async {
+        for (var i = 0; i < 10 && show().evaluate().isEmpty; i++) {
+          await decode(tester);
+          await live(tester, 0.6);
+        }
+        expect(show(), findsOneWidget);
+        await live(tester, 0.4);
+      }
+
+      await open(tester, DateTime(2027, 1, 2, 9));
+      await comes();
+      final ratio = tester.view.devicePixelRatio;
+      tester.view.physicalSize = const Size(844, 390) * ratio;
+      await live(tester, 0.2);
+      expect(settings.newYearSeen, 0);
+      await comes();
+      tester.view.physicalSize = const Size(390, 844) * ratio;
+      await live(tester, 0.2);
+      await comes();
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await live(tester, 1.6);
+      expect(show(), findsNothing);
+      expect(settings.newYearSeen, 2027);
+      expect(find.byType(Home), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('the countdown lets a tap reach the page', (tester) async {
+      await open(tester, eve);
+      await live(tester, 7.5);
+      expect(NewYearShow.phase.value, NewYearPhase.counting);
+      await tester.tap(find.byTooltip('Search').first);
+      await live(tester, 0.6);
+      expect(show(), findsNothing);
+      expect(settings.newYearSeen, 0);
+      await leave(tester);
+    });
+
+    testWidgets('pictures that do not load leave Home alone, and the show '
+        'comes at the next start', (tester) async {
+      await open(tester, DateTime(2027, 1, 2, 9));
+      await live(tester, 8);
+      expect(show(), findsNothing);
+      expect(settings.newYearSeen, 0);
+      expect(NewYearShow.awaitedIn(tester.element(find.byType(Home))), isFalse);
+      await leave(tester);
+    });
+
+    testWidgets('the background ends it and it comes back', (tester) async {
+      await open(tester, eve);
+      await live(tester, 5);
+      await decode(tester);
+      expect(show(), findsOneWidget);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(NewYearShow.phase.value, NewYearPhase.idle);
+      expect(settings.newYearSeen, 0);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(show(), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('the language question waits for its end', (tester) async {
+      settings.languagePromptVersion = 0;
+      Festive.clock = () => DateTime(2027, 1, 2);
+      settings.festiveEffects = true;
+      await tester.pumpWidget(await home(tester));
+      NewYearClock.shared.start();
+      final before = OnsetShell.routeObserver;
+      await live(tester, 1);
+      expect(
+        before.above(ModalRoute.of(tester.element(find.byType(NewYearShow)))!),
+        isEmpty,
+      );
+      for (var i = 0; i < 10 && show().evaluate().isEmpty; i++) {
+        await decode(tester);
+        await live(tester, 0.6);
+      }
+      expect(show(), findsOneWidget);
+      await tester.tapAt(const Offset(200, 400));
+      await live(tester, 3);
+      expect(show(), findsNothing);
+      expect(
+        before.above(ModalRoute.of(tester.element(find.byType(NewYearShow)))!),
+        isNotEmpty,
+      );
+      await leave(tester);
+    });
+
+    testWidgets('never with the setting off or under reduced motion', (
+      tester,
+    ) async {
+      await open(tester, eve, reduceMotion: true);
+      await live(tester, 12);
+      expect(show(), findsNothing);
+      expect(NewYearShow.phase.value, NewYearPhase.idle);
+      await leave(tester);
+      await open(tester, eve);
+      settings.festiveEffects = false;
+      await live(tester, 12);
+      expect(show(), findsNothing);
+      expect(find.byType(FestiveScene), findsNothing);
+      await leave(tester);
+    });
+
+    testWidgets('on January 4 the theme goes by itself', (tester) async {
+      settings.newYearSeen = 2027;
+      await open(tester, DateTime(2027, 1, 3, 23, 59, 55));
+      await live(tester, 1);
+      expect(season(tester), FestiveSeason.newYear);
+      await live(tester, 6);
+      expect(find.byType(FestiveScene), findsNothing);
+      expect(show(), findsNothing);
+      await leave(tester);
+    });
+  });
+}
+
+class _Film implements FestiveFilm {
+  _Film(this.asset);
+
+  @override
+  final String asset;
+
+  @override
+  Future<Duration> start() async => Duration.zero;
+
+  @override
+  Widget get view => const SizedBox();
+
+  @override
+  void dispose() {}
 }
 
 class _MockUpdater extends Mock implements OnsetUpdater {}

@@ -83,6 +83,7 @@ void main() {
     Future<String?> Function()? tokenProvider,
     String? channelLogin = 'streamer',
     String? viewerId,
+    bool Function()? shouldAutoClaimBonus,
   }) => ChannelEventsStore(
     channelId: '42',
     channelLogin: channelLogin,
@@ -90,6 +91,33 @@ void main() {
     client: hermes,
     pointsService: points,
     tokenProvider: tokenProvider,
+    shouldAutoClaimBonus: shouldAutoClaimBonus,
+  );
+
+  void verifyClaimed(int times) => verify(
+    () => points.claimBonus(
+      channelId: any(named: 'channelId'),
+      claimId: any(named: 'claimId'),
+      authToken: any(named: 'authToken'),
+    ),
+  ).called(times);
+
+  void verifyNeverClaimed() => verifyNever(
+    () => points.claimBonus(
+      channelId: any(named: 'channelId'),
+      claimId: any(named: 'claimId'),
+      authToken: any(named: 'authToken'),
+    ),
+  );
+
+  void whenChest(String claimId, {int? balance}) => when(
+    () => points.fetchContext(
+      userLogin: any(named: 'userLogin'),
+      authToken: any(named: 'authToken'),
+    ),
+  ).thenAnswer(
+    (_) async =>
+        CommunityPointsContext(availableClaimId: claimId, balance: balance),
   );
 
   void verifyRedeemCalled(int times) => verify(
@@ -535,6 +563,50 @@ void main() {
           authToken: 'tok',
         ),
       ).called(1);
+    });
+
+    test('a chest claim refreshes the balance on success', () async {
+      whenChest('chest', balance: 500);
+      final store = build(tokenProvider: () async => 'tok');
+      await store.refreshPoints();
+
+      final result = await store.claimBonus();
+
+      expect(result.isSuccess, isTrue);
+      expect(store.points.balance, 500);
+      expect(store.pointsActionInFlight, isFalse);
+    });
+
+    test('no Twitch session: a chest claim sends nothing, does not '
+        'throw', () async {
+      whenChest('chest');
+      final store = build(tokenProvider: () async => null);
+      await store.refreshPoints();
+
+      final result = await store.claimBonus();
+
+      expect(result.status, PointsActionStatus.notAuthenticated);
+      expect(store.pointsActionInFlight, isFalse);
+      verifyNeverClaimed();
+    });
+
+    test('an integrity refusal on a chest is reported, not thrown', () async {
+      whenChest('chest');
+      when(
+        () => points.claimBonus(
+          channelId: any(named: 'channelId'),
+          claimId: any(named: 'claimId'),
+          authToken: any(named: 'authToken'),
+        ),
+      ).thenAnswer((_) async => 'failed integrity check');
+      final store = build(tokenProvider: () async => 'tok');
+      await store.refreshPoints();
+
+      final result = await store.claimBonus();
+
+      expect(result.status, PointsActionStatus.integrityRefused);
+      expect(store.isIntegrityBlocked(claimAction), isTrue);
+      expect(store.pointsActionInFlight, isFalse);
     });
 
     test('a bet passes its ids and stake through', () async {
@@ -1508,6 +1580,183 @@ void main() {
 
       expect(wins.map((w) => w.points), [1250]);
       store.dispose();
+    });
+  });
+
+  group('auto-claiming the bonus chest', () {
+    test('on, with a session, a chest is claimed once as it appears', () async {
+      whenChest('chest', balance: 500);
+      final store = build(
+        viewerId: '7',
+        tokenProvider: () async => 'tok',
+        shouldAutoClaimBonus: () => true,
+      );
+
+      await store.refreshPoints();
+      await pumpEventQueue();
+
+      verify(
+        () => points.claimBonus(
+          channelId: '42',
+          claimId: 'chest',
+          authToken: 'tok',
+        ),
+      ).called(1);
+    });
+
+    test('off, nothing is claimed even when a chest appears', () async {
+      whenChest('chest');
+      final store = build(
+        viewerId: '7',
+        tokenProvider: () async => 'tok',
+        shouldAutoClaimBonus: () => false,
+      );
+
+      await store.refreshPoints();
+      await pumpEventQueue();
+
+      verifyNeverClaimed();
+    });
+
+    test('on but no setting provider at all claims nothing', () async {
+      whenChest('chest');
+      final store = build(viewerId: '7', tokenProvider: () async => 'tok');
+
+      await store.refreshPoints();
+      await pumpEventQueue();
+
+      verifyNeverClaimed();
+    });
+
+    test('the same chest is claimed once across repeated refreshes', () async {
+      whenChest('chest');
+      final store = build(
+        viewerId: '7',
+        tokenProvider: () async => 'tok',
+        shouldAutoClaimBonus: () => true,
+      );
+
+      await store.refreshPoints();
+      await pumpEventQueue();
+      await store.refreshPoints();
+      await pumpEventQueue();
+
+      verifyClaimed(1);
+    });
+
+    test('a chest that failed on a recoverable error is tried again', () async {
+      whenChest('chest');
+      var calls = 0;
+      when(
+        () => points.claimBonus(
+          channelId: any(named: 'channelId'),
+          claimId: any(named: 'claimId'),
+          authToken: any(named: 'authToken'),
+        ),
+      ).thenAnswer((_) async {
+        calls++;
+        return calls == 1 ? 'request_failed' : null;
+      });
+      final store = build(
+        viewerId: '7',
+        tokenProvider: () async => 'tok',
+        shouldAutoClaimBonus: () => true,
+      );
+
+      await store.refreshPoints();
+      await pumpEventQueue();
+      await store.refreshPoints();
+      await pumpEventQueue();
+
+      verifyClaimed(2);
+    });
+
+    test('a different chest is claimed again', () async {
+      whenChest('chest-1');
+      final store = build(
+        viewerId: '7',
+        tokenProvider: () async => 'tok',
+        shouldAutoClaimBonus: () => true,
+      );
+
+      await store.refreshPoints();
+      await pumpEventQueue();
+
+      whenChest('chest-2');
+      await store.refreshPoints();
+      await pumpEventQueue();
+
+      verify(
+        () => points.claimBonus(
+          channelId: '42',
+          claimId: 'chest-1',
+          authToken: 'tok',
+        ),
+      ).called(1);
+      verify(
+        () => points.claimBonus(
+          channelId: '42',
+          claimId: 'chest-2',
+          authToken: 'tok',
+        ),
+      ).called(1);
+    });
+
+    test('signed out, nothing is auto-claimed when a chest appears', () async {
+      whenChest('chest');
+      final store = build(
+        tokenProvider: () async => 'tok',
+        shouldAutoClaimBonus: () => true,
+      );
+
+      await store.refreshPoints();
+      await pumpEventQueue();
+
+      verifyNeverClaimed();
+    });
+
+    test('no Twitch session: auto-claim does nothing silently, no throw', () {
+      whenChest('chest');
+      fakeAsync((async) {
+        final store = build(
+          viewerId: '7',
+          tokenProvider: () async => null,
+          shouldAutoClaimBonus: () => true,
+        );
+
+        unawaited(store.refreshPoints());
+        async.flushMicrotasks();
+
+        verifyNeverClaimed();
+        store.dispose();
+      });
+    });
+
+    test('an integrity refusal stops auto-claim for the rest of the '
+        'session', () async {
+      whenChest('chest-1');
+      when(
+        () => points.claimBonus(
+          channelId: any(named: 'channelId'),
+          claimId: any(named: 'claimId'),
+          authToken: any(named: 'authToken'),
+        ),
+      ).thenAnswer((_) async => 'failed integrity check');
+      final store = build(
+        viewerId: '7',
+        tokenProvider: () async => 'tok',
+        shouldAutoClaimBonus: () => true,
+      );
+
+      await store.refreshPoints();
+      await pumpEventQueue();
+      expect(store.isIntegrityBlocked(claimAction), isTrue);
+
+      whenChest('chest-2');
+      await store.refreshPoints();
+      await pumpEventQueue();
+
+      verifyClaimed(1);
     });
   });
 

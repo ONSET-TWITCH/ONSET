@@ -259,12 +259,12 @@ void main() {
           children: [
             Text(english.mutedKeywordsCount(count: 3)),
             Text(english.settingsMessageDelayValue(seconds: 8)),
-            Text(english.updateInstalledBuild(build: 68)),
+            Text(english.updateStop),
             Text(french.settingsSpacingValue(pixels: 8)),
             Text(french.settingsScaleValue(scale: 1)),
             Text(french.mutedKeywordsCount(count: 3)),
             Text(french.settingsMessageDelayValue(seconds: 1)),
-            Text(french.updateInstalledBuild(build: 68)),
+            Text(french.updateStop),
           ],
         ),
       ),
@@ -272,7 +272,7 @@ void main() {
     expect(englishLeaks(tester), [
       english.mutedKeywordsCount(count: 3),
       english.settingsMessageDelayValue(seconds: 8),
-      english.updateInstalledBuild(build: 68),
+      english.updateStop,
     ]);
   });
 
@@ -438,10 +438,10 @@ void main() {
           );
           // The bundled French notes, read in French: on a tablet, the
           // version list's date short, never cut.
-          expect(find.text('19 décembre 2026'), findsWidgets);
+          expect(find.text('25 décembre 2026'), findsWidgets);
           if (size.shortestSide >= 600) {
             final date = tester.renderObject<RenderParagraph>(
-              find.text('15 déc. 2026'),
+              find.text('19 déc. 2026'),
             );
             expect(date.didExceedMaxLines, isFalse);
           }
@@ -499,16 +499,16 @@ void main() {
           );
           await tester.tap(find.text('offer'));
           await tester.pumpAndSettle();
-          expect(find.text(french.updateAvailable), findsOneWidget);
-          expect(find.text(french.updateReady(build: 72)), findsOneWidget);
+          expect(find.text(french.updateTagline), findsOneWidget);
+          expect(find.text(french.updateStatInstalled), findsOneWidget);
           // The size in French: a decimal comma and « Mo ».
           expect(find.textContaining('38,0 Mo'), findsOneWidget);
           await expectFrenchThroughout(tester, 'update dialog');
 
-          await tester.tap(find.text(french.updateNow));
+          await tester.tap(find.text(french.updateNow.toUpperCase()));
           await tester.pump();
-          await tester.pump();
-          expect(find.text(french.updateDownloading), findsOneWidget);
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.text(french.updatePercent(percent: 31)), findsOneWidget);
           expect(
             find.text(french.updateProgress(received: 12, total: 38)),
             findsOneWidget,
@@ -540,7 +540,7 @@ void main() {
           );
           await tester.tap(find.text('offer'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text(french.updateNow));
+          await tester.tap(find.text(french.updateNow.toUpperCase()));
           await tester.pumpAndSettle();
           expect(find.text(french.updateAllowMessage), findsOneWidget);
           await expectFrenchThroughout(tester, 'allow updates');

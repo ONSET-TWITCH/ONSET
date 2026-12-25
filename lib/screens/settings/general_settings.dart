@@ -40,6 +40,13 @@ class GeneralSettings extends StatelessWidget {
               children: [
                 ThemeSelectionSetting(settingsStore: settingsStore),
                 AccentColorSetting(settingsStore: settingsStore),
+                SettingsListSwitch(
+                  title: l.settingsFestiveEffects,
+                  subtitle: Text(l.settingsFestiveEffectsDetail),
+                  value: settingsStore.festiveEffects,
+                  onChanged: (newValue) =>
+                      settingsStore.festiveEffects = newValue,
+                ),
               ],
             ),
             SettingsGroup(

@@ -33,7 +33,7 @@ void main() {
     service = MockTwitchStreamService();
     when(() => service.preload(any())).thenAnswer((_) async {});
     previous = PlaybackPreloader.instance;
-    PlaybackPreloader.instance = PlaybackPreloader(service, isAndroid: true);
+    PlaybackPreloader.instance = PlaybackPreloader(service, hasIvs: true);
   });
 
   tearDown(() => PlaybackPreloader.instance = previous);

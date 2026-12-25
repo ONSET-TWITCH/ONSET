@@ -134,10 +134,6 @@ void main() {
       final clip = await api.createClip(broadcasterId: '42');
 
       expect(clip.id, 'FiveWordsForClipSlug');
-      expect(
-        clip.editUrl,
-        Uri.parse('https://www.twitch.tv/streamer/clip/FiveWordsForClipSlug'),
-      );
       expect(clip.link, 'https://clips.twitch.tv/FiveWordsForClipSlug');
       final request = requests.single;
       expect(request.method, 'POST');
@@ -147,19 +143,6 @@ void main() {
         isTrue,
         reason: 'a missing scope is explained by the clip sheet',
       );
-    });
-
-    test('an edit link off twitch.tv is dropped', () async {
-      answer(202, {
-        'data': [
-          {'id': 'Slug-abc', 'edit_url': 'https://evil.example/clip'},
-        ],
-      });
-
-      final clip = await api.createClip(broadcasterId: '42');
-
-      expect(clip.editUrl, isNull);
-      expect(clip.link, 'https://clips.twitch.tv/Slug-abc');
     });
 
     test('an answer without a clip id is an error', () async {

@@ -60,6 +60,22 @@ void main() {
     });
   });
 
+  test('shows a clip Twitch made at once within two seconds', () {
+    fakeAsync((async) {
+      when(() => api.getCreatedClip('Slug-abc')).thenAnswer(
+        (_) async =>
+            const CreatedClip(id: 'Slug-abc', thumbnailUrl: 'https://t/x.jpg'),
+      );
+      final store = make();
+
+      store.start();
+      async.elapse(const Duration(seconds: 2));
+
+      expect(store.status, CreateClipStatus.ready);
+      store.dispose();
+    });
+  });
+
   test('gives up after a minute, as Twitch advises', () {
     fakeAsync((async) {
       var polls = 0;
@@ -74,9 +90,9 @@ void main() {
 
       expect(store.status, CreateClipStatus.failed);
       expect(store.failure, ClipCreateFailure.unknown);
-      expect(polls, lessThanOrEqualTo(13), reason: 'bounded polling');
+      expect(polls, lessThanOrEqualTo(41), reason: 'bounded polling');
       async.elapse(const Duration(minutes: 5));
-      expect(polls, lessThanOrEqualTo(13));
+      expect(polls, lessThanOrEqualTo(41));
       store.dispose();
     });
   });

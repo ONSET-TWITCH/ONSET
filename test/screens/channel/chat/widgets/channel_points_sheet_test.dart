@@ -3,13 +3,20 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobx/mobx.dart' show ObservableList;
 import 'package:mocktail/mocktail.dart';
 import 'package:onset/apis/twitch_points_service.dart';
 import 'package:onset/apis/twitch_tv_auth_service.dart';
 import 'package:onset/main.dart';
 import 'package:onset/models/community_points.dart';
+import 'package:onset/models/emotes.dart';
+import 'package:onset/models/irc.dart';
+import 'package:onset/screens/channel/chat/emote_menu/emote_menu_section.dart';
+import 'package:onset/screens/channel/chat/stores/chat_assets_store.dart';
+import 'package:onset/screens/channel/chat/stores/chat_store.dart';
 import 'package:onset/screens/channel/chat/widgets/channel_points_sheet.dart';
 import 'package:onset/screens/channel/chat/widgets/prediction_dialogs.dart';
+import 'package:onset/screens/channel/chat/widgets/resub_share_card.dart';
 import 'package:onset/screens/channel/stores/channel_events_store.dart';
 import 'package:onset/screens/settings/stores/auth_store.dart';
 import 'package:onset/screens/settings/stores/twitch_tv_session_store.dart';
@@ -18,6 +25,7 @@ import 'package:onset/widgets/sheet/onset_sheet.dart';
 import 'package:onset/widgets/sheet/sheet_glyph.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../helpers/chat_message_harness.dart';
 import '../../../../helpers/l10n.dart';
 
 class MockPointsService extends Mock implements TwitchPointsService {}
@@ -133,6 +141,7 @@ void main() {
     CommunityPointsContext points, {
     TwitchTvSessionStore? tvSession,
     AuthStore? auth,
+    ChatStore? chatStore,
   }) async {
     context = points;
     await store.refreshPoints();
@@ -148,7 +157,11 @@ void main() {
           child: MaterialApp(
             navigatorKey: navigatorKey,
             home: Scaffold(
-              body: ChannelPointsSheet(points: points, store: store),
+              body: ChannelPointsSheet(
+                points: points,
+                store: store,
+                chatStore: chatStore,
+              ),
             ),
           ),
         ),
@@ -191,20 +204,31 @@ void main() {
   );
 
   group('rewards', () {
-    testWidgets('only an affordable custom reward can be tapped', (
+    testWidgets('only an affordable reward this app can spend on is tapped', (
       tester,
     ) async {
       await pump(
         tester,
         const CommunityPointsContext(
           balance: 1000,
-          rewards: [_builtIn, _hydrate, _pricey],
+          rewards: [
+            _builtIn,
+            _hydrate,
+            _pricey,
+            PointsReward(
+              id: 'random',
+              title: 'Unlock a random sub emote',
+              cost: 50,
+              automaticType: 'RANDOM_SUB_EMOTE_UNLOCK',
+            ),
+          ],
         ),
       );
 
       expect(tile(tester, 'Hydrate'), isNotNull);
       expect(tile(tester, 'Pick a game'), isNull);
-      expect(tile(tester, 'Highlight my message'), isNull);
+      expect(tile(tester, 'Highlight my message'), isNotNull);
+      expect(tile(tester, 'Unlock a random sub emote'), isNull);
     });
 
     testWidgets('a reward on cooldown counts down, then can be redeemed', (
@@ -798,6 +822,53 @@ void main() {
         ),
       ).called(1);
       expect(find.text('Redeemed “Request a song”'), findsOneWidget);
+    });
+
+    testWidgets('the reward text gets the emote picker, and emotes count', (
+      tester,
+    ) async {
+      const kappa = Emote(
+        name: 'Kappa',
+        zeroWidth: false,
+        url: 'https://static-cdn.jtvnw.net/emoticons/v2/25/3.0',
+        type: EmoteType.twitchGlobal,
+      );
+      final chat = fakeChatStore();
+      final assets = chat.assetsStore;
+      when(() => chat.userState).thenReturn(const USERSTATE());
+      when(() => assets.recentEmotes).thenReturn(ObservableList<Emote>());
+      when(() => assets.userEmoteToObject).thenReturn({'Kappa': kappa});
+      when(() => assets.userEmoteSectionToEmotes).thenReturn({
+        UserEmoteSection.global: [kappa],
+      });
+      when(() => chat.addEmote(kappa, into: any(named: 'into'))).thenAnswer((
+        invocation,
+      ) {
+        final into = invocation.namedArguments[#into] as TextEditingController;
+        into.text += 'Kappa ';
+      });
+      await pump(
+        tester,
+        const CommunityPointsContext(balance: 1000, rewards: [_song]),
+        chatStore: chat,
+      );
+      FilledButton redeem() => tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Redeem'),
+      );
+
+      await tester.tap(find.text('Request a song'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(EmoteTextField.emotesKey));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(EmoteCell));
+      await tester.pump();
+      expect(redeem().onPressed, isNotNull);
+
+      await tester.enterText(find.byType(TextField).first, 'a' * 198);
+      await tester.tap(find.byType(EmoteCell));
+      await tester.pump();
+      expect(redeem().onPressed, isNull);
     });
 
     testWidgets('the message is capped at 200 characters, and counted', (

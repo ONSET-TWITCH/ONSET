@@ -432,7 +432,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(ResubShareDialog.messageKey), 'GG');
     expect(find.byType(EmoteCell), findsNothing);
-    await tester.tap(find.byKey(ResubShareDialog.emotesKey));
+    await tester.tap(find.byKey(EmoteTextField.emotesKey));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.tap(find.byType(EmoteCell));

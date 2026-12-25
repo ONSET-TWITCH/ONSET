@@ -3,12 +3,35 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:onset/apis/base_api_client.dart';
 
 class TwitchSpadeService extends BaseApiClient {
   TwitchSpadeService(Dio dio) : super(dio, 'https://spade.twitch.tv');
 
+  static const _deviceIdKey = 'spade_device_id';
+
+  static const _storageTimeout = Duration(seconds: 3);
+
   static final _random = Random.secure();
+
+  static Future<String> deviceId([
+    FlutterSecureStorage storage = const FlutterSecureStorage(),
+  ]) async {
+    try {
+      final existing = await storage
+          .read(key: _deviceIdKey)
+          .timeout(_storageTimeout);
+      if (existing != null && existing.isNotEmpty) return existing;
+      final generated = generatePlaySessionId();
+      await storage
+          .write(key: _deviceIdKey, value: generated)
+          .timeout(_storageTimeout);
+      return generated;
+    } catch (_) {
+      return generatePlaySessionId();
+    }
+  }
 
   static String generatePlaySessionId() {
     final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
@@ -23,21 +46,22 @@ class TwitchSpadeService extends BaseApiClient {
         '${hex(bytes[13])}${hex(bytes[14])}${hex(bytes[15])}';
   }
 
-  Future<void> sendMinuteWatched({
+  Future<int?> sendMinuteWatched({
     required String channelId,
     required String broadcastId,
     required String channelLogin,
     required String viewerLogin,
     required String viewerUserId,
     required String playSessionId,
+    required String deviceId,
     String? game,
     String? gameId,
   }) async {
     final payload = {
       'event': 'minute-watched',
       'properties': {
-        'channel_id': channelId,
-        'broadcast_id': broadcastId,
+        'channel_id': int.tryParse(channelId) ?? 0,
+        'broadcast_id': int.tryParse(broadcastId) ?? 0,
         'channel': channelLogin,
         'game': game ?? '',
         'game_id': gameId ?? '',
@@ -47,6 +71,9 @@ class TwitchSpadeService extends BaseApiClient {
         'login': viewerLogin,
         'logged_in': true,
         'play_session_id': playSessionId,
+        'device_id': deviceId,
+        'content_mode': 'live',
+        'backend': 'mediaplayer',
         'platform': 'web',
         'client_time': DateTime.now().millisecondsSinceEpoch / 1000.0,
       },
@@ -56,13 +83,15 @@ class TwitchSpadeService extends BaseApiClient {
     final encoded = base64Encode(utf8.encode(jsonString));
 
     try {
-      await post<dynamic>(
-        '/track',
-        data: encoded,
-        headers: {'Content-Type': 'text/plain; charset=utf-8'},
+      final response = await dio.post<dynamic>(
+        '$baseUrl/track',
+        data: {'data': encoded},
+        options: Options(contentType: Headers.formUrlEncodedContentType),
       );
+      return response.statusCode;
     } catch (e) {
       if (kDebugMode) debugPrint('Spade minute-watched failed: $e');
+      return e is DioException ? e.response?.statusCode ?? 0 : 0;
     }
   }
 }

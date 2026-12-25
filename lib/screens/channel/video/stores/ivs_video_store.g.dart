@@ -373,6 +373,30 @@ mixin _$IvsVideoStore on IvsVideoStoreBase, Store {
     });
   }
 
+  late final _$_minuteWatchedStatusAtom = Atom(
+    name: 'IvsVideoStoreBase._minuteWatchedStatus',
+    context: context,
+  );
+
+  int? get minuteWatchedStatus {
+    _$_minuteWatchedStatusAtom.reportRead();
+    return super._minuteWatchedStatus;
+  }
+
+  @override
+  int? get _minuteWatchedStatus => minuteWatchedStatus;
+
+  @override
+  set _minuteWatchedStatus(int? value) {
+    _$_minuteWatchedStatusAtom.reportWrite(
+      value,
+      super._minuteWatchedStatus,
+      () {
+        super._minuteWatchedStatus = value;
+      },
+    );
+  }
+
   late final _$_rebufferCountAtom = Atom(
     name: 'IvsVideoStoreBase._rebufferCount',
     context: context,
@@ -649,6 +673,18 @@ mixin _$IvsVideoStore on IvsVideoStoreBase, Store {
     );
     try {
       return super.setVolume(volume);
+    } finally {
+      _$IvsVideoStoreBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void setMinuteWatchedStatus(int? status) {
+    final _$actionInfo = _$IvsVideoStoreBaseActionController.startAction(
+      name: 'IvsVideoStoreBase.setMinuteWatchedStatus',
+    );
+    try {
+      return super.setMinuteWatchedStatus(status);
     } finally {
       _$IvsVideoStoreBaseActionController.endAction(_$actionInfo);
     }

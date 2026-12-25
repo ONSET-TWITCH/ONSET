@@ -164,7 +164,21 @@ class _PanelState extends State<_Panel> {
   Future<void> _shareStreak(ChannelEventsStore events) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final l = context.l10n;
+    final chat = widget.chatStore;
+    String? message;
+    if (chat != null) {
+      message = await showDialog<String>(
+        context: context,
+        builder: (_) =>
+            ResubShareDialog(chatStore: chat, title: l.streakShareDialogTitle),
+      );
+      if (message == null) return;
+    }
     final outcome = await events.shareWatchStreak();
+    final text = message?.trim() ?? '';
+    if (outcome == ViewerActionOutcome.done && text.isNotEmpty) {
+      chat?.sendMessage(text);
+    }
     if (outcome == null || messenger == null || !messenger.mounted) return;
     messenger
       ..hideCurrentSnackBar()
@@ -526,6 +540,10 @@ class _PanelState extends State<_Panel> {
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                             child: DropsCard(
                               campaigns: events.dropCampaigns,
+                              channelId: events.channelId,
+                              sessionKnown: events.dropSessionKnown,
+                              session: events.dropSession,
+                              inventory: events.dropsInventory,
                               claimingDropId: events.claimingDropId,
                               onClaim: (drop) => _claimDrop(events, drop),
                               onLinkAccount: (url) => launchUrl(
@@ -625,17 +643,14 @@ class _PanelState extends State<_Panel> {
                 if (points.balance == null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: Text(
-                      switch (context.read<AuthStore?>()) {
-                        AuthStore(isLoggedIn: true, twitchWebToken: null) ||
-                        AuthStore(
-                          isLoggedIn: true,
-                          webSessionExpired: true,
-                        ) => context.l10n.pointsWebTokenForBalance,
-                        _ => context.l10n.pointsLogInForBalance,
-                      },
-                      style: SheetText.body.copyWith(color: colors.secondary),
-                    ),
+                    child: Text(switch (context.read<AuthStore?>()) {
+                      AuthStore(isLoggedIn: true, twitchWebToken: null) ||
+                      AuthStore(
+                        isLoggedIn: true,
+                        webSessionExpired: true,
+                      ) => context.l10n.pointsWebTokenForBalance,
+                      _ => context.l10n.pointsLogInForBalance,
+                    }, style: SheetText.body.copyWith(color: colors.secondary)),
                   ),
 
                 if (prediction != null) ...[
@@ -662,6 +677,7 @@ class _PanelState extends State<_Panel> {
                       reward: reward,
                       balance: points.balance,
                       store: canSpend ? events : null,
+                      chatStore: widget.chatStore,
                     ),
                   ),
                 ],
@@ -1666,12 +1682,14 @@ class RewardRow extends StatelessWidget {
 
   /// Null when redeeming is not on offer.
   final ChannelEventsStore? store;
+  final ChatStore? chatStore;
 
   const RewardRow({
     super.key,
     required this.reward,
     required this.balance,
     required this.store,
+    this.chatStore,
   });
 
   /// What a tap does; null when the reward cannot be redeemed from here.
@@ -1918,7 +1936,7 @@ class RewardRow extends StatelessWidget {
 
     final input = await showDialog<String?>(
       context: context,
-      builder: (_) => _RedeemDialog(reward: reward),
+      builder: (_) => _RedeemDialog(reward: reward, chatStore: chatStore),
     );
 
     // Null means dismissed. The dialog returns an empty string for a reward
@@ -1940,8 +1958,9 @@ class RewardRow extends StatelessWidget {
 /// balance and there is no undo on Twitch's side.
 class _RedeemDialog extends StatefulWidget {
   final PointsReward reward;
+  final ChatStore? chatStore;
 
-  const _RedeemDialog({required this.reward});
+  const _RedeemDialog({required this.reward, this.chatStore});
 
   /// The longest reward message sent: past it a chat line is unreadable.
   static const maxMessageLength = 200;
@@ -1951,7 +1970,8 @@ class _RedeemDialog extends StatefulWidget {
 }
 
 class _RedeemDialogState extends State<_RedeemDialog> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController()
+    ..addListener(() => setState(() {}));
 
   @override
   void dispose() {
@@ -1999,13 +2019,16 @@ class _RedeemDialogState extends State<_RedeemDialog> {
                     style: SheetText.body.copyWith(color: colors.body),
                   ),
                 if (needsInput)
-                  SheetTextField(
+                  EmoteTextField(
+                    chatStore: widget.chatStore,
                     controller: _controller,
-                    label: context.l10n.pointsYourMessage,
-                    autofocus: true,
-                    maxLength: _RedeemDialog.maxMessageLength,
-                    counter: true,
-                    onChanged: (_) => setState(() {}),
+                    field: SheetTextField(
+                      controller: _controller,
+                      label: context.l10n.pointsYourMessage,
+                      autofocus: true,
+                      maxLength: _RedeemDialog.maxMessageLength,
+                      counter: true,
+                    ),
                   ),
               ],
             )
@@ -2020,7 +2043,10 @@ class _RedeemDialogState extends State<_RedeemDialog> {
           label: context.l10n.pointsRedeem,
           // Twitch rejects an empty prompt on a reward that requires one, so
           // the button waits rather than sending a request that cannot work.
-          onPressed: needsInput && _controller.text.trim().isEmpty
+          onPressed:
+              needsInput && _controller.text.trim().isEmpty ||
+                  _controller.text.characters.length >
+                      _RedeemDialog.maxMessageLength
               ? null
               : () => Navigator.of(context).pop(_controller.text.trim()),
         ),

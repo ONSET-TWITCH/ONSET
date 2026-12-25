@@ -7,9 +7,13 @@ import 'package:onset/apis/twitch_viewer_actions_service.dart';
 import 'package:onset/apis/twitch_watch_streak_service.dart';
 import 'package:onset/models/community_points.dart';
 import 'package:onset/models/watch_streak.dart';
+import 'package:onset/screens/channel/chat/stores/chat_store.dart';
 import 'package:onset/screens/channel/chat/widgets/channel_points_sheet.dart';
+import 'package:onset/screens/channel/chat/widgets/resub_share_card.dart';
 import 'package:onset/screens/channel/stores/channel_events_store.dart';
 import 'package:onset/services/hermes_client.dart';
+
+import '../../../../helpers/chat_message_harness.dart';
 
 class MockPointsService extends Mock implements TwitchPointsService {}
 
@@ -39,6 +43,7 @@ void main() {
     WatchStreak? streak, {
     bool live = true,
     TwitchViewerActionsService? actions,
+    ChatStore? chatStore,
   }) async {
     when(
       () => streaks.getWatchStreak(
@@ -66,7 +71,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ChannelPointsSheet(points: store.points, store: store),
+          body: ChannelPointsSheet(
+            points: store.points,
+            store: store,
+            chatStore: chatStore,
+          ),
         ),
       ),
     );
@@ -85,8 +94,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('4/5'), findsOneWidget);
-    // Said, so a streak that stops growing here is not a surprise.
-    expect(find.textContaining('may not count'), findsOneWidget);
+    expect(
+      find.text(
+        'Twitch counts streaks. Watch each of the channel’s streams to keep '
+        'yours going.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('may not count'), findsNothing);
   });
 
   testWidgets('a suspended streak on an offline channel', (tester) async {
@@ -104,7 +119,7 @@ void main() {
     await pump(tester, null);
 
     expect(find.textContaining('Watch Streak'), findsNothing);
-    expect(find.textContaining('may not count'), findsNothing);
+    expect(find.textContaining('Twitch counts streaks'), findsNothing);
     expect(find.byKey(WatchStreakCard.helpKey), findsOneWidget);
   });
 
@@ -180,6 +195,104 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('anti-bot'), findsOneWidget);
     expect(find.byKey(WatchStreakCard.shareKey), findsOneWidget);
+  });
+
+  group('with the chat, sharing asks for a message', () {
+    late MockViewerActions actions;
+    late ChatStore chat;
+
+    setUp(() {
+      actions = MockViewerActions();
+      chat = fakeChatStore();
+      final assets = chat.assetsStore;
+      when(() => assets.userEmoteSectionToEmotes).thenReturn({});
+    });
+
+    void answer(ViewerActionOutcome outcome) => when(
+      () => actions.shareWatchStreak(
+        channelId: '42',
+        milestoneId: 'm1',
+        authToken: 'tok',
+      ),
+    ).thenAnswer((_) async => outcome);
+
+    Future<void> share(WidgetTester tester, String? message) async {
+      await pump(
+        tester,
+        const WatchStreak(value: 5, milestoneId: 'm1', canShare: true),
+        actions: actions,
+        chatStore: chat,
+      );
+      await tester.tap(find.byKey(WatchStreakCard.shareKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Share your watch streak in chat?'), findsOneWidget);
+      if (message == null) {
+        await tester.tapAt(Offset.zero);
+      } else {
+        await tester.enterText(
+          find.byKey(ResubShareDialog.messageKey),
+          message,
+        );
+        await tester.tap(find.byKey(ResubShareDialog.sendKey));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the message follows the shared streak in chat', (
+      tester,
+    ) async {
+      answer(ViewerActionOutcome.done);
+      await share(tester, '  5 in a row  ');
+
+      verify(
+        () => actions.shareWatchStreak(
+          channelId: '42',
+          milestoneId: 'm1',
+          authToken: 'tok',
+        ),
+      ).called(1);
+      verify(() => chat.sendMessage('5 in a row')).called(1);
+      expect(
+        find.text('Your watch streak was shared in chat.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('no message, only the streak', (tester) async {
+      answer(ViewerActionOutcome.done);
+      await share(tester, '   ');
+
+      verify(
+        () => actions.shareWatchStreak(
+          channelId: '42',
+          milestoneId: 'm1',
+          authToken: 'tok',
+        ),
+      ).called(1);
+      verifyNever(() => chat.sendMessage(any()));
+    });
+
+    testWidgets('a refused share sends no message', (tester) async {
+      answer(ViewerActionOutcome.integrityRefused);
+      await share(tester, 'gg');
+
+      verifyNever(() => chat.sendMessage(any()));
+      expect(find.byKey(WatchStreakCard.shareKey), findsOneWidget);
+    });
+
+    testWidgets('cancelling shares nothing', (tester) async {
+      answer(ViewerActionOutcome.done);
+      await share(tester, null);
+
+      verifyNever(
+        () => actions.shareWatchStreak(
+          channelId: any(named: 'channelId'),
+          milestoneId: any(named: 'milestoneId'),
+          authToken: any(named: 'authToken'),
+        ),
+      );
+      verifyNever(() => chat.sendMessage(any()));
+    });
   });
 
   testWidgets('nothing to share, no button', (tester) async {

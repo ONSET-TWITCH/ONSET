@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/screens/channel/video/captions.dart';
+import 'package:onset/screens/channel/video/ivs_surface.dart';
 import 'package:onset/screens/vod/stores/ivs_vod_store.dart';
 import 'package:onset/screens/vod/vod_player_controller.dart';
 
@@ -50,7 +51,7 @@ class VodVideo extends StatelessWidget {
                 child: SizedBox(
                   width: limitByWidth ? boxW : boxH * aspect,
                   height: limitByWidth ? boxW / aspect : boxH,
-                  child: Texture(textureId: id),
+                  child: IvsSurface(id: id),
                 ),
               );
             },

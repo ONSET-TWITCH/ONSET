@@ -123,7 +123,7 @@ void main() {
     await tester.tap(find.text('Check for updates'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Update available'), findsOneWidget);
-    expect(find.text('ONSET build 2023 is ready.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Update available'), findsOneWidget);
+    expect(find.text('2023'), findsOneWidget);
   });
 }

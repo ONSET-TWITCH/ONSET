@@ -751,6 +751,15 @@ class ChatMessage extends StatelessWidget {
                   ),
                 ),
               );
+            } else if (shouldHighlightMessage) {
+              highlightColor = context.onsetColors.highlightedMessage;
+              messageHeader = Text(
+                context.l10n.chatHighlightedMessage,
+                style: TextStyle(
+                  fontWeight: messageHeaderFontWeight,
+                  color: messageHeaderTextColor,
+                ),
+              );
             } else if (shouldHighlightFirstMessage) {
               highlightColor = context.onsetColors.highlightedMessage;
               messageHeaderIcon = Icon(
@@ -775,15 +784,6 @@ class ChatMessage extends StatelessWidget {
                 context.l10n.chatCheeredIn(channel: cheerChannel),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: messageHeaderFontWeight,
-                  color: messageHeaderTextColor,
-                ),
-              );
-            } else if (shouldHighlightMessage) {
-              highlightColor = context.onsetColors.highlightedMessage;
-              messageHeader = Text(
-                context.l10n.chatHighlightedMessage,
                 style: TextStyle(
                   fontWeight: messageHeaderFontWeight,
                   color: messageHeaderTextColor,

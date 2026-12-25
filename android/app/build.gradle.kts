@@ -53,6 +53,20 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        val firebaseIds = mapOf(
+            "google_app_id" to System.getenv("FIREBASE_APP_ID_ANDROID"),
+            "google_api_key" to System.getenv("FIREBASE_API_KEY"),
+            "gcm_defaultSenderId" to System.getenv("FIREBASE_MESSAGING_SENDER_ID"),
+            "project_id" to System.getenv("FIREBASE_PROJECT_ID"),
+        )
+        if (!file("google-services.json").exists() &&
+            firebaseIds.values.all { !it.isNullOrEmpty() }
+        ) {
+            firebaseIds.forEach { (name, value) -> resValue("string", name, value!!) }
+            System.getenv("FIREBASE_STORAGE_BUCKET")?.takeIf { it.isNotEmpty() }?.let {
+                resValue("string", "google_storage_bucket", it)
+            }
+        }
     }
 
     signingConfigs {

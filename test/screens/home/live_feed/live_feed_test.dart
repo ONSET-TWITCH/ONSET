@@ -802,7 +802,7 @@ void main() {
     final service = MockTwitchStreamService();
     when(() => service.preload(any())).thenAnswer((_) async {});
     final previous = PlaybackPreloader.instance;
-    PlaybackPreloader.instance = PlaybackPreloader(service, isAndroid: true);
+    PlaybackPreloader.instance = PlaybackPreloader(service, hasIvs: true);
     addTearDown(() => PlaybackPreloader.instance = previous);
     await pump(
       tester,

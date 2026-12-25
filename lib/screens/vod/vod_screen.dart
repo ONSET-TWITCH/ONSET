@@ -47,6 +47,7 @@ import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/utils/pip_callbacks.dart';
 import 'package:onset/widgets/announce.dart';
 import 'package:onset/widgets/draggable_divider.dart';
+import 'package:onset/widgets/festive/new_year/new_year_moment.dart';
 import 'package:simple_pip_mode/actions/pip_actions_layout.dart';
 import 'package:simple_pip_mode/pip_widget.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -462,7 +463,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
 
   PlayerEngine get _engine => resolvePlayerEngine(
     setting: _settings.playerEngine,
-    isAndroid: Platform.isAndroid,
+    hasIvs: Platform.isAndroid || Platform.isIOS,
     forceWeb: _forceWeb,
   );
 
@@ -647,7 +648,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
     } else {
       video = const ColoredBox(color: Colors.black);
     }
-    return KeyedSubtree(key: _videoKey, child: video);
+    return NewYearVideo(key: _videoKey, child: video);
   }
 
   /// Black area with a back button, for when there is no player yet.

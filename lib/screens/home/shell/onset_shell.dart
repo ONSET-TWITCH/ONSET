@@ -300,7 +300,9 @@ class _ShellPalette {
 ///
 /// The shell draws the chrome only; [body] is the page, built with
 /// [ShellMetrics.page] so that it pads itself under the chrome. Blur is
-/// only ever behind the chrome, never over a video ([ShellHeader.overVideo]).
+/// only ever behind the chrome, never over a video ([ShellHeader.overVideo])
+/// nor over [backdrop], the holiday scene: the header is then clear and the
+/// page stops below it.
 class OnsetShell extends StatelessWidget {
   /// The header's mark, where the launch intro lands its tile.
   static final markKey = GlobalKey(debugLabel: 'onset-header-mark');
@@ -328,6 +330,8 @@ class OnsetShell extends StatelessWidget {
   /// window must show the clip alone.
   final bool chromeHidden;
 
+  final Widget? backdrop;
+
   const OnsetShell({
     super.key,
     required this.section,
@@ -339,6 +343,7 @@ class OnsetShell extends StatelessWidget {
     this.activityBadge = 0,
     this.avatar,
     this.chromeHidden = false,
+    this.backdrop,
   });
 
   void _select(ShellSection target) {
@@ -362,13 +367,26 @@ class OnsetShell extends StatelessWidget {
       child: BackdropGroup(
         child: Stack(
           children: [
+            if (backdrop case final backdrop?)
+              Positioned.fill(
+                key: const ValueKey('shell-backdrop'),
+                child: backdrop,
+              ),
             Positioned(
               key: const ValueKey('shell-body'),
               top: bodyTop,
               left: 0,
               right: 0,
               bottom: 0,
-              child: body,
+              child: ClipRect(
+                clipper: backdrop == null || large
+                    ? null
+                    : _BelowHeader(
+                        padding.top + ShellMetrics.phoneHeader(header),
+                      ),
+                clipBehavior: backdrop == null ? Clip.none : Clip.hardEdge,
+                child: body,
+              ),
             ),
             if (!chromeHidden)
               if (large)
@@ -391,7 +409,11 @@ class OnsetShell extends StatelessWidget {
     final navBottom = ShellMetrics.navBottom(padding);
     // Over the clips, the fade is always the dark ground: a pale band would
     // wash out the clip and its white captions in the light theme.
-    final fade = header.overVideo ? OnsetTokens.backgroundDark : palette.ground;
+    final fade = header.overVideo
+        ? OnsetTokens.backgroundDark
+        : backdrop != null && palette.ground.computeLuminance() < 0.5
+        ? const Color(0x8C050812)
+        : palette.ground;
     return [
       Positioned(
         left: 0,
@@ -421,6 +443,7 @@ class OnsetShell extends StatelessWidget {
           palette: palette,
           whispers: whispers,
           onSearch: onSearch,
+          clear: backdrop != null,
         ),
       ),
       Positioned(
@@ -442,7 +465,7 @@ class OnsetShell extends StatelessWidget {
                 palette: palette,
                 activityBadge: activityBadge,
                 avatar: avatar,
-                blur: !header.overVideo,
+                blur: !header.overVideo && backdrop == null,
               ),
             ),
           ),
@@ -458,7 +481,7 @@ class OnsetShell extends StatelessWidget {
       right: ShellMetrics.tabletGutter + padding.right,
     );
     return ColoredBox(
-      color: palette.ground,
+      color: backdrop == null ? palette.ground : Colors.transparent,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -593,6 +616,18 @@ class OnsetShell extends StatelessWidget {
   }
 }
 
+class _BelowHeader extends CustomClipper<Rect> {
+  const _BelowHeader(this.top);
+
+  final double top;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, top, size.width, size.height);
+
+  @override
+  bool shouldReclip(_BelowHeader old) => old.top != top;
+}
+
 /// Follows the navigator's stack to say whether a page covers a route:
 /// any page above it, even with a sheet or a dialog in between (a sheet's
 /// "Report" opens a page over the sheet). Sheets, dialogs and menus alone
@@ -708,12 +743,14 @@ class _PhoneHeader extends StatelessWidget {
   final _ShellPalette palette;
   final ShellWhispers? whispers;
   final VoidCallback onSearch;
+  final bool clear;
 
   const _PhoneHeader({
     required this.header,
     required this.palette,
     required this.whispers,
     required this.onSearch,
+    this.clear = false,
   });
 
   @override
@@ -861,6 +898,12 @@ class _PhoneHeader extends StatelessWidget {
       ],
     );
 
+    if (clear) {
+      return Padding(
+        padding: EdgeInsets.only(top: padding.top).add(side),
+        child: rows,
+      );
+    }
     return ClipRect(
       child: BackdropFilter.grouped(
         filter: _glass(22),
@@ -1124,7 +1167,7 @@ class _PhoneNav extends StatelessWidget {
   final int activityBadge;
   final Widget? avatar;
 
-  /// False over a video: the bar stays opaque-ish instead.
+  /// False over a video or the holiday scene: the bar stays opaque-ish instead.
   final bool blur;
 
   const _PhoneNav({

@@ -216,8 +216,8 @@ void main() {
       final bundled = File('assets/release-notes.md').readAsStringSync();
       await open(tester, size: size, notes: bundled);
       expect(tester.takeException(), isNull);
-      expect(find.text('ONSET 1.3.2'), findsOneWidget);
-      expect(find.text('3 new · 6 improvements · 5 fixes'), findsWidgets);
+      expect(find.text('ONSET 1.3.3'), findsOneWidget);
+      expect(find.text('6 new · 5 improvements · 3 fixes'), findsWidgets);
       // The 1.0.0 entry stays reachable below the newest one.
       expect(find.text('v1.0.0', skipOffstage: false), findsWidgets);
     });

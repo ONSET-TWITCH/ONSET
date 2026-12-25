@@ -160,4 +160,17 @@ void main() {
     }
     expect(powerUpColors('simmer'), isNot(powerUpColors('cosmic-abyss')));
   });
+
+  testWidgets('a first message sent with Highlight My Message says it was '
+      'highlighted', (tester) async {
+    await pumpChatMessage(
+      tester,
+      IRCMessage.fromString(
+        _privmsg('first-msg=1;msg-id=highlighted-message', 'salam'),
+      ),
+      fakeChatStore(),
+    );
+    expect(find.text('Highlighted message'), findsOneWidget);
+    expect(find.text('First message'), findsNothing);
+  });
 }

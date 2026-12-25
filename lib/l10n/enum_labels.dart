@@ -224,6 +224,7 @@ extension SettingsPageIdLabel on SettingsPageId {
     SettingsPageId.chatFilters => l.settingsPageChatFilters,
     SettingsPageId.notInterested => l.settingsPageNotInterested,
     SettingsPageId.editProfile => l.editProfileTitle,
+    SettingsPageId.drops => l.settingsPageDrops,
   };
 
   /// The line under its title on a tablet; none for a page inside a
@@ -239,6 +240,7 @@ extension SettingsPageIdLabel on SettingsPageId {
     SettingsPageId.chatFilters => null,
     SettingsPageId.notInterested => null,
     SettingsPageId.editProfile => null,
+    SettingsPageId.drops => null,
   };
 }
 
