@@ -2213,6 +2213,10 @@
   "@updatesUpToDate": {
     "description": "Snackbar after « Check for updates » found nothing newer."
   },
+  "updatesPatchReady": "Small update ready. Close ONSET from your recent apps, then open it again.",
+  "@updatesPatchReady": {
+    "description": "Snackbar after « Check for updates »: a small fix was downloaded without installing a new APK, and starts working the next time the app is started."
+  },
   "updatesCheckFailed": "Couldn’t check for updates.",
   "@updatesCheckFailed": {
     "description": "Error message. Snackbar when « Check for updates » failed."
@@ -14149,6 +14153,14 @@
   "multistreamAdd": "Add a stream",
   "@multistreamAdd": {
     "description": "Multistream screen: button that adds one of the viewer's followed live channels."
+  },
+  "multistreamEnlarge": "Enlarge the stream with sound",
+  "@multistreamEnlarge": {
+    "description": "Multistream screen: button that shows the stream you hear large and the others small beside it."
+  },
+  "multistreamSameSize": "Same size for all",
+  "@multistreamSameSize": {
+    "description": "Multistream screen: button that gives every stream the same size again."
   },
   "multistreamRemove": "Remove {name}",
   "@multistreamRemove": {

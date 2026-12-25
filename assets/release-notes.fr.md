@@ -1,5 +1,21 @@
 <!-- Notes de version d’ONSET en français : la traduction de release-notes.md, version pour version (mêmes versions, sections, points et étiquettes [Android]/[iOS]). -->
 
+## v1.3.4
+
+25 décembre 2026
+
+Mise à jour rapide : le multi-live s’adapte à votre écran, l’application est un tiers plus légère et les petits correctifs arrivent tout seuls.
+
+### Nouveautés
+
+- [Android] **Petits correctifs automatiques** : ONSET les télécharge pendant que vous l’utilisez, et ils sont là au prochain démarrage. Rien à installer.
+
+### Améliorations
+
+- **Multi-live sur téléphone et tablette** : les lives prennent toute la place possible, avec le plein écran quand vous tournez l’appareil sur le côté.
+- **Un live en grand** : agrandissez le live que vous écoutez, puis appuyez sur un autre pour les échanger.
+- [Android] L’application pèse 64 Mo à télécharger, contre 97 avant.
+
 ## v1.3.3
 
 25 décembre 2026

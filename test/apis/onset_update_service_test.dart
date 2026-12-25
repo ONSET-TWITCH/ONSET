@@ -618,4 +618,33 @@ void main() {
       await chunks.close();
     });
   });
+
+  group('downloadPatch', () {
+    test('saves the asset in the app cache, away from the APK', () async {
+      final adapter = _Adapter(
+        (request) => request.uri.host == 'api.github.com'
+            ? _redirect(_signedUrl)
+            : _bytes(utf8.encode('patch')),
+      );
+
+      final file = await service(
+        adapter,
+      ).downloadPatch((number: 3, assetId: 30));
+
+      expect(file.path, '${cache.path}/updates/patch-3.jar');
+      expect(file.readAsStringSync(), 'patch');
+      expect(adapter.requests.first.uri.path, endsWith('/releases/assets/30'));
+      expect(_header(adapter.requests.last, 'Authorization'), isNull);
+    });
+
+    test('a failed download leaves nothing behind', () async {
+      final failing = _Adapter((_) => _json({'message': 'no'}, 500));
+
+      await expectLater(
+        service(failing).downloadPatch((number: 3, assetId: 30)),
+        throwsA(isA<UpdateDownloadException>()),
+      );
+      expect(File('${cache.path}/updates/patch-3.jar').existsSync(), isFalse);
+    });
+  });
 }

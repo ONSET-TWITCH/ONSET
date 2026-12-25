@@ -7,6 +7,7 @@ import 'package:onset/apis/onset_update_service.dart';
 import 'package:onset/constants.dart';
 import 'package:onset/models/onset_release.dart';
 import 'package:onset/services/onset_installer.dart';
+import 'package:onset/services/onset_patcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,6 +27,10 @@ final class UpdateAvailable extends UpdateCheck {
 /// The installed build is the latest one.
 final class UpToDate extends UpdateCheck {
   const UpToDate();
+}
+
+final class PatchReady extends UpdateCheck {
+  const PatchReady();
 }
 
 /// Nothing was asked: updates are off, checked recently, or postponed.
@@ -60,8 +65,12 @@ class OnsetUpdater {
   final bool enabled;
   final OnsetUpdateService _service;
   final OnsetInstaller _installer;
+  final OnsetPatcher _patcher;
+  final int _runningPatch;
   final Future<int> Function() _currentBuild;
   final DateTime Function() _now;
+  var _checked = false;
+  Future<UpdateCheck>? _patching;
 
   OnsetUpdater({
     String token = updateToken,
@@ -69,11 +78,15 @@ class OnsetUpdater {
     bool? isAndroid,
     OnsetUpdateService? service,
     OnsetInstaller installer = const OnsetInstaller(),
+    OnsetPatcher patcher = const OnsetPatcher(),
+    int runningPatch = patchNumber,
     Future<int> Function()? currentBuild,
     DateTime Function()? now,
   }) : enabled = (isAndroid ?? Platform.isAndroid) && repo.isNotEmpty,
        _service = service ?? OnsetUpdateService(token: token, repo: repo),
        _installer = installer,
+       _patcher = patcher,
+       _runningPatch = runningPatch,
        _currentBuild = currentBuild ?? _installedBuild,
        _now = now ?? DateTime.now;
 
@@ -92,7 +105,9 @@ class OnsetUpdater {
     await prefs.reload();
     final now = _now();
 
-    if (!force) {
+    final firstOfPatch = _runningPatch > 0 && !_checked;
+    _checked = true;
+    if (!force && !firstOfPatch) {
       final last = prefs.getInt(_lastCheckKey);
       if (last != null && _since(last, now) < checkInterval) {
         return const UpdateCheckSkipped();
@@ -118,11 +133,21 @@ class OnsetUpdater {
 
     final current = await _currentBuild();
     if (release.build <= current) {
+      final UpdateCheck patched;
+      try {
+        patched = release.build == current
+            ? await (_patching ??= _patch(
+                release.patch,
+              ).whenComplete(() => _patching = null))
+            : const UpToDate();
+      } on UpdateDownloadException {
+        return const UpdateCheckFailed();
+      }
       // Only an up-to-date answer quiets the next checks: a newer build that
       // was not installed (the process can die while Android's "install
       // unknown apps" page is open) is offered again at the next start.
       await prefs.setInt(_lastCheckKey, now.millisecondsSinceEpoch);
-      return const UpToDate();
+      return patched;
     }
 
     if (!force && prefs.getInt(_postponedBuildKey) == release.build) {
@@ -132,6 +157,27 @@ class OnsetUpdater {
       }
     }
     return UpdateAvailable(release, current);
+  }
+
+  Future<UpdateCheck> _patch(OnsetPatch? wanted) async {
+    final state = await _patcher.state();
+    if (state == null) return const UpToDate();
+    try {
+      if (wanted == null || wanted.number <= state.rejected) {
+        if (state.ready > 0) await _patcher.clear();
+        return const UpToDate();
+      }
+      if (wanted.number != state.ready) {
+        final file = await _service.downloadPatch(wanted);
+        await _patcher.install(file.path, wanted.number);
+      }
+    } on PlatformException catch (e) {
+      debugPrint('Patch refused: ${e.code}');
+      return const UpdateCheckFailed();
+    }
+    return wanted.number == _runningPatch
+        ? const UpToDate()
+        : const PatchReady();
   }
 
   /// Deletes downloaded APKs that are already installed (or older), so an

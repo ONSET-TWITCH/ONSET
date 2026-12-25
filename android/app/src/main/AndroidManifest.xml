@@ -29,7 +29,7 @@
 
     <application
         android:label="ONSET"
-        android:name="${applicationName}"
+        android:name=".OnsetApplication"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

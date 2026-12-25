@@ -1,5 +1,21 @@
 <!-- ONSET release notes: one "## v1.2.0" entry per version, newest first, its date on the next line. -->
 
+## v1.3.4
+
+December 25, 2026
+
+Quick update: multistream now fits your screen, the app is a third smaller, and small fixes reach you by themselves.
+
+### New
+
+- [Android] **Small fixes on their own:** ONSET downloads them while you use it, and they’re there the next time it starts. Nothing to install.
+
+### Improvements
+
+- **Multistream on phones and tablets:** streams take all the room they can, with full screen when you turn your device on its side.
+- **One large stream:** make the stream you’re listening to bigger than the others, then tap another to swap.
+- [Android] The app takes 64 MB to download, down from 97.
+
 ## v1.3.3
 
 December 25, 2026

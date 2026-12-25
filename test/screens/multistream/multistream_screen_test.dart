@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:onset/models/stream.dart';
@@ -23,11 +24,37 @@ StreamTwitch stream(String id) => StreamTwitch(
   '',
 );
 
+class _Video extends StatefulWidget {
+  const _Video({super.key});
+
+  static var created = 0;
+
+  @override
+  State<_Video> createState() => _VideoState();
+}
+
+class _VideoState extends State<_Video> {
+  @override
+  void initState() {
+    super.initState();
+    _Video.created++;
+  }
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(color: Colors.black);
+}
+
+const _phone = Size(390, 844);
+const _phoneOnItsSide = Size(844, 390);
+const _tablet = Size(800, 1280);
+const _tabletOnItsSide = Size(1280, 800);
+
 void main() {
   late Map<String, MockPlayer> players;
   late Future<List<StreamTwitch>> Function() followed;
 
   setUp(() {
+    _Video.created = 0;
     players = {};
     followed = () async => [stream('1'), stream('2'), stream('3')];
   });
@@ -52,11 +79,10 @@ void main() {
       MultistreamScreen(
         store: store,
         loadFollowed: () => followed(),
-        videoFor: (player) => ColoredBox(
+        videoFor: (player) => _Video(
           key: ValueKey(
             'video-${players.keys.firstWhere((k) => identical(players[k], player))}',
           ),
-          color: Colors.black,
         ),
       ),
       size: size,
@@ -65,7 +91,36 @@ void main() {
     return store;
   }
 
-  testWidgets('one stream fills the screen, with its sound', (tester) async {
+  Rect video(WidgetTester tester, String id) =>
+      tester.getRect(find.byKey(ValueKey('video-$id')));
+
+  List<String> platformCalls(WidgetTester tester) {
+    final calls = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      switch (call.method) {
+        case 'SystemChrome.setEnabledSystemUIMode':
+          calls.add('bars hidden');
+        case 'SystemChrome.setEnabledSystemUIOverlays':
+          calls.add('bars shown');
+        case 'SystemChrome.setPreferredOrientations':
+          calls.add('turn ${call.arguments}');
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    return calls;
+  }
+
+  double opacityAbove(WidgetTester tester, Finder finder) => tester
+      .widget<AnimatedOpacity>(
+        find.ancestor(of: finder, matching: find.byType(AnimatedOpacity)).first,
+      )
+      .opacity;
+
+  testWidgets('one stream shows, with its sound', (tester) async {
     await pump(tester);
 
     expect(find.text('Multistream'), findsOneWidget);
@@ -111,18 +166,19 @@ void main() {
     expect(find.byKey(const ValueKey('video-2')), findsNothing);
   });
 
-  testWidgets('four streams fit the screen in two rows of two', (tester) async {
+  testWidgets('four streams stack on an upright phone', (tester) async {
     final store = await pump(tester);
     for (final id in ['2', '3', '4']) {
       store.add(stream(id));
     }
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     final first = tester.getRect(find.byKey(const ValueKey('video-1')));
     final second = tester.getRect(find.byKey(const ValueKey('video-2')));
     final third = tester.getRect(find.byKey(const ValueKey('video-3')));
-    expect(second.top, first.top);
-    expect(third.top, greaterThan(first.top));
+    expect(second.top, first.bottom + 2);
+    expect(third.left, first.left);
+    expect(first.width, greaterThan(300));
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('Add a stream'), findsNothing);
   });
@@ -130,12 +186,293 @@ void main() {
   testWidgets('two streams sit side by side in landscape', (tester) async {
     final store = await pump(tester, size: const Size(844, 390));
     store.add(stream('2'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     final first = tester.getRect(find.byKey(const ValueKey('video-1')));
     final second = tester.getRect(find.byKey(const ValueKey('video-2')));
     expect(second.top, first.top);
     expect(second.left, greaterThan(first.left));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (name, size) in [
+    ('phone', _phone),
+    ('phone on its side', _phoneOnItsSide),
+    ('tablet', _tablet),
+    ('tablet on its side', _tabletOnItsSide),
+  ]) {
+    for (final locale in [en, fr]) {
+      testWidgets('$name, $locale: one to four streams, all sizes', (
+        tester,
+      ) async {
+        final store = await pump(tester, size: size, locale: locale);
+        expect(tester.takeException(), isNull);
+        for (final id in ['2', '3', '4']) {
+          store.add(stream(id));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final enlarge = find.byIcon(Icons.view_sidebar_rounded);
+          if (enlarge.evaluate().isEmpty) continue;
+          await tester.tap(enlarge);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byIcon(Icons.grid_view_rounded));
+          await tester.pumpAndSettle();
+        }
+        expect(_Video.created, 4);
+      });
+    }
+  }
+
+  testWidgets('alone, a stream leaves room to add another', (tester) async {
+    await pump(tester, size: _phoneOnItsSide);
+
+    final add = find.text('Add a stream');
+    expect(add, findsOneWidget);
+    expect(video(tester, '1').width, greaterThan(500));
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Name2'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add a stream'), findsNothing);
+    expect(find.byKey(const ValueKey('video-2')), findsOneWidget);
+  });
+
+  testWidgets('the stream with sound can be the large one', (tester) async {
+    final store = await pump(tester, size: _tabletOnItsSide);
+    store
+      ..add(stream('2'))
+      ..add(stream('3'));
+    await tester.pumpAndSettle();
+    expect(video(tester, '1').width, video(tester, '2').width);
+
+    await tester.tap(find.byTooltip('Enlarge the stream with sound'));
+    await tester.pumpAndSettle();
+    final large = video(tester, '1').width;
+    expect(large, greaterThan(video(tester, '2').width * 1.9));
+
+    await tester.tap(find.byKey(const ValueKey('video-2')));
+    await tester.pumpAndSettle();
+    expect(store.audible, 1);
+    expect(video(tester, '2').width, large);
+    expect(video(tester, '1').width, lessThan(large / 1.9));
+    expect(_Video.created, 3);
+
+    await tester.tap(find.byTooltip('Same size for all'));
+    await tester.pumpAndSettle();
+    expect(video(tester, '1').width, video(tester, '2').width);
+  });
+
+  testWidgets('no system bars on a screen on its side, back when leaving', (
+    tester,
+  ) async {
+    final calls = platformCalls(tester);
+
+    await pump(tester, size: _phoneOnItsSide);
+    expect(calls, ['bars hidden']);
+    expect(find.text('Multistream'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(calls, ['bars hidden', 'bars shown']);
+  });
+
+  testWidgets('the buttons fade out, and a tap brings them back', (
+    tester,
+  ) async {
+    final store = await pump(tester, size: _phoneOnItsSide);
+    store.add(stream('2'));
+    await tester.pumpAndSettle();
+    final remove = find.byTooltip('Remove Name1');
+    final back = find.byType(BackButton);
+    expect(opacityAbove(tester, remove), 1);
+    expect(opacityAbove(tester, back), 1);
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(opacityAbove(tester, remove), 0);
+    expect(opacityAbove(tester, back), 0);
+    expect(opacityAbove(tester, find.text('Name1')), 0);
+
+    await tester.tapAt(tester.getCenter(remove));
+    await tester.pumpAndSettle();
+    expect(store.tiles, hasLength(2));
+    expect(opacityAbove(tester, remove), 1);
+
+    await tester.tapAt(video(tester, '1').center);
+    await tester.pumpAndSettle();
+    expect(opacityAbove(tester, remove), 0);
+  });
+
+  testWidgets('an upright screen always keeps its bar', (tester) async {
+    await pump(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(opacityAbove(tester, find.byType(BackButton)), 1);
+    expect(find.byTooltip('Add a stream'), findsOneWidget);
+  });
+
+  testWidgets('a screen reader keeps every button', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pump(tester, size: _phoneOnItsSide);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(opacityAbove(tester, find.byTooltip('Remove Name1')), 1);
+    expect(opacityAbove(tester, find.byType(BackButton)), 1);
+  });
+
+  for (final (system, features) in const [
+    ('Android', FakeAccessibilityFeatures(disableAnimations: true)),
+    ('iOS', FakeAccessibilityFeatures(reduceMotion: true)),
+  ]) {
+    testWidgets('no movement when $system asks for none', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = features;
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final store = await pump(tester, size: _tabletOnItsSide);
+      store.add(stream('2'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(video(tester, '1').width, video(tester, '2').width);
+    });
+  }
+
+  testWidgets('with no stream left, the way out stays', (tester) async {
+    await pump(tester, size: _phoneOnItsSide);
+    await tester.tap(find.byTooltip('Remove Name1'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(opacityAbove(tester, find.byType(BackButton)), 1);
+    expect(find.text('Add a stream'), findsOneWidget);
+  });
+
+  testWidgets('a tap beside the streams brings the buttons back', (
+    tester,
+  ) async {
+    final store = await pump(tester, size: _phoneOnItsSide);
+    store.add(stream('2'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(opacityAbove(tester, find.byType(BackButton)), 0);
+
+    await tester.tapAt(const Offset(20, 380));
+    await tester.pumpAndSettle();
+
+    expect(opacityAbove(tester, find.byType(BackButton)), 1);
+    expect(store.audible, 0);
+  });
+
+  testWidgets('removing a stream keeps the buttons for the next one', (
+    tester,
+  ) async {
+    final store = await pump(tester, size: _phoneOnItsSide);
+    store
+      ..add(stream('2'))
+      ..add(stream('3'));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.byTooltip('Remove Name3'));
+    await tester.pump(const Duration(seconds: 3));
+
+    expect(opacityAbove(tester, find.byTooltip('Remove Name2')), 1);
+  });
+
+  testWidgets('turning the device keeps the players and the large one', (
+    tester,
+  ) async {
+    final calls = platformCalls(tester);
+    final store = await pump(tester, size: _tabletOnItsSide);
+    store
+      ..add(stream('2'))
+      ..add(stream('3'))
+      ..add(stream('4'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Enlarge the stream with sound'));
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = _tablet;
+    await tester.pumpAndSettle();
+    expect(find.text('Multistream'), findsOneWidget);
+    expect(
+      video(tester, '1').width,
+      greaterThan(video(tester, '2').width * 1.4),
+    );
+
+    tester.view.physicalSize = _tabletOnItsSide;
+    await tester.pumpAndSettle();
+    expect(calls.where((call) => call.startsWith('bars')), [
+      'bars hidden',
+      'bars shown',
+      'bars hidden',
+    ]);
+    expect(_Video.created, 4);
+  });
+
+  testWidgets('the rotate button works without automatic rotation', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('native_device_orientation'),
+      (call) async => 'PortraitUp',
+    );
+    final calls = platformCalls(tester);
+    await pump(tester);
+    await tester.tap(find.byTooltip('Enter landscape mode'));
+    await tester.pump();
+    expect(calls.last, 'turn [DeviceOrientation.landscapeLeft]');
+
+    tester.view.physicalSize = _phoneOnItsSide;
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Exit landscape mode'));
+    await tester.pump();
+    expect(calls.skip(calls.length - 2), [
+      'turn [DeviceOrientation.portraitUp]',
+      'turn []',
+    ]);
+  });
+
+  testWidgets('in the floating window, only the stream with sound shows', (
+    tester,
+  ) async {
+    final store = await pump(tester, size: _phoneOnItsSide);
+    store.add(stream('2'));
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(240, 135);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(video(tester, '1').width, greaterThan(230));
+    expect(find.byKey(const ValueKey('video-2')), findsNothing);
+    expect(opacityAbove(tester, find.byType(BackButton)), 0);
+
+    store.remove(1);
+    await tester.pumpAndSettle();
+    expect(find.text('Add a stream'), findsNothing);
+
+    tester.view.physicalSize = _phoneOnItsSide;
+    await tester.pumpAndSettle();
+    expect(find.text('Add a stream'), findsOneWidget);
+    expect(_Video.created, 2);
+  });
+
+  testWidgets('large text and long names fit', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final store = await pump(tester, size: const Size(640, 360), locale: fr);
+    expect(tester.takeException(), isNull);
+    store
+      ..add(stream('_with_quite_a_very_long_display_name'))
+      ..add(stream('3'))
+      ..add(stream('4'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Agrandir le live que vous écoutez'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 

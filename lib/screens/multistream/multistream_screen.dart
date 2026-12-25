@@ -1,16 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/stream.dart';
 import 'package:onset/screens/channel/video/ivs_video.dart';
+import 'package:onset/screens/channel/video/overlay_common.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
+import 'package:onset/screens/multistream/multistream_layout.dart';
 import 'package:onset/screens/multistream/stores/multistream_store.dart';
 import 'package:onset/services/playback_focus.dart';
 import 'package:onset/utils/context_extensions.dart';
+import 'package:onset/widgets/motion/reduce_motion.dart';
 import 'package:onset/widgets/sheet/onset_sheet.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+
+const _shadows = [Shadow(blurRadius: 4)];
 
 Future<void> openMultistream(BuildContext context, StreamTwitch first) {
   final twitchApi = context.twitchApi;
@@ -59,12 +65,22 @@ class MultistreamScreen extends StatefulWidget {
 
 class _MultistreamScreenState extends State<MultistreamScreen>
     with WidgetsBindingObserver {
+  static const _controlsStay = Duration(seconds: 4);
+  static const _floatingBelow = 260.0;
+
   MultistreamStore get store => widget.store;
+
+  Timer? _hideTimer;
+  var _controls = true;
+  var _enlarged = false;
+  var _rotated = false;
+  bool? _immersive;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _hideTimer = Timer(_controlsStay, _hideControls);
   }
 
   @override
@@ -75,10 +91,42 @@ class _MultistreamScreenState extends State<MultistreamScreen>
 
   @override
   void dispose() {
+    _hideTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    if (_immersive ?? false) setImmersiveSystemUi(false);
+    if (_rotated) SystemChrome.setPreferredOrientations([]);
     store.dispose();
     if (PlaybackFocus.shared.top == null) unawaited(WakelockPlus.disable());
     super.dispose();
+  }
+
+  void _syncSystemUi({required bool immersive}) {
+    if (_immersive == immersive) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _immersive == immersive) return;
+      _immersive = immersive;
+      setImmersiveSystemUi(immersive);
+    });
+  }
+
+  void _hideControls() {
+    _hideTimer?.cancel();
+    if (mounted) setState(() => _controls = false);
+  }
+
+  void _showControls() {
+    _hideTimer?.cancel();
+    _hideTimer = Timer(_controlsStay, _hideControls);
+    if (!_controls) setState(() => _controls = true);
+  }
+
+  void _tap(int index) {
+    if (_controls && index == store.audible) {
+      _hideControls();
+    } else {
+      store.listen(index);
+      _showControls();
+    }
   }
 
   Future<void> _add() async {
@@ -87,65 +135,190 @@ class _MultistreamScreenState extends State<MultistreamScreen>
       builder: (_) =>
           _AddSheet(load: widget.loadFollowed, skip: store.contains),
     );
+    if (!mounted) return;
     if (picked != null) store.add(picked);
+    _showControls();
+  }
+
+  Future<void> _rotate({required bool landscape}) async {
+    _rotated = true;
+    _showControls();
+    if (landscape) return exitToPortrait();
+    await enterLandscape();
+    if (!mounted) unawaited(SystemChrome.setPreferredOrientations([]));
+  }
+
+  Widget _bar(Size area, {required bool landscape}) {
+    final l = context.l10n;
+    return IconTheme.merge(
+      data: const IconThemeData(shadows: _shadows),
+      child: Row(
+        children: [
+          const BackButton(color: Colors.white),
+          if (!landscape)
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.34,
+                  child: Text(
+                    l.multistreamTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge?.copyWith(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          if (canEnlarge(area, store.tiles.length))
+            IconButton(
+              tooltip: _enlarged ? l.multistreamSameSize : l.multistreamEnlarge,
+              color: Colors.white,
+              icon: Icon(
+                _enlarged
+                    ? Icons.grid_view_rounded
+                    : Icons.view_sidebar_rounded,
+              ),
+              onPressed: () {
+                setState(() => _enlarged = !_enlarged);
+                _showControls();
+              },
+            ),
+          IconButton(
+            tooltip: landscape
+                ? l.livePlayerExitLandscape
+                : l.livePlayerEnterLandscape,
+            color: Colors.white,
+            icon: const Icon(Icons.screen_rotation_rounded),
+            onPressed: () => _rotate(landscape: landscape),
+          ),
+          if (!store.isFull)
+            IconButton(
+              tooltip: l.multistreamAdd,
+              color: Colors.white,
+              icon: const Icon(Icons.add_rounded),
+              onPressed: _add,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tiles(Size area, {required bool controls, required bool floating}) {
+    final count = store.tiles.length;
+    final audible = store.audible;
+    final offerAdd = count < 2 && !floating;
+    final shown = offerAdd ? count + 1 : count;
+    final large = offerAdd
+        ? count == 1 && area.width > area.height
+        : _enlarged && canEnlarge(area, count);
+    final places = floating
+        ? List.filled(count, Offset.zero & area)
+        : large
+        ? spotlightTiles(area, shown, audible)
+        : gridTiles(area, shown);
+    final duration = floating || reduceMotionOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 250);
+    return Stack(
+      children: [
+        for (final (index, tile) in store.tiles.indexed)
+          AnimatedPositioned.fromRect(
+            key: ValueKey(tile.stream.userId),
+            rect: places[index],
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            child: Offstage(
+              offstage: floating && index != audible,
+              child: _Tile(
+                tile: tile,
+                heard: index == audible,
+                outlined: count > 1 && !floating,
+                controls: controls,
+                video:
+                    widget.videoFor?.call(tile.player) ??
+                    IvsTextureVideo(videoStore: tile.player),
+                onTap: () => _tap(index),
+                onRemove: () {
+                  store.remove(index);
+                  _showControls();
+                },
+              ),
+            ),
+          ),
+        if (offerAdd)
+          Positioned.fromRect(
+            rect: places.last,
+            child: _AddTile(onTap: _add),
+          ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: Text(l.multistreamTitle),
-        actions: [
-          Observer(
-            builder: (_) => store.isFull
-                ? const SizedBox.shrink()
-                : IconButton(
-                    tooltip: l.multistreamAdd,
-                    icon: const Icon(Icons.add_rounded),
-                    onPressed: _add,
-                  ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => Observer(
-            builder: (_) {
-              final count = store.tiles.length;
-              final landscape = constraints.maxWidth > constraints.maxHeight;
-              final columns = count <= 1 || (count == 2 && !landscape) ? 1 : 2;
-              final rows = (count / columns).ceil().clamp(1, 2);
-              final cellWidth = constraints.maxWidth / columns;
-              final cellHeight = constraints.maxHeight / rows;
-              final width = cellWidth * 9 / 16 <= cellHeight
-                  ? cellWidth
-                  : cellHeight * 16 / 9;
-              return Center(
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  children: [
-                    for (final (index, tile) in store.tiles.indexed)
-                      SizedBox(
-                        width: width,
-                        height: width * 9 / 16,
-                        child: _Tile(
-                          tile: tile,
-                          heard: index == store.audible,
-                          video:
-                              widget.videoFor?.call(tile.player) ??
-                              IvsTextureVideo(videoStore: tile.player),
-                          onListen: () => store.listen(index),
-                          onRemove: () => store.remove(index),
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.width > size.height;
+    final floating = size.shortestSide < _floatingBelow;
+    final accessible = MediaQuery.accessibleNavigationOf(context);
+    _syncSystemUi(immersive: landscape);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Semantics(
+        namesRoute: true,
+        explicitChildNodes: true,
+        label: context.l10n.multistreamTitle,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: SafeArea(
+            bottom: !landscape,
+            child: LayoutBuilder(
+              builder: (context, constraints) => Observer(
+                builder: (_) {
+                  final controls =
+                      !floating &&
+                      (_controls || accessible || store.tiles.isEmpty);
+                  final barHeight = landscape || floating
+                      ? 0.0
+                      : kToolbarHeight;
+                  final area = Size(
+                    constraints.maxWidth,
+                    constraints.maxHeight - barHeight,
+                  );
+                  return Stack(
+                    children: [
+                      Positioned.fill(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          excludeFromSemantics: true,
+                          onTap: _controls ? _hideControls : _showControls,
                         ),
                       ),
-                  ],
-                ),
-              );
-            },
+                      Positioned.fill(
+                        top: barHeight,
+                        child: _tiles(
+                          area,
+                          controls: controls,
+                          floating: floating,
+                        ),
+                      ),
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: landscape ? null : 0,
+                        height: kToolbarHeight,
+                        child: _Fading(
+                          shown: controls || (!landscape && !floating),
+                          child: _bar(area, landscape: landscape),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -153,19 +326,87 @@ class _MultistreamScreenState extends State<MultistreamScreen>
   }
 }
 
+class _Fading extends StatelessWidget {
+  const _Fading({required this.shown, required this.child});
+
+  final bool shown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !shown,
+    child: AnimatedOpacity(
+      opacity: shown ? 1 : 0,
+      duration: const Duration(milliseconds: 200),
+      child: child,
+    ),
+  );
+}
+
+class _AddTile extends StatelessWidget {
+  const _AddTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(2),
+    child: Material(
+      color: Colors.white10,
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  spacing: 6,
+                  children: [
+                    const Icon(
+                      Icons.add_rounded,
+                      color: Colors.white,
+                      size: 32,
+                    ),
+                    Text(
+                      context.l10n.multistreamAdd,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _Tile extends StatelessWidget {
   const _Tile({
     required this.tile,
     required this.heard,
+    required this.outlined,
+    required this.controls,
     required this.video,
-    required this.onListen,
+    required this.onTap,
     required this.onRemove,
   });
 
   final MultistreamTile tile;
   final bool heard;
+  final bool outlined;
+  final bool controls;
   final Widget video;
-  final VoidCallback onListen;
+  final VoidCallback onTap;
   final VoidCallback onRemove;
 
   @override
@@ -174,12 +415,12 @@ class _Tile extends StatelessWidget {
     final name = tile.stream.userName;
     final accent = SheetColors.accentOf(context);
     return Padding(
-      padding: const EdgeInsets.all(2),
+      padding: const EdgeInsets.all(1),
       child: DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
           border: Border.all(
-            color: heard ? accent : Colors.transparent,
+            color: heard && outlined ? accent : Colors.transparent,
             width: 2,
           ),
         ),
@@ -193,35 +434,43 @@ class _Tile extends StatelessWidget {
                   : l.multistreamListen(name: name),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: onListen,
+                onTap: onTap,
                 child: ExcludeSemantics(child: video),
               ),
             ),
             Positioned(
               left: 8,
+              right: 8,
               bottom: 6,
               child: IgnorePointer(
                 child: ExcludeSemantics(
-                  child: Row(
-                    spacing: 4,
-                    children: [
-                      Icon(
-                        heard
-                            ? Icons.volume_up_rounded
-                            : Icons.volume_off_rounded,
-                        size: 16,
-                        color: Colors.white,
-                        shadows: const [Shadow(blurRadius: 4)],
-                      ),
-                      Text(
-                        name,
-                        style: const TextStyle(
+                  child: _Fading(
+                    shown: controls,
+                    child: Row(
+                      spacing: 4,
+                      children: [
+                        Icon(
+                          heard
+                              ? Icons.volume_up_rounded
+                              : Icons.volume_off_rounded,
+                          size: 16,
                           color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          shadows: [Shadow(blurRadius: 4)],
+                          shadows: _shadows,
                         ),
-                      ),
-                    ],
+                        Flexible(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              shadows: _shadows,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -229,14 +478,14 @@ class _Tile extends StatelessWidget {
             Positioned(
               top: 0,
               right: 0,
-              child: IconButton(
-                tooltip: l.multistreamRemove(name: name),
-                color: Colors.white,
-                icon: const Icon(
-                  Icons.close_rounded,
-                  shadows: [Shadow(blurRadius: 4)],
+              child: _Fading(
+                shown: controls,
+                child: IconButton(
+                  tooltip: l.multistreamRemove(name: name),
+                  color: Colors.white,
+                  icon: const Icon(Icons.close_rounded, shadows: _shadows),
+                  onPressed: onRemove,
                 ),
-                onPressed: onRemove,
               ),
             ),
           ],

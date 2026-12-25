@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onset/constants.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/settings/widgets/settings_glyph.dart';
 import 'package:onset/screens/settings/widgets/settings_kit.dart';
@@ -39,6 +40,8 @@ class _UpdateCheckTileState extends State<UpdateCheckTile> {
         await offerUpdate(context, widget.updater, result);
       case UpToDate():
         _tell(context.l10n.updatesUpToDate);
+      case PatchReady():
+        _tell(context.l10n.updatesPatchReady);
       case UpdateCheckFailed():
         _tell(context.l10n.updatesCheckFailed);
       case UpdateCheckSkipped():
@@ -61,7 +64,8 @@ class _UpdateCheckTileState extends State<UpdateCheckTile> {
       subtitle: FutureBuilder<int>(
         future: _currentBuild,
         builder: (context, snapshot) => Text(switch (snapshot.data) {
-          final build? => context.l10n.updatesBuild(build: build),
+          final build? =>
+            '${context.l10n.updatesBuild(build: build)}$patchSuffix',
           null => '',
         }, style: OnsetType.tabular(const TextStyle())),
       ),

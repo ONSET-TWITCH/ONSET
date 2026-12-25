@@ -1728,6 +1728,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updatesUpToDate => 'You’re up to date';
 
   @override
+  String get updatesPatchReady =>
+      'Small update ready. Close ONSET from your recent apps, then open it again.';
+
+  @override
   String get updatesCheckFailed => 'Couldn’t check for updates.';
 
   @override
@@ -11181,6 +11185,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get multistreamAdd => 'Add a stream';
+
+  @override
+  String get multistreamEnlarge => 'Enlarge the stream with sound';
+
+  @override
+  String get multistreamSameSize => 'Same size for all';
 
   @override
   String multistreamRemove({required String name}) {

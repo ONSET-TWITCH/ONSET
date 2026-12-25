@@ -7,18 +7,20 @@ import 'package:mocktail/mocktail.dart';
 import 'package:onset/apis/onset_update_service.dart';
 import 'package:onset/models/onset_release.dart';
 import 'package:onset/services/onset_installer.dart';
+import 'package:onset/services/onset_patcher.dart';
 import 'package:onset/services/onset_updater.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockService extends Mock implements OnsetUpdateService {}
 
-OnsetRelease _release(int build) => OnsetRelease(
+OnsetRelease _release(int build, {OnsetPatch? patch}) => OnsetRelease(
   build: build,
   tag: 'build-$build',
   notes: 'notes',
   apkAssetId: 1,
   shaAssetId: 2,
   apkSize: 6,
+  patch: patch,
 );
 
 void main() {
@@ -28,8 +30,13 @@ void main() {
   late DateTime now;
   late List<MethodCall> calls;
   late bool canInstall;
+  late Map<String, int> patchState;
+  late Object? patchError;
 
-  setUpAll(() => registerFallbackValue(_release(1)));
+  setUpAll(() {
+    registerFallbackValue(_release(1));
+    registerFallbackValue((number: 1, assetId: 1));
+  });
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -37,29 +44,42 @@ void main() {
     now = DateTime(2026, 10, 15, 12);
     calls = [];
     canInstall = true;
+    patchState = {'ready': 0, 'rejected': 0};
+    patchError = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(OnsetInstaller.channel, (call) async {
           calls.add(call);
           return call.method == 'canInstall' ? canInstall : null;
         });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(OnsetPatcher.channel, (call) async {
+          calls.add(call);
+          if (call.method == 'state') return patchState;
+          if (patchError case final error?) throw error;
+          return null;
+        });
   });
 
-  tearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(OnsetInstaller.channel, null),
-  );
+  tearDown(() {
+    for (final channel in [OnsetInstaller.channel, OnsetPatcher.channel]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    }
+  });
 
   OnsetUpdater updater({
     String token = 'token',
     String repo = 'owner/app',
     bool isAndroid = true,
     int currentBuild = 2020,
+    int runningPatch = 0,
   }) => OnsetUpdater(
     token: token,
     repo: repo,
     isAndroid: isAndroid,
     service: service,
     currentBuild: () async => currentBuild,
+    runningPatch: runningPatch,
     now: () => now,
   );
 
@@ -223,6 +243,150 @@ void main() {
       await subject.check();
       expect(await subject.check(force: true), isA<UpdateAvailable>());
       verify(() => service.latest()).called(2);
+    });
+  });
+
+  group('patches', () {
+    late File file;
+
+    setUp(() {
+      file = File('patch.jar');
+      when(() => service.downloadPatch(any())).thenAnswer((_) async => file);
+    });
+
+    List<String> methods() => [for (final call in calls) call.method];
+
+    test(
+      'a patch of the installed build is downloaded and made ready',
+      () async {
+        latestIs(_release(2020, patch: (number: 3, assetId: 30)));
+
+        expect(await updater().check(), isA<PatchReady>());
+
+        expect(methods(), ['state', 'install']);
+        expect(calls.last.arguments, {'path': file.path, 'number': 3});
+      },
+    );
+
+    test('a patch of another build is left alone', () async {
+      latestIs(_release(2019, patch: (number: 3, assetId: 30)));
+      expect(await updater().check(), isA<UpToDate>());
+
+      latestIs(_release(2023, patch: (number: 3, assetId: 30)));
+      expect(await updater().check(force: true), isA<UpdateAvailable>());
+
+      expect(calls, isEmpty);
+      verifyNever(() => service.downloadPatch(any()));
+    });
+
+    test(
+      'a patch already waiting for the next start is not fetched again',
+      () async {
+        patchState = {'ready': 3, 'rejected': 0};
+        latestIs(_release(2020, patch: (number: 3, assetId: 30)));
+
+        expect(await updater().check(), isA<PatchReady>());
+        verifyNever(() => service.downloadPatch(any()));
+      },
+    );
+
+    test('a patch that is already running is up to date', () async {
+      patchState = {'ready': 3, 'rejected': 0};
+      latestIs(_release(2020, patch: (number: 3, assetId: 30)));
+
+      expect(await updater(runningPatch: 3).check(), isA<UpToDate>());
+      verifyNever(() => service.downloadPatch(any()));
+    });
+
+    test(
+      'a running patch asks at every start, so a fix always arrives',
+      () async {
+        patchState = {'ready': 3, 'rejected': 0};
+        latestIs(_release(2020, patch: (number: 3, assetId: 30)));
+        await updater(runningPatch: 3).check();
+
+        latestIs(_release(2020, patch: (number: 4, assetId: 31)));
+        final restarted = updater(runningPatch: 3);
+        expect(await restarted.check(), isA<PatchReady>());
+        expect(await restarted.check(), isA<UpdateCheckSkipped>());
+      },
+    );
+
+    test('a withdrawn patch goes even when an older one was dropped', () async {
+      patchState = {'ready': 6, 'rejected': 5};
+      latestIs(_release(2020, patch: (number: 5, assetId: 30)));
+
+      expect(await updater().check(), isA<UpToDate>());
+      expect(methods(), ['state', 'clear']);
+    });
+
+    test('two checks at once fetch the patch once', () async {
+      latestIs(_release(2020, patch: (number: 3, assetId: 30)));
+      final checking = updater();
+
+      expect(
+        await Future.wait([checking.check(), checking.check(force: true)]),
+        everyElement(isA<PatchReady>()),
+      );
+      verify(() => service.downloadPatch(any())).called(1);
+    });
+
+    test('a patch this device had to drop is never fetched again', () async {
+      patchState = {'ready': 0, 'rejected': 3};
+      latestIs(_release(2020, patch: (number: 3, assetId: 30)));
+      expect(await updater().check(), isA<UpToDate>());
+      verifyNever(() => service.downloadPatch(any()));
+
+      latestIs(_release(2020, patch: (number: 4, assetId: 31)));
+      expect(await updater().check(force: true), isA<PatchReady>());
+    });
+
+    test('a patch withdrawn from GitHub is removed', () async {
+      patchState = {'ready': 3, 'rejected': 0};
+      latestIs(_release(2020));
+
+      expect(await updater(runningPatch: 3).check(), isA<UpToDate>());
+      expect(methods(), ['state', 'clear']);
+    });
+
+    test('a withdrawn patch gives way to the one before it', () async {
+      patchState = {'ready': 3, 'rejected': 0};
+      latestIs(_release(2020, patch: (number: 2, assetId: 29)));
+
+      expect(await updater(runningPatch: 3).check(), isA<PatchReady>());
+      expect(calls.last.arguments, {'path': file.path, 'number': 2});
+    });
+
+    test('a failed download is retried at the next chance', () async {
+      latestIs(_release(2020, patch: (number: 3, assetId: 30)));
+      when(
+        () => service.downloadPatch(any()),
+      ).thenThrow(const UpdateDownloadException());
+
+      expect(await updater().check(), isA<UpdateCheckFailed>());
+      expect(await updater().check(), isA<UpdateCheckFailed>());
+      verify(() => service.latest()).called(2);
+    });
+
+    test(
+      'a refused patch waits six hours before being fetched again',
+      () async {
+        latestIs(_release(2020, patch: (number: 3, assetId: 30)));
+        patchError = PlatformException(code: 'patch_refused');
+
+        expect(await updater().check(), isA<UpdateCheckFailed>());
+        expect(await updater().check(), isA<UpdateCheckSkipped>());
+        verify(() => service.downloadPatch(any())).called(1);
+      },
+    );
+
+    test('a build without the native side is simply up to date', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(OnsetPatcher.channel, null);
+      latestIs(_release(2020, patch: (number: 3, assetId: 30)));
+
+      expect(await updater().check(), isA<UpToDate>());
+      verifyNever(() => service.downloadPatch(any()));
     });
   });
 

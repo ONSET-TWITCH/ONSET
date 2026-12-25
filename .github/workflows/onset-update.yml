@@ -17,6 +17,11 @@
 name: ONSET update
 on:
   workflow_dispatch:
+    inputs:
+      patch:
+        description: Only patch the Dart code of the latest build, without a new APK
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -158,6 +163,8 @@ jobs:
       - name: Build the APK
         id: build
         env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
           CLIENT_ID: ${{ secrets.CLIENT_ID }}
           TOKEN_PROXY_URL: ${{ vars.TOKEN_PROXY_URL }}
           # Empty when the repository is public: never in a public APK.
@@ -175,6 +182,12 @@ jobs:
         # with a higher build number.
         run: |
           BUILD=$((2000 + GITHUB_RUN_NUMBER))
+          PATCH_NUMBER=0
+          if [ "$PATCH" = true ]; then
+            tag="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+            BUILD="${tag#build-}"
+            PATCH_NUMBER="$GITHUB_RUN_NUMBER"
+          fi
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
           flutter pub get
           flutter build apk --release \
@@ -184,6 +197,7 @@ jobs:
             --dart-define=TOKEN_PROXY_URL="$TOKEN_PROXY_URL" \
             --dart-define=UPDATE_TOKEN="$UPDATE_TOKEN" \
             --dart-define=UPDATE_REPO="$UPDATE_REPO" \
+            --dart-define=PATCH_NUMBER="$PATCH_NUMBER" \
             --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
             --dart-define=FIREBASE_APP_ID_ANDROID="$FIREBASE_APP_ID_ANDROID" \
             --dart-define=FIREBASE_APP_ID_IOS="$FIREBASE_APP_ID_IOS" \
@@ -194,12 +208,33 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk onset-update/onset-arm64.apk
           (cd onset-update && sha256sum onset-arm64.apk | cut -d ' ' -f 1 > onset-arm64.apk.sha256)
 
+      - name: Make the patch
+        if: inputs.patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ steps.build.outputs.build }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          jar="onset-update/onset-arm64-patch-$GITHUB_RUN_NUMBER.jar"
+          gh release download "build-$BUILD" --repo "$GITHUB_REPOSITORY" \
+            --pattern onset-arm64.apk --dir "$RUNNER_TEMP/installed"
+          python3 tool/patch/make_patch.py \
+            "$RUNNER_TEMP/installed/onset-arm64.apk" onset-update/onset-arm64.apk "$jar" \
+            --build="$BUILD" --number="$GITHUB_RUN_NUMBER"
+          jarsigner -keystore android/app/onset-release.jks \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
+            -sigalg SHA256withRSA -digestalg SHA-256 "$jar" "$ANDROID_KEY_ALIAS"
+          rm onset-update/onset-arm64.apk onset-update/onset-arm64.apk.sha256
+
       - name: Remove the signing key
         if: always()
         run: rm -f android/app/onset-release.jks android/key.properties
 
       - name: Write the release notes
         id: notes
+        if: ${{ !inputs.patch }}
         run: |
           version="$(sed -n 's/^version: *\([0-9]\+\.[0-9]\+\.[0-9]\+\)+[0-9]\+\r\?$/\1/p' pubspec.yaml | head -n 1)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -256,6 +291,7 @@ jobs:
           path: onset-update
 
       - name: Create the release
+        if: ${{ !inputs.patch }}
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ needs.build.outputs.build }}
@@ -274,10 +310,19 @@ jobs:
             --target "$GITHUB_SHA" \
             --latest
 
+      - name: Publish the patch
+        if: inputs.patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ needs.build.outputs.build }}
+        run: |
+          gh release upload "build-$BUILD" onset-update/onset-arm64-patch-*.jar \
+            --repo "$GITHUB_REPOSITORY"
 
   notify:
     name: Tell the phones
     needs: [build, publish]
+    if: ${{ !inputs.patch }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

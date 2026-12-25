@@ -43,6 +43,7 @@ class MainActivity : PipCallbackHelperActivityWrapper() {
         // A kept process (warm start) or a restored state does not replay
         // the launch intro.
         coldStart = !processStarted && savedInstanceState == null
+        if (!processStarted) runCatching { CodePatches.beginLaunch(this) }
         processStarted = true
         fromLauncher = intent?.action == Intent.ACTION_MAIN &&
             intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
@@ -86,6 +87,8 @@ class MainActivity : PipCallbackHelperActivityWrapper() {
 
         // In-app updates: hands a downloaded build to the system installer.
         apkInstaller = ApkInstaller(applicationContext, messenger)
+
+        PatchBridge(applicationContext, messenger)
 
         // Whether the network costs data (the "Wi-Fi Only" autoplay setting).
         network = NetworkBridge(applicationContext, messenger)

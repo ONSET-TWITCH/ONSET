@@ -1766,6 +1766,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get updatesUpToDate => 'ONSET est à jour';
 
   @override
+  String get updatesPatchReady =>
+      'Petite mise à jour prête. Fermez ONSET depuis les applications récentes, puis rouvrez-le.';
+
+  @override
   String get updatesCheckFailed => 'Impossible de rechercher les mises à jour';
 
   @override
@@ -11356,6 +11360,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get multistreamAdd => 'Ajouter un live';
+
+  @override
+  String get multistreamEnlarge => 'Agrandir le live que vous écoutez';
+
+  @override
+  String get multistreamSameSize => 'Même taille pour tous';
 
   @override
   String multistreamRemove({required String name}) {

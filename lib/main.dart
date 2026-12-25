@@ -37,6 +37,7 @@ import 'package:onset/apis/twitch_viewer_actions_service.dart';
 import 'package:onset/apis/twitch_vod_service.dart';
 import 'package:onset/apis/twitch_watch_streak_service.dart';
 import 'package:onset/apis/unauthorized_interceptor.dart';
+import 'package:onset/constants.dart';
 import 'package:onset/l10n/enum_labels.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/clip.dart';
@@ -71,6 +72,7 @@ import 'package:onset/services/notification_settings_link.dart';
 import 'package:onset/services/notifications/activity_log.dart';
 import 'package:onset/services/notifications/mention_alerts.dart';
 import 'package:onset/services/notifications/schedule_reminders.dart';
+import 'package:onset/services/onset_patcher.dart';
 import 'package:onset/services/onset_updater.dart';
 import 'package:onset/services/realtime/twitch_eventsub_client.dart';
 import 'package:onset/services/realtime/twitch_realtime_client.dart';
@@ -434,6 +436,7 @@ void main() async {
 
   // Whether, never who: crash reports carry no user id.
   Telemetry.setCustomKey('is_logged_in', authStore.isLoggedIn);
+  Telemetry.setCustomKey('patch', patchNumber);
 
   await markReady;
   runApp(
@@ -504,6 +507,14 @@ void main() async {
       child: MyApp(firstRun: firstRun, launchInfo: await launchInfo),
     ),
   );
+
+  if (patchNumber > 0) {
+    unawaited(
+      WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
+        (_) => const OnsetPatcher().confirmStart(),
+      ),
+    );
+  }
 }
 
 // Navigator key for sleep timer. Allows navigation popping without context.

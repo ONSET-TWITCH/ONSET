@@ -15,6 +15,38 @@ Les builds locaux ne vérifient jamais rien (ils n'ont pas `UPDATE_REPO`) : la
 fonction n'existe que dans les APK produits par le workflow (voir l'étape 6
 pour les builds locaux).
 
+## Les correctifs sans APK
+
+Un petit changement peut arriver chez les gens sans nouvel APK : l'appli
+télécharge seulement son code Dart (5 à 7 Mo) et l'utilise à son prochain
+démarrage. Android ne demande rien, puisque rien n'est installé.
+
+**Publier un correctif** : pousser le code sur `main` avec `[skip ci]`, puis
+Actions → **ONSET update** → **Run workflow** → cocher **patch**. Le workflow
+reconstruit la dernière version publiée avec le nouveau code et ajoute
+`onset-arm64-patch-N.jar` à la release `build-…` existante (N = numéro
+d'exécution). Pas de nouvelle release, pas de notification.
+
+**Ce qui passe** : tout ce qui est dans `lib/` (écrans, textes, réglages, chat).
+**Ce qui demande un APK** : `android/`, `assets/` (donc aussi les notes de
+version), les icônes jamais utilisées jusque-là, les paquets, le numéro de
+version, Flutter. Le workflow compare son APK à celui de la release et s'arrête
+en nommant ce qui a changé en dehors du code Dart.
+
+**Annuler un correctif** : supprimer son fichier `.jar` de la release sur
+GitHub. Les applis reviennent au correctif d'avant, ou à l'APK, à leur
+prochaine vérification puis redémarrage. Un numéro n'est jamais réutilisé.
+
+**Protections** : le fichier est signé avec la clé de l'APK (étape 1) et refusé
+s'il vient d'une autre clé, d'une autre version ou s'il est abîmé. Un démarrage
+compte comme réussi quand l'appli a tenu dix secondes, ou qu'on l'a quittée
+normalement. Après deux démarrages ratés avec un correctif, elle l'abandonne et
+repart sur le code de l'APK.
+
+Le numéro du correctif actif se lit après celui du build : `ONSET v1.3.4
+(2075.77)`. Cela ne concerne qu'Android : sur iOS, TestFlight et l'App Store
+s'en chargent.
+
 ## 0. Dépôt public ou privé
 
 Le dépôt `ONSET-TWITCH/ONSET` est **public** : ses builds ne contiennent aucun

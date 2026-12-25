@@ -47,6 +47,46 @@ void main() {
       expect(release.apkAssetId, 11);
     });
 
+    test('reads its highest patch', () {
+      final release = OnsetRelease.tryParse(
+        releaseJson(
+          assets: [
+            {'id': 21, 'name': 'onset-arm64-patch-2.jar', 'size': 7},
+            {'id': 11, 'name': 'onset-arm64.apk', 'size': 10},
+            {'id': 30, 'name': 'onset-arm64-patch-10.jar', 'size': 7},
+            {'id': 12, 'name': 'onset-arm64.apk.sha256', 'size': 64},
+            {'id': 22, 'name': 'onset-arm64-patch-3.jar', 'size': 7},
+          ],
+        ),
+      )!;
+
+      expect(release.patch, (number: 10, assetId: 30));
+    });
+
+    test('a release without a well-formed patch has none', () {
+      expect(OnsetRelease.tryParse(releaseJson())!.patch, isNull);
+      for (final asset in [
+        {'id': 21, 'name': 'onset-arm64-patch-0.jar', 'size': 7},
+        {'id': 21, 'name': 'onset-arm64-patch-.jar', 'size': 7},
+        {'id': 21, 'name': 'onset-arm64-patch-2.jar.part', 'size': 7},
+        {'id': 21, 'name': 'onset-arm64-patch-99999999999.jar', 'size': 7},
+        {'id': 0, 'name': 'onset-arm64-patch-2.jar', 'size': 7},
+        {'id': 'x', 'name': 'onset-arm64-patch-2.jar', 'size': 7},
+        {'id': 21, 'name': null, 'size': 7},
+      ]) {
+        final release = OnsetRelease.tryParse(
+          releaseJson(
+            assets: [
+              asset,
+              {'id': 11, 'name': 'onset-arm64.apk', 'size': 10},
+              {'id': 12, 'name': 'onset-arm64.apk.sha256', 'size': 64},
+            ],
+          ),
+        )!;
+        expect(release.patch, isNull, reason: '$asset');
+      }
+    });
+
     for (final tag in [
       'v1.2.3',
       'build-',

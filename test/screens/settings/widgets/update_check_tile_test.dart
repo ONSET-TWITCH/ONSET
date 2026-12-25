@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:onset/constants.dart';
 import 'package:onset/models/onset_release.dart';
 import 'package:onset/screens/settings/other_settings.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
@@ -48,7 +49,7 @@ void main() {
 
     expect(find.byType(UpdateCheckTile), findsOneWidget);
     expect(find.text('Check for updates'), findsOneWidget);
-    expect(find.text('Build 2020'), findsOneWidget);
+    expect(find.text('Build 2020$patchSuffix'), findsOneWidget);
   });
 
   testWidgets('is hidden when updates are off', (tester) async {
@@ -79,6 +80,24 @@ void main() {
 
     verify(() => updater.check(force: true)).called(1);
     expect(find.text('You’re up to date'), findsOneWidget);
+  });
+
+  testWidgets('says when a patch waits for the next start', (tester) async {
+    when(
+      () => updater.check(force: true),
+    ).thenAnswer((_) async => const PatchReady());
+    await pumpSettings(tester, provided: updater);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Check for updates'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Small update ready. Close ONSET from your recent apps, then open it again.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('says when GitHub cannot be read', (tester) async {

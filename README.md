@@ -74,6 +74,15 @@ live edge.
   the same minute-watched signal as the official app, so your watch streaks
   stay alive and channel points keep adding up.
 
+## New in 1.3.4
+
+A quick update:
+
+- **Multistream fits phones and tablets**, upright or on their side. You can
+  make the stream you are listening to larger than the others.
+- **Small fixes arrive on their own** on Android, without a new APK.
+- **The APK is a third smaller**: 64 MB instead of 97.
+
 ## New in 1.3.3
 
 - **Multistream.** Watch up to four live channels on one screen and tap the
@@ -261,7 +270,10 @@ source*, and come back. ONSET then downloads the update while you keep
 watching, checks its SHA-256 and opens Android's installer, which asks you to
 confirm. **Later** hides
 that build for 24 hours. A download that does not match its checksum is
-deleted and never installed. You can also check by hand with **Check for updates** in the
+deleted and never installed. Small fixes skip all of that: ONSET downloads them
+by itself (about 7 MB), checks that they carry the same signature as the app,
+and uses them the next time it starts. If one keeps the app from starting, ONSET
+drops it and goes back to the version you installed. You can also check by hand with **Check for updates** in the
 Updates section of Settings.
 
 **Do I need a Twitch account?**

@@ -80,6 +80,12 @@ android {
 
     buildTypes {
         release {
+            if (findProperty("target-platform") == "android-arm64") {
+                ndk {
+                    abiFilters.clear()
+                    abiFilters += "arm64-v8a"
+                }
+            }
             // key.properties is git-ignored, so a fresh clone has no keystore.
             // Without this fallback the release build gets all the way through
             // compilation and then dies on "SigningConfig release is missing

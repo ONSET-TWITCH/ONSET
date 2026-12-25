@@ -240,7 +240,7 @@ const l10nAllowlist = <String, Map<String, String>>{
     'ONSET': 'The app\'s name on the licences page (applicationName): a brand.',
   },
   'lib/screens/settings/profile_tab.dart': {
-    'ONSET v{} ({})':
+    'ONSET v{} ({}{})':
         'The app\'s name, its version and build number: a brand and figures.',
   },
   'lib/screens/settings/stores/auth_store.dart': {
@@ -260,7 +260,7 @@ const l10nAllowlist = <String, Map<String, String>>{
         'language.',
   },
   'lib/screens/settings/widgets/settings_page.dart': {
-    'ONSET v{} ({})':
+    'ONSET v{} ({}{})':
         'The app\'s name, its version and build number: a brand and figures.',
   },
   'lib/services/go_live/go_live.dart': {

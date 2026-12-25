@@ -2990,6 +2990,12 @@ abstract class AppLocalizations {
   /// **'You’re up to date'**
   String get updatesUpToDate;
 
+  /// Snackbar after « Check for updates »: a small fix was downloaded without installing a new APK, and starts working the next time the app is started.
+  ///
+  /// In en, this message translates to:
+  /// **'Small update ready. Close ONSET from your recent apps, then open it again.'**
+  String get updatesPatchReady;
+
   /// Error message. Snackbar when « Check for updates » failed.
   ///
   /// In en, this message translates to:
@@ -14595,6 +14601,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a stream'**
   String get multistreamAdd;
+
+  /// Multistream screen: button that shows the stream you hear large and the others small beside it.
+  ///
+  /// In en, this message translates to:
+  /// **'Enlarge the stream with sound'**
+  String get multistreamEnlarge;
+
+  /// Multistream screen: button that gives every stream the same size again.
+  ///
+  /// In en, this message translates to:
+  /// **'Same size for all'**
+  String get multistreamSameSize;
 
   /// Multistream screen: button on a tile that closes that channel's stream.
   ///

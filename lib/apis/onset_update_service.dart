@@ -223,6 +223,20 @@ class OnsetUpdateService extends BaseApiClient {
     }
   }
 
+  Future<File> downloadPatch(OnsetPatch patch) async {
+    final directory = Directory('${(await _cacheDirectory()).path}/updates');
+    final file = File('${directory.path}/patch-${patch.number}.jar');
+    try {
+      final body = await _openAsset(patch.assetId);
+      await _save(body.stream, file, 0, null, null);
+      return file;
+    } catch (e) {
+      await _delete(file);
+      debugPrint('Patch download failed: ${e.runtimeType}');
+      throw _failure(e);
+    }
+  }
+
   /// Deletes what an earlier update left in the cache `updates/` directory:
   /// every APK up to [installedBuild], half-finished downloads and anything
   /// else. Only a downloaded build newer than the installed one is kept.

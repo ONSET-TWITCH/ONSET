@@ -239,4 +239,48 @@ void main() {
     ).readAsStringSync();
     expect(script, contains("'updates-' + re.sub(r'[^A-Za-z0-9._~%-]', '_'"));
   });
+
+  group('a patch', () {
+    test('is only made by hand, never by a push', () {
+      expect(workflow, contains('        default: false\n  push:'));
+      for (final name in ['Make the patch', 'Publish the patch']) {
+        expect(step(name), contains('        if: inputs.patch\n'));
+      }
+    });
+
+    test('is numbered by the run and built as the latest build', () {
+      final build = step('Build the APK');
+
+      expect(build, contains(r'BUILD="${tag#build-}"'));
+      expect(build, contains(r'PATCH_NUMBER="$GITHUB_RUN_NUMBER"'));
+      expect(build, contains(r'--dart-define=PATCH_NUMBER="$PATCH_NUMBER"'));
+    });
+
+    test('is checked against the installed APK, then signed with its key', () {
+      final make = step('Make the patch');
+      final check = make.indexOf('tool/patch/make_patch.py');
+      final sign = make.indexOf('jarsigner ');
+
+      expect(check, isNot(-1));
+      expect(sign, greaterThan(check));
+      expect(make, contains('-storepass:env ANDROID_KEYSTORE_PASSWORD'));
+      expect(make, contains('-keypass:env ANDROID_KEY_PASSWORD'));
+      expect(
+        workflow.indexOf('- name: Make the patch'),
+        lessThan(workflow.indexOf('- name: Remove the signing key')),
+      );
+    });
+
+    test('joins the release of its build: no new release, no notice', () {
+      expect(step('Publish the patch'), contains('gh release upload'));
+      expect(
+        step('Create the release'),
+        contains(r'        if: ${{ !inputs.patch }}'),
+      );
+      expect(
+        workflow.substring(workflow.indexOf('\n  notify:')),
+        contains(r'    if: ${{ !inputs.patch }}'),
+      );
+    });
+  });
 }

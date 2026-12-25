@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:onset/constants.dart';
 import 'package:onset/l10n/enum_labels.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/settings/widgets/settings_glyph.dart';
@@ -589,7 +590,9 @@ class _SettingsFooterState extends State<SettingsFooter> {
         return Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 8),
           child: Text(
-            info == null ? '' : 'ONSET v${info.version} (${info.buildNumber})',
+            info == null
+                ? ''
+                : 'ONSET v${info.version} (${info.buildNumber}$patchSuffix)',
             textAlign: TextAlign.center,
             style: style,
           ),
