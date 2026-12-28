@@ -71,4 +71,20 @@ void main() {
       ),
     );
   });
+
+  test('every stream of a multistream counts as watched on Twitch', () {
+    final source = File(
+      'lib/screens/multistream/multistream_screen.dart',
+    ).readAsStringSync().replaceAll(RegExp(r'\s'), '');
+
+    expect(
+      source,
+      contains('finalspadeService=context.read<TwitchSpadeService>();'),
+    );
+    expect(source, contains('spadeService:spadeService,'));
+    expect(
+      source,
+      contains('enabled:()=>settingsStore.autoClaimChannelPoints,'),
+    );
+  });
 }

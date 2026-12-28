@@ -738,6 +738,60 @@ void main() {
       },
     );
 
+    test('no network for a long while never signs the viewer out', () {
+      fakeAsync((async) {
+        FlutterSecureStorage.setMockInitialValues({
+          'default_token': 'the_default_token',
+          'default_token_client_id': 'proxy_app',
+          'user_token': 'user',
+        });
+        when(
+          () => api.validateToken(token: any(named: 'token')),
+        ).thenThrow(const NetworkException('offline'));
+        final store = build();
+        unawaited(store.init());
+        async.flushMicrotasks();
+
+        async.elapse(const Duration(minutes: 30));
+        String? kept;
+        unawaited(_storage.read(key: 'user_token').then((v) => kept = v));
+        async.flushMicrotasks();
+        expect(kept, 'user');
+
+        when(
+          () => api.validateToken(token: any(named: 'token')),
+        ).thenAnswer((_) async => true);
+        async.elapse(const Duration(minutes: 1, seconds: 1));
+        expect(store.isLoggedIn, isTrue);
+      });
+    });
+
+    test('a network that drops while the account loads is asked again', () {
+      fakeAsync((async) {
+        FlutterSecureStorage.setMockInitialValues({
+          'default_token': 'the_default_token',
+          'default_token_client_id': 'proxy_app',
+          'user_token': 'user',
+        });
+        when(
+          () => api.validateToken(token: any(named: 'token')),
+        ).thenAnswer((_) async => true);
+        when(
+          () => api.getUserInfo(),
+        ).thenThrow(const NetworkException('offline'));
+        final store = build();
+        unawaited(store.init());
+        async.flushMicrotasks();
+        expect(store.isLoggedIn, isFalse);
+
+        when(() => api.getUserInfo()).thenAnswer(
+          (_) async => const UserTwitch('1', 'viewer', 'Viewer', ''),
+        );
+        async.elapse(const Duration(seconds: 11));
+        expect(store.isLoggedIn, isTrue);
+      });
+    });
+
     test('the reconnect loop restoring the session keeps it', () {
       fakeAsync((async) {
         FlutterSecureStorage.setMockInitialValues({

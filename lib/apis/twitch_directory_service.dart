@@ -61,6 +61,10 @@ class TwitchDirectoryService extends BaseApiClient {
       'streams(first: \$first, options: \$options) { edges { node { '
       '$_streamFields } } } }';
 
+  static const liveStreamQuery =
+      'query LiveStream(\$login: String!) { user(login: \$login) { '
+      'stream { $_streamFields } } }';
+
   /// Live streams of the category [gameId] in [sort] order, in [language]
   /// (a Helix code; '' or 'other' is every language).
   Future<StreamsTwitch> getCategoryStreams({
@@ -189,6 +193,7 @@ class TwitchDirectoryService extends BaseApiClient {
       language: RegExp(r'^([a-z]{2}|other)$').hasMatch(language)
           ? language
           : '',
+      id: chString(map['id'], max: 32) ?? '',
     );
   }
 

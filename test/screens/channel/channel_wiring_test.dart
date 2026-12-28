@@ -116,6 +116,64 @@ void main() {
     expect(code, contains('onStateChanged:_onContentGate,'));
   });
 
+  test('watch time: counted by the player itself, or here for the others, '
+      'and never for a stream another player covers', () {
+    expect(code, contains('spadeService:context.read<TwitchSpadeService>(),'));
+    expect(
+      code,
+      contains('if(storeisIvsVideoStore)return;_watchTime=WatchTime('),
+    );
+    expect(
+      code,
+      contains('if(!store.paused)unawaited(store.updateStreamInfo());'),
+    );
+    expect(
+      _code(
+        File(
+          'lib/screens/channel/video/stores/ivs_video_store.dart',
+        ).readAsStringSync(),
+      ),
+      contains('refreshStream:refreshMissingStreamInfo,'),
+    );
+  });
+
+  test('web player: only its page says it is paused, never a Twitch answer '
+      'about the stream', () {
+    final web = _code(
+      File(
+        'lib/screens/channel/video/stores/video_store.dart',
+      ).readAsStringSync(),
+    );
+    final refresh = web.substring(
+      web.indexOf('_updateStreamInfoInternal()async{'),
+      web.indexOf('voidhandleToggleOverlay()'),
+    );
+    expect(refresh, contains('if(eis!ApiException||e.statusCode!=404){'));
+    expect(refresh, isNot(contains('_paused=')));
+    expect(
+      code,
+      contains(
+        'if(storeisIvsVideoStore)store.setFocusSuppressed(true);if(vod!=null){',
+      ),
+    );
+    expect(
+      code,
+      contains('store.setFocusSuppressed(vod!=null,stillWatching:true);'),
+    );
+  });
+
+  test('the automatic bonus goes on in the mini player and in the background, '
+      'where the channel page no longer collects it', () {
+    expect(
+      code,
+      contains(
+        'enabled:()=>settings.autoClaimChannelPoints&&'
+        '(mini.userId==channelId||'
+        'WidgetsBinding.instance.lifecycleState==AppLifecycleState.paused),',
+      ),
+    );
+  });
+
   test('the player, PiP and the mini player follow the warning', () {
     // A warning built again (chat only, then the video back) does not let
     // a covered stream go while it reads its labels again.
@@ -263,6 +321,22 @@ void main() {
     // Portrait ends it; leaving the screen stops it.
     expect(code, contains('if(context.isPortrait)_chatCycle.reset();'));
     expect(code, contains('_chatCycle.dispose();'));
+  });
+
+  test('a live that comes back under the replay the app opened is offered, '
+      'never forced', () {
+    expect(
+      code,
+      contains(
+        '_latestBroadcast=null);_offerLiveOverReplay();return;',
+      ),
+    );
+    expect(code, contains('whenComplete(()=>_replayOpened=false)'));
+    expect(
+      code,
+      contains('if(!_replayOpened||route==null||!mounted)return;'),
+    );
+    expect(code, contains('popUntil((other)=>other==route)'));
   });
 
   test('opening a sheet never rebuilds the whole screen', () {

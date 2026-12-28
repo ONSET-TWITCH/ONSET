@@ -26,7 +26,8 @@ MediaLabels mediaLabelsOf(AppLocalizations l) => (
 );
 
 /// The Android media notification that keeps a live stream's sound going
-/// with the app in the background: a `mediaPlayback` foreground service
+/// with the app in the background, or counts a live cast to the TV: a
+/// `mediaPlayback` foreground service
 /// with a media session, so the lock screen and headphones control it.
 ///
 /// One player shows it at a time (the last to call [show]); the others'
@@ -83,19 +84,26 @@ class BackgroundAudio {
     required String subtitle,
     required bool playing,
     required void Function(MediaCommand command) onCommand,
+    bool keepAwake = false,
   }) async {
     if (!_supported) return;
     _owner = owner;
     _onCommand = onCommand;
-    _shown = (title: title, subtitle: subtitle, playing: playing);
+    _shown = (
+      title: title,
+      subtitle: subtitle,
+      playing: playing,
+      keepAwake: keepAwake,
+    );
     _lifecycle ??= AppLifecycleListener(onResume: () => unawaited(retryShow()));
     await _sendShow();
   }
 
-  ({String title, String subtitle, bool playing})? _shown;
+  ({String title, String subtitle, bool playing, bool keepAwake})? _shown;
   var _showFailed = false;
 
-  /// Whether a stream plays with the media notification up, which keeps
+  /// Whether a stream plays, here or on the TV, with the media
+  /// notification up, which keeps
   /// the app running in the background.
   bool get playing => _owner != null && (_shown?.playing ?? false);
 
@@ -106,6 +114,7 @@ class BackgroundAudio {
       'title': shown.title,
       'subtitle': shown.subtitle,
       'playing': shown.playing,
+      'keepAwake': shown.keepAwake,
       // The language on screen unless told since ([setLabels]).
       'labels': _labelsMap(_labels ?? mediaLabelsOf(L10n.current)),
     });

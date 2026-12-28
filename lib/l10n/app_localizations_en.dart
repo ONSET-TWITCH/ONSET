@@ -1711,6 +1711,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPrivacy => 'Privacy';
 
   @override
+  String get settingsCountDevice => 'Count this device';
+
+  @override
+  String get settingsCountDeviceDetail =>
+      'Once a day, adds one to the number of devices using ONSET, by country and version. No account and no identifier are sent.';
+
+  @override
   String get settingsAbout => 'About';
 
   @override
@@ -2060,6 +2067,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get streamEndedPlayingBroadcast =>
       'The stream ended. Playing its past broadcast.';
+
+  @override
+  String streamLiveAgain({required String name}) {
+    return '$name is live again.';
+  }
 
   @override
   String streamFollowingForYears({required int count}) {

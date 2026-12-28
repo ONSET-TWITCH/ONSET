@@ -103,29 +103,107 @@ void main() {
     });
   });
 
-  test('a failure hides the streak and waits before asking again', () {
+  test('no streak yet is asked again a minute later', () {
+    final answers = [null, const WatchStreak(value: 1, threshold: 2)];
     when(
       () => streaks.getWatchStreak(
         channelId: any(named: 'channelId'),
         authToken: any(named: 'authToken'),
       ),
-    ).thenAnswer((_) async => null);
+    ).thenAnswer((_) async => answers.removeAt(0));
     fakeAsync((async) {
       final store = build();
       unawaited(store.refreshWatchStreak());
       async.flushMicrotasks();
       expect(store.watchStreak, isNull);
+
+      async.elapse(const Duration(seconds: 30));
+      unawaited(store.refreshWatchStreak());
+      async.flushMicrotasks();
       verifyAsked(1);
 
+      async.elapse(const Duration(seconds: 30));
+      unawaited(store.refreshWatchStreak());
+      async.flushMicrotasks();
+      verifyAsked(1);
+      expect(store.watchStreak!.value, 1);
+    });
+  });
+
+  test('a streak Twitch counts while the live is watched shows by itself, '
+      'and a failed read keeps it', () {
+    var answer = const WatchStreak(value: 1) as WatchStreak?;
+    when(
+      () => streaks.getWatchStreak(
+        channelId: any(named: 'channelId'),
+        authToken: any(named: 'authToken'),
+      ),
+    ).thenAnswer((_) async => answer);
+    fakeAsync((async) {
+      final store = build();
+      unawaited(store.connect());
+      async.flushMicrotasks();
+      expect(store.watchStreak!.value, 1);
+
+      answer = const WatchStreak(value: 2);
+      async.elapse(const Duration(minutes: 5, seconds: 1));
+      expect(store.watchStreak!.value, 2);
+      verifyAsked(2);
+
+      answer = null;
       async.elapse(const Duration(minutes: 5));
-      unawaited(store.refreshWatchStreak());
-      async.flushMicrotasks();
-      verifyAsked(0);
-
-      async.elapse(const Duration(minutes: 6));
-      unawaited(store.refreshWatchStreak());
-      async.flushMicrotasks();
+      expect(store.watchStreak!.value, 2);
       verifyAsked(1);
+
+      store.pause();
+      async.elapse(const Duration(minutes: 20));
+      verifyAsked(0);
+      store.dispose();
+    });
+  });
+
+  test("another account never sees the last one's streak", () {
+    var token = 'webtok' as String?;
+    var answer = const WatchStreak(value: 9) as WatchStreak?;
+    when(
+      () => streaks.getWatchStreak(
+        channelId: any(named: 'channelId'),
+        authToken: any(named: 'authToken'),
+      ),
+    ).thenAnswer((_) async => answer);
+    fakeAsync((async) {
+      final store = ChannelEventsStore(
+        channelId: '42',
+        channelLogin: 'streamer',
+        client: hermes,
+        pointsService: points,
+        watchStreakService: streaks,
+        tokenProvider: () async => token,
+      );
+      final changes = <WatchStreakChange>[];
+      store.watchStreakChanges.listen(changes.add);
+      unawaited(store.refreshWatchStreak());
+      async.flushMicrotasks();
+      expect(store.watchStreak!.value, 9);
+
+      answer = null;
+      token = 'other';
+      unawaited(store.refreshWatchStreak());
+      async.flushMicrotasks();
+      expect(store.watchStreak, isNull);
+      verifyAsked(2);
+
+      answer = const WatchStreak(value: 4);
+      async.elapse(const Duration(minutes: 1));
+      unawaited(store.refreshWatchStreak());
+      async.flushMicrotasks();
+      expect(store.watchStreak!.value, 4);
+
+      token = null;
+      unawaited(store.refreshWatchStreak());
+      async.flushMicrotasks();
+      expect(store.watchStreak, isNull);
+      expect(changes, isEmpty);
     });
   });
 

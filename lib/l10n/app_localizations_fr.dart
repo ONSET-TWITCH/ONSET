@@ -1749,6 +1749,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsPrivacy => 'Confidentialité';
 
   @override
+  String get settingsCountDevice => 'Compter cet appareil';
+
+  @override
+  String get settingsCountDeviceDetail =>
+      'Une fois par jour, ajoute un au nombre d’appareils qui utilisent ONSET, par pays et par version. Aucun compte ni identifiant n’est transmis.';
+
+  @override
   String get settingsAbout => 'À propos';
 
   @override
@@ -2101,6 +2108,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get streamEndedPlayingBroadcast =>
       'Le live est terminé. Lecture de son ancienne diffusion.';
+
+  @override
+  String streamLiveAgain({required String name}) {
+    return '$name est de nouveau en direct.';
+  }
 
   @override
   String streamFollowingForYears({required int count}) {

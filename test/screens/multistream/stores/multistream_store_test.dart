@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobx/mobx.dart' show Observable, runInAction;
 import 'package:mocktail/mocktail.dart';
 import 'package:onset/models/stream.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
@@ -53,6 +54,48 @@ void main() {
     expect(multi.audible, 1);
     verify(() => players['1']!.setSilenced(true)).called(1);
     verify(() => players['2']!.setSilenced(false)).called(1);
+  });
+
+  test('Twitch credits two lives at a time: the one heard and the first of '
+      'the others count', () {
+    final counted = <String, bool>{};
+    final live = Observable(<String>{'1', '2', '3', '4'});
+    final multi = MultistreamStore(
+      focus: focus,
+      createPlayer: (stream) {
+        final player = MockPlayer();
+        when(() => player.paused).thenReturn(false);
+        when(
+          () => player.streamInfo,
+        ).thenAnswer((_) => live.value.contains(stream.userId) ? stream : null);
+        when(() => player.setCounted(any())).thenAnswer(
+          (call) =>
+              counted[stream.userId] = call.positionalArguments.single as bool,
+        );
+        return player;
+      },
+    );
+    List<String> counting() => [
+      for (final MapEntry(:key, :value) in counted.entries)
+        if (value) key,
+    ];
+
+    for (final id in ['1', '2', '3', '4']) {
+      multi.add(stream(id));
+    }
+    expect(counting(), ['1', '2']);
+
+    runInAction(() => live.value = {'1', '3', '4'});
+    expect(counting(), ['1', '3']);
+    runInAction(() => live.value = {'1', '2', '3', '4'});
+    expect(counting(), ['1', '2']);
+
+    multi.listen(3);
+    expect(counting(), ['1', '4']);
+
+    multi.remove(0);
+    counted.remove('1');
+    expect(counting(), ['2', '4']);
   });
 
   test('four at most, never the same channel twice', () {

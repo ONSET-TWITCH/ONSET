@@ -1,6 +1,6 @@
 # Politique de confidentialité d’ONSET
 
-**Date d’entrée en vigueur :** 9 novembre 2026
+**Date d’entrée en vigueur :** 27 décembre 2026
 
 ONSET est un client Twitch gratuit et open source (AGPL-3.0-or-later) pour
 Android (paquet `app.onset`). C’est un projet indépendant, qui n’est ni
@@ -16,18 +16,22 @@ Cette politique est aussi disponible [en anglais](PRIVACY.md).
 
 - ONSET n’a **aucun système de compte à lui**. Il communique directement avec
   Twitch et avec plusieurs services tiers listés ci-dessous. Le seul serveur
-  de l’application est un petit service de jetons qui donne aux spectateurs
-  non connectés un jeton Twitch anonyme ; il ne conserve rien à votre sujet
+  de l’application donne aux spectateurs non connectés un jeton Twitch anonyme
+  et compte, une fois par jour, combien d’appareils utilisent ONSET, par pays et
+  par version ; il ne conserve rien à votre sujet
   (section 4).
 - ONSET n’affiche **aucune publicité de son fait**, et le développeur **ne
   vend ni ne loue aucune donnée**.
 - Vos identifiants de connexion Twitch et votre historique restent **sur votre
   appareil** ; rien de tout cela n’est envoyé ailleurs qu’à Twitch.
 - Les versions publiées sur GitHub incluent Google Firebase, mais n’envoient
-  **aucun rapport de plantage, aucune statistique ni donnée de performance**
+  **aucun rapport de plantage, aucune statistique ni donnée de performance** à Firebase
   tant que vous n’activez pas **Partager les rapports de plantage et
   statistiques** (« Share crash logs and analytics » en anglais), désactivé
   par défaut (section 5).
+- Ce comptage quotidien ne contient ni compte ni identifiant, et vous pouvez
+  l’arrêter avec **Compter cet appareil** (« Count this device » en anglais,
+  dans **Paramètres › Autres › Confidentialité**, section 4).
 - Cette politique couvre aussi le site onsetapp.app, qui mesure sa fréquentation
   avec Cloudflare Web Analytics (section 12).
 
@@ -36,13 +40,13 @@ Cette politique est aussi disponible [en anglais](PRIVACY.md).
 ONSET est développé par un particulier établi en France, appelé
 « le développeur » dans cette politique
 (contact : `contact@onsetapp.app`). Le développeur est responsable de
-l’application, de son service de jetons (section 4), des rapports de plantage
+l’application, de son serveur (section 4), des rapports de plantage
 et statistiques recueillis via Google Firebase (section 5) et du site web
 (section 12). Tant que vous n’activez pas **Partager les rapports de plantage
-et statistiques**, les versions publiées n’envoient aucun rapport de plantage,
+et statistiques**, les versions publiées n’envoient à Firebase aucun rapport de plantage,
 aucune statistique ni donnée de performance (les bibliothèques Firebase
 démarrent quand même et peuvent contacter les serveurs de Google, mais sans
-aucune de ces données ; voir la section 5). Le service de jetons ne voit votre
+aucune de ces données ; voir la section 5). Le serveur d’ONSET ne voit votre
 adresse IP que brièvement (section 4).
 
 Twitch, les services d’emotes et les autres services listés en section 4
@@ -97,6 +101,7 @@ de l’application Twitch n’ait jamais à se trouver dans l’application.
 | L’endroit où vous vous êtes arrêté dans les anciennes diffusions (300 au plus) et dans les directs (300 au plus, identifiants et horaires seulement) | Préférences de l’application | Conservé séparément pour chaque compte sous son identifiant utilisateur Twitch, et utilisé pour « Continue watching » et la reprise. Conservé après la déconnexion. |
 | Historique des notifications (écran Activité, 100 entrées au plus) | Préférences de l’application | Notifications de live, rappels du planning et mentions dans le chat, y compris le texte de la mention. |
 | État des notifications de live, rappels du planning, règles de chat acceptées, vérifications de mises à jour | Préférences de l’application | Votre identifiant utilisateur Twitch (pour la vérification des lives et les règles de chat acceptées), chaînes mises en sourdine, chaînes déjà annoncées, heures des rappels. Conservé après la déconnexion. |
+| Jour du dernier comptage quotidien | Préférences de l’application | Une date seulement, pour que cet appareil ne soit compté qu’une fois par jour (section 4). |
 | Images (emotes, badges, avatars, miniatures) | Cache | Supprimées après 30 jours sans utilisation. À vider dans **Paramètres › Autres › Vider le cache des images** (« Settings › Other › Clear image cache » en anglais). |
 | Mises à jour téléchargées | Cache, et stockage privé de l’application pour les petits correctifs | Supprimées une fois la version installée, ou remplacées par le correctif suivant. |
 | Rapports de plantage en attente d’envoi, et les identifiants aléatoires utilisés par les bibliothèques Firebase | Stockage de l’application (bibliothèques Firebase) | Les rapports attendent ici d’être envoyés tant que **Partager les rapports de plantage et statistiques** est activé ; réglage désactivé, les rapports non envoyés sont supprimés au démarrage et quand vous le désactivez (section 5). |
@@ -114,7 +119,8 @@ informations techniques de base (comme l’agent utilisateur de l’application)
 | Service | Quand | Ce qui est envoyé |
 |---|---|---|
 | **Service de jetons d’ONSET** (un Cloudflare Worker géré par le développeur, sur workers.dev) | Lorsque vous n’êtes pas connecté et que l’application n’a pas de jeton anonyme que Twitch accepte encore : au premier lancement, puis quand le jeton enregistré a expiré ou a été révoqué | Une requête sans aucune information de compte. Le service répond par le même jeton Twitch anonyme partagé pour tous les spectateurs. Il n’utilise votre adresse IP que pour limiter le nombre de demandes d’une même adresse (un compteur de courte durée) ; il ne la journalise pas, ne l’enregistre pas et ne conserve rien à votre sujet. Cloudflare, qui l’héberge, traite la connexion selon sa propre politique de confidentialité. |
-| **Twitch** (api.twitch.tv, id.twitch.tv, gql.twitch.tv, irc-ws.chat.twitch.tv, eventsub.wss.twitch.tv, hermes.twitch.tv, usher.ttvnw.net, static-cdn.jtvnw.net, twitch.tv, player.twitch.tv et les serveurs vidéo de Twitch) | Dès que vous utilisez l’application | Votre jeton d’accès ou votre jeton web si vous êtes connecté ; quand vous ouvrez le chat d’une chaîne en étant connecté, une demande des messages récents de ce chat, envoyée avec votre jeton web twitch.tv ; les chaînes, vidéos, catégories et recherches que vous ouvrez ; les messages de chat, chuchotements et actions de modération que vous envoyez ; les chaînes que vous suivez ; les GIF que vous envoyez ; les blocages, clips et actions sur les points de chaîne et les prédictions que vous effectuez ; si vous êtes connecté, votre position dans les anciennes diffusions (enregistrée sur votre compte Twitch). Quand les notifications de live sont activées, l’application vérifie vos chaînes suivies environ toutes les 15 minutes en arrière-plan. À la déconnexion, ONSET demande à Twitch de révoquer votre jeton d’accès. |
+| **Comptage des appareils ONSET** (le même Cloudflare Worker) | Une fois par jour, quand vous ouvrez l’application, sauf si **Compter cet appareil** est désactivé (**Paramètres › Autres › Confidentialité** ; activé par défaut). Jamais en arrière-plan | Le système (Android), la version de l’application et le nombre de jours écoulés depuis le dernier comptage de cet appareil (31 au plus, ou l’indication d’une nouvelle installation). Ce comptage sert uniquement à savoir combien de personnes utilisent ONSET. Aucun compte, aucun identifiant, rien sur ce que vous regardez. Cloudflare déduit le pays de la connexion. Le service ne fait qu’ajouter un à des totaux quotidiens, par pays (avec ce nombre de jours) et par version. Il ne journalise pas et n’enregistre pas votre adresse IP, et aucun identifiant n’est reçu ni conservé. Votre adresse IP ne sert qu’à limiter le nombre de demandes d’une même adresse. |
+| **Twitch** (api.twitch.tv, id.twitch.tv, gql.twitch.tv, irc-ws.chat.twitch.tv, eventsub.wss.twitch.tv, hermes.twitch.tv, spade.twitch.tv, usher.ttvnw.net, static-cdn.jtvnw.net, twitch.tv, player.twitch.tv et les serveurs vidéo de Twitch) | Dès que vous utilisez l’application | Votre jeton d’accès ou votre jeton web si vous êtes connecté ; quand vous ouvrez le chat d’une chaîne en étant connecté, une demande des messages récents de ce chat, envoyée avec votre jeton web twitch.tv ; les chaînes, vidéos, catégories et recherches que vous ouvrez ; les messages de chat, chuchotements et actions de modération que vous envoyez ; les chaînes que vous suivez ; les GIF que vous envoyez ; les blocages, clips et actions sur les points de chaîne et les prédictions que vous effectuez ; si vous êtes connecté, votre position dans les anciennes diffusions (enregistrée sur votre compte Twitch) et, une fois par minute, les directs que vous regardez, pour que Twitch compte votre temps de visionnage (séries de visionnage et points de chaîne). Quand les notifications de live sont activées, l’application vérifie vos chaînes suivies environ toutes les 15 minutes en arrière-plan. À la déconnexion, ONSET demande à Twitch de révoquer votre jeton d’accès. |
 | **Lecteur Amazon IVS** (intégré à l’application) | Quand un direct ou une vidéo est lu dans le lecteur natif | La vidéo provient des serveurs de Twitch. La bibliothèque du lecteur IVS peut aussi envoyer des statistiques de qualité de lecture au service IVS d’Amazon (player.stats.live-video.net). ONSET ne configure pas ces données et ne les reçoit pas. |
 | **Lecteur web de Twitch** (dans une vue web) | Quand vous choisissez le lecteur web dans **Paramètres › Vidéo**, ou quand le lecteur natif échoue | La page du lecteur de Twitch fonctionne comme sur twitch.tv, selon la politique de confidentialité de Twitch, et peut afficher des publicités de Twitch. |
 | **7TV** (7tv.io, events.7tv.io et ses serveurs d’images) | À l’ouverture d’une chaîne, sauf si **Afficher les emotes 7TV** (« Show 7TV emotes » en anglais) est désactivé | L’identifiant Twitch de la chaîne ; une connexion en direct pour les changements d’emotes de cette chaîne. |
@@ -234,7 +240,7 @@ le projet), et peut les traiter hors de l’Union européenne, notamment aux
 |---|---|
 | Internet, état du réseau | Se connecter à Twitch et aux services ci-dessus ; savoir si vous êtes en données mobiles (pour des options comme la lecture automatique en Wi-Fi seulement). |
 | Notifications | Notifications de live, mentions dans le chat, rappels du planning, notification multimédia. Android 13 ou version ultérieure vous le demande d’abord. |
-| Service au premier plan (lecture multimédia) | Continuer la lecture audio en arrière-plan. |
+| Service au premier plan (lecture multimédia) | Continuer la lecture audio en arrière-plan, et compter un live que vous diffusez sur votre téléviseur. |
 | Lancement au démarrage | Rétablir vos rappels du planning après un redémarrage. |
 | Installation d’applications inconnues | Installer une mise à jour d’ONSET que vous avez choisi de télécharger. Android vous demande de l’autoriser la première fois. |
 
@@ -264,6 +270,10 @@ aux contacts ni au stockage.
   personne, ne sont pas concernés par cette limite. L’identifiant
   d’installation Firebase est conservé jusqu’à ce que le développeur le
   supprime.
+- **Comptage quotidien des appareils :** seuls des totaux sont conservés
+  (nombre d’appareils par jour, par pays, avec le nombre de jours depuis leur
+  dernier comptage, et par version), sans limite de durée. Ils ne contiennent
+  aucun identifiant.
 - **Twitch et les autres services :** selon leurs propres politiques.
 
 ## 8. Supprimer vos données
@@ -316,7 +326,10 @@ statistiques en désactivant **Partager les rapports de plantage et
 statistiques**. Le développeur ne détient aucune donnée vous concernant issue
 des versions publiées, sauf si vous avez activé ce réglage ; ces données ne
 sont liées à aucun compte, si bien que le développeur peut ne pas retrouver
-les vôtres (sections 5 et 8). Pour exercer un droit, ou pour toute question,
+les vôtres (sections 5 et 8). Vous pouvez vous opposer au comptage quotidien
+des appareils, qui repose sur l’intérêt légitime du développeur à savoir combien
+de personnes utilisent ONSET, en désactivant **Compter cet appareil** ; ses
+totaux ne peuvent pas être reliés à vous. Pour exercer un droit, ou pour toute question,
 écrivez à `contact@onsetapp.app`. Vous pouvez aussi adresser une réclamation à
 l’autorité française de protection des données, la CNIL (https://www.cnil.fr).
 
@@ -332,7 +345,7 @@ directement à eux.
 - recent-messages (robotty) : https://recent-messages.robotty.de/ (la page du
   service décrit ce qu’il conserve)
 - GIPHY : https://giphy.com/privacy
-- Cloudflare (service de jetons, hébergement du site et Web Analytics) :
+- Cloudflare (serveur d’ONSET, hébergement du site et Web Analytics) :
   https://www.cloudflare.com/privacypolicy/
 - GitHub :
   https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
@@ -422,6 +435,9 @@ politique est public dans le dépôt GitHub d’ONSET.
   gestion de votre propre chaîne n’est demandée que si vous activez ses outils.
 - 9 novembre 2026 : la recherche GIPHY depuis l’onglet GIF du menu des emotes
   est mentionnée.
+- 27 décembre 2026 : l’application compte, une fois par jour, combien
+  d’appareils l’utilisent, par pays et par version, sans aucun identifiant.
+  **Compter cet appareil** arrête ce comptage.
 
 ## 14. Contact
 

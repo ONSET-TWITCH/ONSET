@@ -163,9 +163,9 @@ abstract class ChannelEventsStoreBase with Store {
       channelId: channelId,
       authToken: token,
     );
+    if (resub == null) return;
     runInAction(
-      () => _resubNotification =
-          resub == null || _sharedResubTokens.contains(resub.tokenId)
+      () => _resubNotification = _sharedResubTokens.contains(resub.tokenId)
           ? null
           : resub,
     );
@@ -534,15 +534,12 @@ abstract class ChannelEventsStoreBase with Store {
   @readonly
   WatchStreak? _watchStreak;
 
-  /// When the streak was last asked for, and whether that failed.
   DateTime? _watchStreakAskedAt;
-  var _watchStreakFailed = false;
+
+  String? _watchStreakToken;
 
   /// A streak moves at most once per stream: once a minute is plenty.
   static const _watchStreakFreshFor = Duration(minutes: 1);
-
-  /// After a refusal or an error, not asked again for a while.
-  static const _watchStreakBackoff = Duration(minutes: 10);
 
   final Future<bool> Function(String channelId)? _paidPromotionOf;
 
@@ -658,15 +655,15 @@ abstract class ChannelEventsStoreBase with Store {
   /// logged — once one has been read, this can go.
   ///
   /// One request a minute against an endpoint the app already calls on every
-  /// points event.
+  /// points event, and the watch streak every fifth minute.
   void _startPointsPolling() {
     if (channelLogin == null) return;
 
     _pointsPollTimer?.cancel();
-    _pointsPollTimer = Timer.periodic(
-      const Duration(seconds: 60),
-      (_) => unawaited(_pollPoints()),
-    );
+    _pointsPollTimer = Timer.periodic(const Duration(seconds: 60), (timer) {
+      unawaited(_pollPoints());
+      if (timer.tick % 5 == 0) unawaited(refreshWatchStreak());
+    });
   }
 
   /// A signed-out viewer has no balance nor chest: polling would only spend
@@ -690,6 +687,7 @@ abstract class ChannelEventsStoreBase with Store {
     if (_subscription == null) return;
     await _client.resume();
     unawaited(refreshPoints());
+    unawaited(refreshWatchStreak());
     _startPointsPolling();
   }
 
@@ -749,35 +747,35 @@ abstract class ChannelEventsStoreBase with Store {
     if (!kept) _autoClaimedChestIds.remove(claimId);
   }
 
-  /// Reads the viewer's watch streak (on connect and when the panel opens),
-  /// at most once a minute, and not for ten minutes after a failure. Never
-  /// throws.
+  /// Reads the viewer's watch streak (on connect, every five minutes, on
+  /// resume and when the panel opens), at most once a minute. Never throws.
   Future<void> refreshWatchStreak() async {
     final service = _watchStreakService;
     if (service == null) return;
+    final token = await _tokenProvider?.call();
+    if (token != _watchStreakToken) {
+      _watchStreakToken = token;
+      _watchStreakAskedAt = null;
+      runInAction(() {
+        _watchStreak = null;
+        _resubNotification = null;
+      });
+    }
+    if (token == null || token.isEmpty) return;
     final askedAt = _watchStreakAskedAt;
     if (askedAt != null &&
-        clock.now().difference(askedAt) <
-            (_watchStreakFailed ? _watchStreakBackoff : _watchStreakFreshFor)) {
+        clock.now().difference(askedAt) < _watchStreakFreshFor) {
       return;
     }
-    // Marked before the first await: the panel opening while the channel
-    // connects must not ask twice.
     _watchStreakAskedAt = clock.now();
-    _watchStreakFailed = false;
-    final token = await _tokenProvider?.call();
-    if (token == null || token.isEmpty) {
-      _watchStreakAskedAt = null;
-      return;
-    }
     unawaited(_refreshResub(token));
     final streak = await service.getWatchStreak(
       channelId: channelId,
       authToken: token,
     );
-    _watchStreakFailed = streak == null;
+    if (token != _watchStreakToken) return;
     final change = watchStreakChange(_watchStreak, streak);
-    runInAction(() => _watchStreak = streak);
+    runInAction(() => _watchStreak = streak ?? _watchStreak);
     if (change != null && !_watchStreakChanges.isClosed) {
       _watchStreakChanges.add(change);
     }

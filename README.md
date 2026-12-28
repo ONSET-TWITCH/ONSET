@@ -74,6 +74,16 @@ live edge.
   the same minute-watched signal as the official app, so your watch streaks
   stay alive and channel points keep adding up.
 
+## New in 1.3.5
+
+- **Watch streaks, channel points and Drops count in more places**: the mini
+  player and multistream too. Twitch counts two streams at a time.
+- **A stream comes back on its own** after your connection drops, and stays
+  paused if you had paused it.
+- **Automatic bonus collection** also works in the mini player, in multistream
+  and in the background.
+- **Casting** keeps counting your watch time after you leave the stream's page.
+
 ## New in 1.3.4
 
 A quick update:
@@ -471,7 +481,9 @@ code layout and the conventions.
 ONSET has no account system of its own. The builds published here include
 Firebase, but send no crash reports, analytics or performance data unless you
 turn on "Share crash logs and analytics" (off by default). They receive the
-"update available" notification through Firebase Cloud Messaging. What the app stores and
+"update available" notification through Firebase Cloud Messaging. Once a day,
+the app adds one to a count of devices by country and version, with no account
+and no identifier; "Count this device" in Settings › Other turns it off. What the app stores and
 sends is described in the [privacy policy](PRIVACY.md)
 ([version française](PRIVACY.fr.md)).
 

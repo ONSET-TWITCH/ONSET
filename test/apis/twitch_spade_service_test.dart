@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:fake_async/fake_async.dart';
@@ -174,6 +175,118 @@ void main() {
       );
 
       expect(status, 500);
+    });
+
+    group('spade blocked by an ad blocker', () {
+      Future<int?> send() => service.sendMinuteWatched(
+        channelId: '123',
+        broadcastId: '789',
+        channelLogin: 'streamer',
+        viewerLogin: 'viewer',
+        viewerUserId: '456',
+        playSessionId: 'sid',
+        deviceId: 'device-abc',
+      );
+
+      void gqlAnswers(Object? body) => adapter.onPost(
+        'https://gql.twitch.tv/gql',
+        (server) => server.reply(200, body),
+        data: Matchers.any,
+      );
+
+      test('unreachable: the same event goes through gql, without any '
+          'credential', () async {
+        adapter.onPost(
+          'https://spade.twitch.tv/track',
+          (server) => server.throws(
+            0,
+            DioException(
+              requestOptions: RequestOptions(),
+              type: DioExceptionType.connectionError,
+            ),
+          ),
+          data: Matchers.any,
+        );
+        gqlAnswers({
+          'data': {
+            'sendSpadeEvents': {'statusCode': 204},
+          },
+        });
+
+        expect(await send(), 204);
+        expect(requests, hasLength(2));
+        final gql = requests.last;
+        expect(gql.headers.keys, isNot(contains('Authorization')));
+        final input =
+            ((gql.data as Map)['variables'] as Map)['input']
+                as Map<String, Object?>;
+        expect(input['encoding'], 'GZIP_B64');
+        expect(
+          utf8.decode(gzip.decode(base64Decode(input['data']! as String))),
+          decodePayload(requests.first),
+        );
+      });
+
+      test('a block page answered in its place is not taken for a success',
+          () async {
+        adapter.onPost(
+          'https://spade.twitch.tv/track',
+          (server) => server.reply(200, ''),
+          data: Matchers.any,
+        );
+        gqlAnswers({
+          'data': {
+            'sendSpadeEvents': {'statusCode': 204},
+          },
+        });
+
+        expect(await send(), 204);
+        expect(requests, hasLength(2));
+      });
+
+      test('gql refusing too keeps the first status', () async {
+        adapter.onPost(
+          'https://spade.twitch.tv/track',
+          (server) => server.reply(403, ''),
+          data: Matchers.any,
+        );
+        gqlAnswers({
+          'errors': [
+            {'message': 'no'},
+          ],
+        });
+
+        expect(await send(), 403);
+      });
+
+      test('an answer that never came may have counted: not sent twice',
+          () async {
+        adapter.onPost(
+          'https://spade.twitch.tv/track',
+          (server) => server.throws(
+            0,
+            DioException(
+              requestOptions: RequestOptions(),
+              type: DioExceptionType.receiveTimeout,
+            ),
+          ),
+          data: Matchers.any,
+        );
+
+        expect(await send(), 0);
+        expect(requests, hasLength(1));
+      });
+
+      test('spade working is never doubled', () async {
+        adapter.onPost(
+          'https://spade.twitch.tv/track',
+          (server) => server.reply(204, ''),
+          data: Matchers.any,
+        );
+
+        expect(await send(), 204);
+        expect(requests, hasLength(1));
+      });
     });
 
     test('returns 0 when twitch cannot be reached', () async {

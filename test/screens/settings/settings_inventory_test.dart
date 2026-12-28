@@ -410,6 +410,11 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(settings.shareCrashLogsAndAnalytics, shared);
 
+    expect(settings.countDevice, isTrue);
+    await tapVisible(tester, find.text('Count this device'));
+    await tester.pumpAndSettle();
+    expect(settings.countDevice, isFalse);
+
     await tester.tap(find.text('Reset settings'));
     await tester.pumpAndSettle();
     expect(find.text('Reset all settings'), findsOneWidget);

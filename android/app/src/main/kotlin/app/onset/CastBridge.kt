@@ -72,7 +72,7 @@ class CastBridge(private val context: Context, messenger: BinaryMessenger) {
 
         override fun onSessionResumeFailed(session: CastSession, error: Int) = setConnecting(false)
 
-        override fun onSessionSuspended(session: CastSession, reason: Int) = sendState()
+        override fun onSessionSuspended(session: CastSession, reason: Int) = setConnecting(true)
     }
 
     init {
@@ -105,6 +105,14 @@ class CastBridge(private val context: Context, messenger: BinaryMessenger) {
                     result.success(null)
                 }
                 "load" -> result.success(load(call.arguments as? Map<*, *>))
+                "pause" -> {
+                    currentSession()?.remoteMediaClient?.pause()
+                    result.success(null)
+                }
+                "play" -> {
+                    currentSession()?.remoteMediaClient?.play()
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

@@ -125,6 +125,26 @@ mixin _$CastStore on CastStoreBase, Store {
     });
   }
 
+  late final _$_pausedAtom = Atom(
+    name: 'CastStoreBase._paused',
+    context: context,
+  );
+
+  bool get paused {
+    _$_pausedAtom.reportRead();
+    return super._paused;
+  }
+
+  @override
+  bool get _paused => paused;
+
+  @override
+  set _paused(bool value) {
+    _$_pausedAtom.reportWrite(value, super._paused, () {
+      super._paused = value;
+    });
+  }
+
   late final _$beginDiscoveryAsyncAction = AsyncAction(
     'CastStoreBase.beginDiscovery',
     context: context,
@@ -173,6 +193,30 @@ mixin _$CastStore on CastStoreBase, Store {
     );
     try {
       return super.castHere(media, onLoaded: onLoaded);
+    } finally {
+      _$CastStoreBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void setPaused(bool paused) {
+    final _$actionInfo = _$CastStoreBaseActionController.startAction(
+      name: 'CastStoreBase.setPaused',
+    );
+    try {
+      return super.setPaused(paused);
+    } finally {
+      _$CastStoreBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void liveEnded(CastMedia media) {
+    final _$actionInfo = _$CastStoreBaseActionController.startAction(
+      name: 'CastStoreBase.liveEnded',
+    );
+    try {
+      return super.liveEnded(media);
     } finally {
       _$CastStoreBaseActionController.endAction(_$actionInfo);
     }

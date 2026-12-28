@@ -1,5 +1,25 @@
 <!-- ONSET release notes: one "## v1.2.0" entry per version, newest first, its date on the next line. -->
 
+## v1.3.5
+
+December 28, 2026
+
+Your watch time now counts in more places, and a stream picks up by itself when your connection comes back.
+
+### Improvements
+
+- **Watch streaks, channel points and Drops in more places:** your time now counts in the mini player and in multistream too. Twitch counts two streams at a time, so in multistream those are the one you hear and one other.
+- **The bonus chest follows you:** with automatic collection on, ONSET also collects it in the mini player, in multistream and in the background.
+- A watch streak shows up as soon as Twitch counts it.
+- [Android] **Casting to a TV:** your watch time keeps counting after you leave the stream’s page, and pause and play in the notification control the TV.
+
+### Fixes
+
+- When your connection drops, the stream waits and starts again by itself. A stream you paused stays paused.
+- Opening ONSET without a connection no longer logs you out.
+- After you switch accounts, the other account’s watch streak no longer shows.
+- [Android] The phone stays awake while it casts, so the stream doesn’t stop when the screen turns off.
+
 ## v1.3.4
 
 December 25, 2026

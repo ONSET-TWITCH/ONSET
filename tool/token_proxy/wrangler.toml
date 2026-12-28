@@ -14,6 +14,12 @@ main = "worker.js"
 compatibility_date = "2025-09-01"
 workers_dev = true
 
+# Invocation logs keep the IP address of each request: off, as the privacy
+# policy says. The errors the Worker prints itself stay.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 # Per-IP limit enforced by Cloudflare (approximate, per Cloudflare location).
 # It cannot be added from the dashboard; without it the Worker falls back to
 # a best-effort counter in each isolate. namespace_id is any integer unique
@@ -33,3 +39,10 @@ namespace_id = "4201"
 [[kv_namespaces]]
 binding = "TOKEN_CACHE"
 id = "<your KV namespace id>"
+
+# Optional: the device count (README, "counting the devices that use ONSET").
+# Its STATS_CODE is a secret, like the two above.
+# [[d1_databases]]
+# binding = "USAGE"
+# database_name = "onset-usage"
+# database_id = "<your D1 database id>"

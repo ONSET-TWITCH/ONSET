@@ -2,16 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' show reaction;
 import 'package:mocktail/mocktail.dart';
 import 'package:onset/apis/base_api_client.dart';
 import 'package:onset/apis/twitch_api.dart';
+import 'package:onset/apis/twitch_spade_service.dart';
 import 'package:onset/apis/twitch_stream_service.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/playback_access_token.dart';
 import 'package:onset/models/quality_ladder.dart';
 import 'package:onset/models/stream.dart';
+import 'package:onset/models/stream_push.dart';
+import 'package:onset/models/user.dart';
+import 'package:onset/screens/channel/chat/stores/chat_tabs_store.dart';
 import 'package:onset/screens/channel/video/buffer_fallback.dart';
 import 'package:onset/screens/channel/video/ivs_player_config.dart';
 import 'package:onset/screens/channel/video/ivs_recovery.dart';
@@ -21,17 +26,31 @@ import 'package:onset/screens/channel/video/player_controller.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
 import 'package:onset/screens/settings/stores/auth_store.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
+import 'package:onset/screens/settings/stores/user_store.dart';
 import 'package:onset/services/audio_focus.dart';
 import 'package:onset/services/background_audio.dart';
+import 'package:onset/services/bonus_collector.dart';
+import 'package:onset/services/cast_bridge.dart';
 import 'package:onset/services/realtime/twitch_eventsub_client.dart';
+import 'package:onset/stores/cast_store.dart';
+import 'package:onset/stores/mini_player_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../fixtures/api_responses.dart';
+import '../../../../helpers/fake_cast_bridge.dart';
 import '../../../../helpers/fake_ivs_native.dart';
 
 class MockTwitchApi extends Mock implements TwitchApi {}
 
 class MockAuthStore extends Mock implements AuthStore {}
+
+class MockUserStore extends Mock implements UserStore {}
+
+class MockBonusCollector extends Mock implements BonusCollector {}
+
+class MockSpadeService extends Mock implements TwitchSpadeService {}
+
+class MockChatTabsStore extends Mock implements ChatTabsStore {}
 
 /// A viewer without a web token nor a login: playback asks anonymously.
 MockAuthStore anonymousAuthStore() {
@@ -69,17 +88,25 @@ void main() {
     BufferFallback? bufferFallback,
     Duration autoLatencyWatchdog = const Duration(seconds: 1),
     bool syncsChatDelay = true,
+    AuthStore? authStore,
+    TwitchSpadeService? spadeService,
+    BonusCollector? bonus,
+    CastStore? cast,
   }) async {
     final s = IvsVideoStore(
       userLogin: 'streamer',
       userId: '123',
       twitchApi: twitchApi,
-      authStore: anonymousAuthStore(),
+      authStore: authStore ?? anonymousAuthStore(),
       settingsStore: settingsStore,
+      spadeService: spadeService,
+      bonus: bonus,
+      cast: cast,
       streamService: streamService,
       recoveryPolicy: policy ?? instantPolicy(),
       listenEvents: listenEvents,
       liveStartDelay: Duration.zero,
+      waitDelay: Duration.zero,
       offlinePollInterval: offlinePollInterval,
       backgroundAudio: backgroundAudio,
       audioFocus: audioFocus,
@@ -137,6 +164,274 @@ void main() {
     created?.dispose();
     created = null;
     native.uninstall();
+  });
+
+  group('the watch time sent to Twitch', () {
+    late MockSpadeService spade;
+
+    AuthStore signedIn() {
+      final auth = anonymousAuthStore();
+      final user = MockUserStore();
+      when(() => auth.isLoggedIn).thenReturn(true);
+      when(() => auth.user).thenReturn(user);
+      when(
+        () => user.details,
+      ).thenReturn(const UserTwitch('200', 'viewer', 'Viewer', ''));
+      return auth;
+    }
+
+    Future<int?> anySend() => spade.sendMinuteWatched(
+      channelId: '123',
+      broadcastId: any(named: 'broadcastId'),
+      channelLogin: 'streamer',
+      viewerLogin: 'viewer',
+      viewerUserId: '200',
+      playSessionId: any(named: 'playSessionId'),
+      deviceId: any(named: 'deviceId'),
+      game: any(named: 'game'),
+      gameId: any(named: 'gameId'),
+    );
+
+    setUp(() {
+      FlutterSecureStorage.setMockInitialValues({'spade_device_id': 'device'});
+      spade = MockSpadeService();
+      when(anySend).thenAnswer((_) async => 204);
+    });
+
+    void answerStream(String id) =>
+        when(
+          () => twitchApi.getStream(userLogin: any(named: 'userLogin')),
+        ).thenAnswer(
+          (_) async => StreamTwitch.fromJson({
+            ...(twitchStreamResponse['data']! as List).first
+                as Map<String, dynamic>,
+            'id': id,
+          }),
+        );
+
+    Future<IvsVideoStore> watched({AuthStore? auth}) async {
+      final player = await createStore(
+        authStore: auth ?? signedIn(),
+        spadeService: spade,
+      );
+      await pumpEventQueue();
+      return player;
+    }
+
+    test('goes with the player, and its answer shows in the stats', () async {
+      store = await watched();
+
+      verify(anySend).called(1);
+      expect(store.minuteWatchedStatus, 204);
+    });
+
+    test('looks for the bonus chest each time', () async {
+      final bonus = MockBonusCollector();
+      when(bonus.collect).thenAnswer((_) async {});
+      store = await createStore(
+        authStore: signedIn(),
+        spadeService: spade,
+        bonus: bonus,
+      );
+      await pumpEventQueue();
+
+      verify(bonus.collect).called(1);
+    });
+
+    test('starts by itself when the stream info came late', () async {
+      when(
+        () => twitchApi.getStream(userLogin: any(named: 'userLogin')),
+      ).thenThrow(const ApiException('server error', 500));
+      store = await watched();
+      verifyNever(anySend);
+
+      answerStream('1');
+      store.refreshMissingStreamInfo();
+      await pumpEventQueue();
+      verifyNever(anySend);
+
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      store.refreshMissingStreamInfo();
+      await pumpEventQueue();
+      expect(store.streamInfo?.id, '1');
+      verify(anySend).called(1);
+    });
+
+    test('a live on the TV is counted there, not here as well', () async {
+      final cast = CastStore(bridge: FakeCastBridge());
+      final live = StreamTwitch.fromJson({
+        ...(twitchStreamResponse['data']! as List).first
+            as Map<String, dynamic>,
+        'user_id': '123',
+      });
+      await cast.castHere(
+        CastMedia(url: 'u', title: 't', live: true, stream: live),
+      );
+      store = await createStore(
+        authStore: signedIn(),
+        spadeService: spade,
+        cast: cast,
+      );
+      await pumpEventQueue();
+      verifyNever(anySend);
+
+      cast.liveEnded(cast.casting!);
+      await pumpEventQueue();
+      verify(anySend).called(1);
+    });
+
+    test('a multistream tile told not to count sends nothing until it is '
+        'told to', () async {
+      store = await watched();
+      verify(anySend).called(1);
+
+      store.setCounted(false);
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      store.refreshMissingStreamInfo();
+      await pumpEventQueue();
+      verifyNever(anySend);
+
+      store.setCounted(true);
+      await pumpEventQueue();
+      verify(anySend).called(1);
+    });
+
+    test('follows a new broadcast when the page stayed open', () async {
+      store = await watched();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+
+      answerStream('2');
+      store.applyStreamPush(const StreamUpPush());
+      await pumpEventQueue();
+
+      expect(store.streamInfo?.id, '2');
+      final sent = verify(
+        () => spade.sendMinuteWatched(
+          channelId: '123',
+          broadcastId: captureAny(named: 'broadcastId'),
+          channelLogin: 'streamer',
+          viewerLogin: 'viewer',
+          viewerUserId: '200',
+          playSessionId: any(named: 'playSessionId'),
+          deviceId: any(named: 'deviceId'),
+          game: any(named: 'game'),
+          gameId: any(named: 'gameId'),
+        ),
+      ).captured;
+      expect(sent.last, '2');
+    });
+
+    test(
+      'a late Twitch answer does not end a live that just came back',
+      () async {
+        store = await watched();
+        final before = store.streamInfo;
+        when(
+          () => twitchApi.getStream(userLogin: any(named: 'userLogin')),
+        ).thenThrow(const ApiException('streamer is offline', 404));
+
+        store.applyStreamPush(const StreamUpPush());
+        await pumpEventQueue();
+
+        expect(store.streamInfo, same(before));
+        expect(store.offlineChannelInfo, isNull);
+      },
+    );
+
+    test('goes on in the mini window', () async {
+      store = await watched();
+      final mini = MiniPlayerStore()
+        ..adopt(
+          player: store,
+          chatTabsStore: MockChatTabsStore(),
+          userLogin: 'streamer',
+          userId: '123',
+          displayName: 'Streamer',
+        );
+      clearInteractions(spade);
+      when(
+        () => twitchApi.getStream(userLogin: any(named: 'userLogin')),
+      ).thenAnswer(
+        (_) async => StreamTwitch.fromJson({
+          ...(twitchStreamResponse['data']! as List).first
+              as Map<String, dynamic>,
+          'id': '999',
+        }),
+      );
+      await store.updateStreamInfo(forceUpdate: true);
+      await pumpEventQueue();
+
+      expect(mini.visible, isTrue);
+      verify(
+        () => spade.sendMinuteWatched(
+          channelId: '123',
+          broadcastId: '999',
+          channelLogin: 'streamer',
+          viewerLogin: 'viewer',
+          viewerUserId: '200',
+          playSessionId: any(named: 'playSessionId'),
+          deviceId: 'device',
+          game: any(named: 'game'),
+          gameId: any(named: 'gameId'),
+        ),
+      ).called(1);
+    });
+
+    test('stops while another player has focus, then goes on', () async {
+      store = await watched();
+      clearInteractions(spade);
+
+      store.setFocusSuppressed(true);
+      await store.updateStreamInfo(forceUpdate: true);
+      verifyNever(anySend);
+
+      store.setFocusSuppressed(false);
+      verify(anySend).called(1);
+    });
+
+    test('stops once the player gives up, and is not sent again', () async {
+      store = await watched();
+      store.onFatalError = () {};
+      for (var i = 0; i < 4; i++) {
+        await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+        await settle();
+        await settle();
+      }
+      expect(store.status, IvsPlaybackStatus.failed);
+      clearInteractions(spade);
+
+      store
+        ..setFocusSuppressed(true)
+        ..setFocusSuppressed(false);
+
+      verifyNever(anySend);
+    });
+
+    test('goes on while the viewer goes back in the live stream', () async {
+      store = await watched();
+      clearInteractions(spade);
+
+      store
+        ..setFocusSuppressed(true, stillWatching: true)
+        ..setFocusSuppressed(false);
+
+      verifyNever(anySend);
+    });
+
+    test('is never sent signed out, nor once the player is closed', () async {
+      store = await watched(auth: anonymousAuthStore());
+      verifyNever(anySend);
+      store.dispose();
+
+      final closed = await watched();
+      clearInteractions(spade);
+      closed
+        ..setFocusSuppressed(true)
+        ..dispose()
+        ..setFocusSuppressed(false);
+      created = null;
+      verifyNever(anySend);
+    });
   });
 
   test('creates the native player then loads the usher url', () async {
@@ -1340,6 +1635,355 @@ void main() {
     });
   });
 
+  group('a long cut', () {
+    void twitch({required bool reachable}) {
+      const cut = NetworkException('no network');
+      final live = StreamTwitch.fromJson(
+        (twitchStreamResponse['data']! as List).first as Map<String, dynamic>,
+      );
+      when(
+        () => twitchApi.getStream(userLogin: any(named: 'userLogin')),
+      ).thenAnswer((_) async => reachable ? live : throw cut);
+      when(
+        () => streamService.getUsherUrl(
+          userLogin: any(named: 'userLogin'),
+          forceFreshToken: any(named: 'forceFreshToken'),
+        ),
+      ).thenAnswer((_) async => reachable ? _usherUrl : throw cut);
+    }
+
+    Future<void> settleMany([int times = 40]) async {
+      for (var i = 0; i < times; i++) {
+        await settle();
+      }
+    }
+
+    test('never gives up while Twitch cannot be reached, then plays '
+        'again', () async {
+      var fatal = 0;
+      store = await createStore();
+      store.onFatalError = () => fatal++;
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+
+      twitch(reachable: false);
+      await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+      await settleMany();
+      expect(store.status, IvsPlaybackStatus.reconnecting);
+      expect(fatal, 0);
+      expect(native.callsNamed('load'), isEmpty);
+
+      twitch(reachable: true);
+      await settleMany();
+      expect(native.callsNamed('load'), isNotEmpty);
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      expect(store.status, IvsPlaybackStatus.playing);
+      expect(fatal, 0);
+    });
+
+    test('a live opened during the cut starts once it is over', () async {
+      var fatal = 0;
+      twitch(reachable: false);
+      final s = store = IvsVideoStore(
+        userLogin: 'streamer',
+        userId: '123',
+        twitchApi: twitchApi,
+        authStore: anonymousAuthStore(),
+        settingsStore: settingsStore,
+        streamService: streamService,
+        recoveryPolicy: instantPolicy(),
+        waitDelay: Duration.zero,
+      );
+      created = s;
+      s.onFatalError = () => fatal++;
+      await expectLater(s.ready, throwsA(isA<NetworkException>()));
+      await settleMany();
+      expect(s.status, IvsPlaybackStatus.reconnecting);
+
+      twitch(reachable: true);
+      await settleMany();
+      expect(native.callsNamed('load'), isNotEmpty);
+      expect(fatal, 0);
+    });
+
+    test(
+      'a player with no fallback (mini, multistream) keeps trying',
+      () async {
+        store = await createStore();
+        twitch(reachable: true);
+        for (var i = 0; i < 4; i++) {
+          await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+          await settle();
+          await settle();
+        }
+        expect(store.status, IvsPlaybackStatus.reconnecting);
+        await settleMany();
+
+        expect(native.callsNamed('load'), hasLength(4));
+      },
+    );
+
+    test('closed during the cut, it asks for nothing more', () async {
+      store = await createStore();
+      twitch(reachable: false);
+      await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+      await settleMany();
+      store.dispose();
+      created = null;
+      await settle();
+      clearInteractions(streamService);
+      await settleMany();
+
+      verifyNever(
+        () => streamService.getUsherUrl(
+          userLogin: any(named: 'userLogin'),
+          forceFreshToken: any(named: 'forceFreshToken'),
+        ),
+      );
+    });
+
+    test('an ended picture goes offline, or plays again when the streamer '
+        'came back', () async {
+      store = await createStore();
+      twitch(reachable: true);
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await native.emit({'type': 'state', 'state': 'ENDED'});
+      await settleMany(6);
+      expect(native.callsNamed('load'), isNotEmpty);
+
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      when(
+        () => twitchApi.getStream(userLogin: any(named: 'userLogin')),
+      ).thenThrow(const NotFoundException('offline'));
+      await native.emit({'type': 'state', 'state': 'ENDED'});
+      await settleMany(6);
+      expect(store.status, IvsPlaybackStatus.offline);
+    });
+
+    test('a streamer who drops while Twitch still says live is waited for, '
+        'for a while', () async {
+      var fatal = 0;
+      var now = DateTime(2026, 12, 27, 21);
+      store = await createStore(now: () => now);
+      store.onFatalError = () => fatal++;
+      twitch(reachable: true);
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      for (var i = 0; i < 8; i++) {
+        await native.emit({
+          'type': 'error',
+          'errorType': 'ERROR_NOT_AVAILABLE',
+        });
+        await settleMany(6);
+      }
+      expect(fatal, 0);
+      expect(store.status, IvsPlaybackStatus.reconnecting);
+
+      for (var i = 0; i < 8; i++) {
+        now = now.add(const Duration(minutes: 1));
+        for (var j = 0; j < 4; j++) {
+          await native.emit({
+            'type': 'error',
+            'errorType': 'ERROR_NOT_AVAILABLE',
+          });
+          await settleMany(6);
+        }
+      }
+      expect(fatal, greaterThan(0));
+    });
+
+    test('a live that never played goes to the web player at once', () async {
+      var fatal = 0;
+      store = await createStore();
+      store.onFatalError = () => fatal++;
+      twitch(reachable: true);
+      for (var i = 0; i < 4; i++) {
+        await native.emit({
+          'type': 'error',
+          'errorType': 'ERROR_NOT_AVAILABLE',
+        });
+        await settleMany(6);
+      }
+      expect(fatal, 1);
+    });
+
+    test('a pause made before the cut is kept after it', () async {
+      store = await createStore();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      store.handlePausePlay();
+      await native.emit({'type': 'state', 'state': 'IDLE'});
+      twitch(reachable: false);
+      await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+      await settleMany();
+      twitch(reachable: true);
+      await settleMany();
+      native.playerCalls.clear();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      expect(native.callsNamed('pause'), hasLength(1));
+      expect(store.paused, isTrue);
+
+      store.handlePausePlay();
+      await settleMany();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      expect(store.paused, isFalse);
+      expect(native.callsNamed('pause'), hasLength(1));
+    });
+
+    test('a live opened during the cut asks for the sound only once it '
+        'plays', () async {
+      const channel = MethodChannel('test/cut-focus');
+      final asked = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        asked.add(call.method);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      twitch(reachable: false);
+      final s = store = IvsVideoStore(
+        userLogin: 'streamer',
+        userId: '123',
+        twitchApi: twitchApi,
+        authStore: anonymousAuthStore(),
+        settingsStore: settingsStore,
+        streamService: streamService,
+        recoveryPolicy: instantPolicy(),
+        audioFocus: AudioFocus(channel: channel, supported: true),
+        waitDelay: Duration.zero,
+      );
+      created = s;
+      await expectLater(s.ready, throwsA(isA<NetworkException>()));
+      await settleMany(6);
+      expect(s.status, IvsPlaybackStatus.reconnecting);
+      expect(s.noNetwork, isTrue);
+      expect(s.paused, isFalse);
+      expect(asked, isNot(contains('request')));
+
+      twitch(reachable: true);
+      await settleMany();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+      expect(asked, contains('request'));
+    });
+
+    test('the network coming back mid-check does not leave the native '
+        'player', () async {
+      var fatal = 0;
+      store = await createStore();
+      store.onFatalError = () => fatal++;
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      twitch(reachable: false);
+      await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+      await settleMany();
+      twitch(reachable: true);
+      await settleMany();
+      await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+      await settleMany(6);
+      expect(fatal, 0);
+    });
+
+    test('a live covered while it loads plays once it is back in '
+        'front', () async {
+      store = await createStore();
+      store.setFocusSuppressed(true);
+      if (!store.paused) store.handlePausePlay();
+      store.setFocusSuppressed(false);
+      if (store.paused) store.handlePausePlay();
+      native.playerCalls.clear();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      expect(store.paused, isFalse);
+      expect(native.callsNamed('pause'), isEmpty);
+    });
+
+    test('a pause pressed during the cut is kept', () async {
+      store = await createStore();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      twitch(reachable: false);
+      await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+      await settleMany(6);
+      final paused = <bool>[];
+      final stop = reaction((_) => store.paused, paused.add);
+      await native.emit({'type': 'state', 'state': 'IDLE'});
+      stop();
+      expect(paused, isEmpty);
+      expect(store.status, IvsPlaybackStatus.reconnecting);
+      expect(store.noNetwork, isTrue);
+
+      store.handlePausePlay();
+      expect(store.paused, isTrue);
+      twitch(reachable: true);
+      await settleMany();
+      native.playerCalls.clear();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      expect(native.callsNamed('pause'), hasLength(1));
+      expect(store.paused, isTrue);
+      expect(store.noNetwork, isFalse);
+    });
+
+    test('a live the viewer paused stays silent when the streamer comes '
+        'back', () async {
+      store = await createStore(
+        offlinePollInterval: const Duration(milliseconds: 5),
+      );
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      store.handlePausePlay();
+      when(
+        () => twitchApi.getStream(userLogin: any(named: 'userLogin')),
+      ).thenThrow(const NotFoundException('offline'));
+      await native.emit({'type': 'state', 'state': 'ENDED'});
+      await settleMany(6);
+      expect(store.status, IvsPlaybackStatus.offline);
+
+      twitch(reachable: true);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(store.status, isNot(IvsPlaybackStatus.offline));
+      native.playerCalls.clear();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      expect(native.callsNamed('pause'), hasLength(1));
+      expect(store.paused, isTrue);
+    });
+
+    test('a live paused by the app under a video, not by the viewer, plays '
+        'when the streamer comes back', () async {
+      store = await createStore(
+        offlinePollInterval: const Duration(milliseconds: 5),
+      );
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      store.setFocusSuppressed(true, stillWatching: true);
+      store.handlePausePlay();
+      when(
+        () => twitchApi.getStream(userLogin: any(named: 'userLogin')),
+      ).thenThrow(const NotFoundException('offline'));
+      await native.emit({'type': 'state', 'state': 'ENDED'});
+      await settleMany(6);
+      store.setFocusSuppressed(false);
+
+      twitch(reachable: true);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      native.playerCalls.clear();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      expect(native.callsNamed('pause'), isEmpty);
+      expect(store.paused, isFalse);
+    });
+
+    test('playing again by itself ends the wait', () async {
+      store = await createStore();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      twitch(reachable: false);
+      await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+      await settleMany(3);
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      clearInteractions(streamService);
+      await settleMany();
+      expect(store.status, IvsPlaybackStatus.playing);
+      verifyNever(
+        () => streamService.getUsherUrl(
+          userLogin: any(named: 'userLogin'),
+          forceFreshToken: any(named: 'forceFreshToken'),
+        ),
+      );
+    });
+  });
+
   group('error recovery', () {
     test(
       'retries recoverable errors on the same texture then falls back',
@@ -1376,6 +2020,7 @@ void main() {
         expect(fatal, 0);
 
         await native.emit({'type': 'error', 'errorType': 'ERROR_NETWORK'});
+        await settle();
         expect(fatal, 1);
         expect(store.status, IvsPlaybackStatus.failed);
       },
@@ -1861,6 +2506,11 @@ void main() {
 
       await native.emit({'type': 'state', 'state': 'PLAYING'});
       await settle();
+      expect(focusCalls.last, 'abandon', reason: 'nobody pressed play');
+
+      store.handlePausePlay();
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
       expect(focusCalls.last, 'request', reason: 'asked for again');
     });
 
@@ -2050,7 +2700,12 @@ void main() {
       await native.emit({'type': 'state', 'state': 'IDLE'});
       await settle();
       expect(audioCalls.last.method, 'hide');
+      // ...nor does a reload that plays by itself...
+      await native.emit({'type': 'state', 'state': 'PLAYING'});
+      await settle();
+      expect(audioCalls.last.method, 'hide');
       // ...playing again does.
+      store.handlePausePlay();
       await native.emit({'type': 'state', 'state': 'PLAYING'});
       await settle();
       expect(audioCalls.last.method, 'show');
@@ -2553,9 +3208,12 @@ void main() {
         recoveryPolicy: instantPolicy(),
       );
       created = s;
+      s.onFatalError = () => fail('nothing to fall back to without a network');
       await s.ready.catchError((Object _) {});
+      await settle();
+      await settle();
 
-      expect(await s.offlineAtStart, isFalse);
+      expect(s.status, IvsPlaybackStatus.reconnecting);
     });
   });
 

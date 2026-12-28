@@ -56,6 +56,14 @@ void main() {
     });
 
     group('crash logs and analytics consent', () {
+      test('the device count is on until turned off, and stays off', () {
+        expect(SettingsStore.fromJson({}).countDevice, isTrue);
+        final store = SettingsStore()..countDevice = false;
+        expect(SettingsStore.fromJson(store.toJson()).countDevice, isFalse);
+        store.resetAllSettings();
+        expect(store.countDevice, isFalse);
+      });
+
       test('a new install starts at the current consent version, off', () {
         final constructed = SettingsStore();
         final fresh = SettingsStore.fromJson({});

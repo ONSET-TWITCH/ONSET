@@ -5,6 +5,7 @@ import 'package:onset/apis/base_api_client.dart';
 import 'package:onset/apis/twitch_api.dart';
 import 'package:onset/apis/twitch_auth_interceptor.dart';
 import 'package:onset/apis/unauthorized_interceptor.dart';
+import 'package:onset/constants.dart';
 import 'package:onset/models/emotes.dart';
 
 import '../fixtures/api_responses.dart';
@@ -194,6 +195,76 @@ void main() {
             contains('offlineuser'),
           ),
         ),
+      );
+    });
+  });
+
+  group('getStream with a login Twitch refuses', () {
+    void answer(Object? user, {int status = 200}) {
+      dioAdapter
+        ..onGet(
+          'https://api.twitch.tv/helix/streams',
+          (server) => server.reply(401, {'message': 'Invalid OAuth token'}),
+          queryParameters: {'user_login': 'testuser'},
+        )
+        ..onPost(
+          'https://gql.twitch.tv/gql',
+          (server) => server.reply(status, {
+            'data': {'user': user},
+          }),
+          data: Matchers.any,
+          headers: {'Client-ID': kTwitchWebClientId},
+        );
+    }
+
+    test('reads the live, its broadcast and its category without it', () async {
+      answer({
+        'stream': {
+          'id': '321785311454',
+          'type': 'live',
+          'title': 'Drops on',
+          'viewersCount': 305,
+          'createdAt': '2026-12-27T19:05:06Z',
+          'language': 'EN',
+          'broadcaster': {
+            'id': '100',
+            'login': 'testuser',
+            'displayName': 'TestUser',
+          },
+          'game': {'id': '509658', 'name': 'Just Chatting'},
+          'freeformTags': <Object>[],
+        },
+      });
+
+      final stream = await api.getStream(userLogin: 'testuser');
+
+      expect(stream.id, '321785311454');
+      expect(stream.userId, '100');
+      expect(stream.gameId, '509658');
+      expect(stream.title, 'Drops on');
+    });
+
+    test('says a channel is offline when it is', () async {
+      answer({'stream': null});
+      await expectLater(
+        api.getStream(userLogin: 'testuser'),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 404)),
+      );
+    });
+
+    test('never takes an unreadable answer for offline', () async {
+      answer(null);
+      await expectLater(
+        api.getStream(userLogin: 'testuser'),
+        throwsA(isA<UnauthorizedException>()),
+      );
+    });
+
+    test('keeps the refusal when that route fails too', () async {
+      answer(null, status: 500);
+      await expectLater(
+        api.getStream(userLogin: 'testuser'),
+        throwsA(isA<UnauthorizedException>()),
       );
     });
   });

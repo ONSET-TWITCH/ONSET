@@ -10,6 +10,7 @@ class FakeCastBridge extends CastBridge {
   var loadAccepted = true;
   final loaded = <CastMedia>[];
   final connected = <CastDevice>[];
+  final commands = <String>[];
   var disconnects = 0;
   CastStatus current = CastStatus.disconnected;
 
@@ -40,6 +41,12 @@ class FakeCastBridge extends CastBridge {
 
   @override
   Future<void> disconnect() async => disconnects++;
+
+  @override
+  Future<void> pause() async => commands.add('pause');
+
+  @override
+  Future<void> play() async => commands.add('play');
 
   @override
   Future<bool> load(CastMedia media) async {

@@ -18,7 +18,8 @@ nobody's private data.
 
 - `GET /app-token` returns
   `{ "access_token": "...", "expires_in": 4300000, "client_id": "..." }`.
-- Every other address returns 404, every other method 405.
+- Every other address returns 404, every other method 405 (except the
+  optional device count, at the end of this page).
 - Everyone gets the same token. It is handed out while it has at least
   **7 days** left (Twitch's last about 58 days), so Twitch is asked for a new
   one only every seven weeks or so. If a new one cannot be had then, the old
@@ -32,7 +33,7 @@ nobody's private data.
 - The secret is only ever sent to Twitch. It is never shown, returned or
   logged.
 
-Logged-in users never use this Worker: they have their own token, from the
+Logged-in users never ask this Worker for a token: they have their own token, from the
 login application ("ONSET").
 
 ## The plan, in short
@@ -303,7 +304,7 @@ The logs never contain the secret.
   pasted into the dashboard.
 - `eventsub-cleanup.js` is the optional EventSub cleanup script (above); it
   exports `cleanup()` for its tests.
-- Tests: `node --test` in this folder (Node 18 or newer, nothing to install).
+- Tests: `node --test` in this folder (Node 22.13 or newer, nothing to install).
   Twitch is a mocked `fetch`; KV and the rate limiter are in-memory fakes.
 - Caching uses KV plus a copy in memory, not the Cache API: the Cache API does
   nothing on `*.workers.dev` addresses (it only works on custom domains), and
@@ -313,3 +314,51 @@ The logs never contain the secret.
 - `wrangler.toml` is only for a Wrangler or Git-integration deploy. It holds no
   secrets. A Wrangler deploy replaces dashboard bindings with the file's, so
   fill in the KV id there first.
+
+## Optional: counting the devices that use ONSET
+
+The same Worker can count how many devices use ONSET, by country and by
+version, without knowing any of them. Once a day at most, a published build
+asks `POST /usage` with its system, its version and how many days ago the
+device was last counted. The Worker adds one to that day's totals and forgets
+the request: no identifier is received, and no IP address is stored or logged.
+Only the releases of ONSET's public repository count (`onsetRepoUrl` in
+`lib/constants.dart`): a test build or a fork sends nothing.
+"How many days ago" is what makes the 7 and 30 day numbers exact: a device
+last counted 10 days ago is new in the last 7 days, not in the last 30.
+
+Until this is set up, the app's request simply gets an error it ignores.
+
+1. **Storage & Databases** → **D1 SQL database** → **Create**, name it
+   `onset-usage`.
+2. In its **Console** tab, paste the content of [`usage.sql`](usage.sql) and
+   run it.
+3. The Worker → **Settings** → **Bindings** → **Add** → **D1 database**.
+   **Variable name:** `USAGE` (exactly). **Database:** `onset-usage`.
+4. The Worker → **Settings** → **Variables and Secrets** → **Add**. **Type:**
+   Secret. **Variable name:** `STATS_CODE`. **Value:** a long code you make
+   up, 24 characters at least, only letters and digits. It opens your numbers:
+   keep it to yourself.
+5. The Worker → **Settings** → **Observability** → **Workers Logs**: turn
+   **invocation logs** off (or the logs altogether). They are on by default in
+   a new Worker and keep the IP address of each request, which the privacy
+   policy says ONSET does not do. The Worker's own error lines never contain
+   one.
+6. **Edit code**, replace everything with the current [`worker.js`](worker.js),
+   **Deploy**.
+
+Your numbers are at `https://onset-token.your-name.workers.dev/stats/<your code>`:
+`today`, `week`, `month` (devices in the last 1, 7 and 30 days), `newMonth`
+(installed in the last 30 days), `total` (every device counted since the
+start), `days` (the last 30 days one by one), `countries` (last 30 days) and
+`versions` (yesterday). Any other code answers `{"error":"not_found"}`. To
+change the code, edit the secret.
+
+What the numbers are not:
+
+- They count **devices**, not people: a phone and a tablet count twice, and so
+  does a device whose app data was cleared.
+- The address is public, so someone could send false counts. Each IP address
+  can send 10 a minute, which slows it down and does not prevent it.
+- Days are UTC days. The free D1 plan takes 100,000 written rows a day, and a
+  count writes 2 (3 for a device's first one): about 50,000 devices a day.

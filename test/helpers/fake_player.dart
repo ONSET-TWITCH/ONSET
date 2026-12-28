@@ -121,6 +121,9 @@ class FakePlayer implements PlayerController {
   void handlePausePlay() => calls.add('pausePlay');
 
   @override
+  Future<void> updateStreamInfo({bool forceUpdate = false}) async {}
+
+  @override
   Future<void> handleRefresh() async => calls.add('refresh');
 
   @override

@@ -438,7 +438,7 @@ void main() {
           );
           // The bundled French notes, read in French: on a tablet, the
           // version list's date short, never cut.
-          expect(find.text('25 décembre 2026'), findsWidgets);
+          expect(find.text('28 décembre 2026'), findsWidgets);
           if (size.shortestSide >= 600) {
             final date = tester.renderObject<RenderParagraph>(
               find.text('19 déc. 2026'),

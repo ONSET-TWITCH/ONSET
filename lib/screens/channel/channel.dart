@@ -86,9 +86,11 @@ import 'package:onset/screens/vod/stores/ivs_vod_store.dart';
 import 'package:onset/screens/vod/stores/vod_chat_replay_store.dart';
 import 'package:onset/screens/vod/vod_player_controller.dart';
 import 'package:onset/screens/vod/vod_screen.dart';
+import 'package:onset/services/bonus_collector.dart';
 import 'package:onset/services/minute_watched_tracker.dart';
 import 'package:onset/services/playback_focus.dart';
 import 'package:onset/services/realtime/twitch_eventsub_client.dart';
+import 'package:onset/stores/cast_store.dart';
 import 'package:onset/stores/update_offer_store.dart';
 import 'package:onset/stores/whisper_store.dart';
 import 'package:onset/theme.dart';
@@ -363,9 +365,7 @@ class _VideoChatState extends State<VideoChat>
 
   late PlayerController _videoStore = _buildPlayerController();
 
-  MinuteWatchedTracker? _minuteWatchedTracker;
-  ReactionDisposer? _disposeMinuteWatchedReaction;
-  var _minuteWatchedEpoch = 0;
+  WatchTime? _watchTime;
 
   LiveRewindStore? _rewind;
 
@@ -850,14 +850,30 @@ class _VideoChatState extends State<VideoChat>
       _resolveAdoption();
       final adopted = _adoptedPlayer;
       if (adopted != null) return adopted;
+      final auth = context.authStore;
+      final settings = context.settingsStore;
+      final mini = context.miniPlayerStore;
+      final channelId = widget.userId;
       return IvsVideoStore(
         userLogin: widget.userLogin,
-        userId: widget.userId,
+        userId: channelId,
         twitchApi: context.twitchApi,
-        authStore: context.authStore,
-        settingsStore: context.settingsStore,
+        authStore: auth,
+        settingsStore: settings,
+        spadeService: context.read<TwitchSpadeService>(),
+        bonus: BonusCollector(
+          pointsService: context.read<TwitchPointsService>(),
+          channelId: channelId,
+          channelLogin: widget.userLogin,
+          token: () => auth.twitchWebToken,
+          enabled: () =>
+              settings.autoClaimChannelPoints &&
+              (mini.userId == channelId ||
+                  WidgetsBinding.instance.lifecycleState ==
+                      AppLifecycleState.paused),
+        ),
         // EventSub needs a logged-in viewer; otherwise polling only.
-        listenEvents: context.authStore.isLoggedIn
+        listenEvents: auth.isLoggedIn
             ? context.read<TwitchEventSubClient>().listen
             : null,
       );
@@ -962,12 +978,12 @@ class _VideoChatState extends State<VideoChat>
     unawaited(_noticeRestriction());
     _watchStreamEnd();
     final auth = context.authStore;
-    _viewerReaction = reaction(
-      (_) => auth.user.details?.id,
-      (_) => _infoStore.viewerChanged(),
-    );
+    _viewerReaction = reaction((_) => auth.user.details?.id, (_) {
+      _infoStore.viewerChanged();
+      unawaited(_eventsStore.refreshWatchStreak());
+    });
 
-    _startMinuteWatchedTracking();
+    _countWatchTime();
 
     // If the native engine fails to load the stream (offline, geo-block, or a
     // Twitch API change), fall back to the WebView engine for this session so
@@ -988,7 +1004,7 @@ class _VideoChatState extends State<VideoChat>
         _liveProgress.attach(_videoStore);
       });
       _watchStreamEnd();
-      _startMinuteWatchedTracking();
+      _countWatchTime();
       if (notice != null) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(
@@ -1094,6 +1110,8 @@ class _VideoChatState extends State<VideoChat>
   void _pauseForOtherPlayer() {
     final rewind = _rewind?..covered = true;
     final vod = rewind?.mode == RewindMode.rewound ? rewind?.vod : null;
+    final store = _videoStore;
+    if (store is IvsVideoStore) store.setFocusSuppressed(true);
     if (vod != null) {
       _playingBeforeFocusLoss = !vod.paused;
       vod
@@ -1101,8 +1119,6 @@ class _VideoChatState extends State<VideoChat>
         ..pause();
       return;
     }
-    final store = _videoStore;
-    if (store is IvsVideoStore) store.setFocusSuppressed(true);
     _playingBeforeFocusLoss =
         !store.paused || rewind?.mode == RewindMode.returning;
     if (!store.paused) store.handlePausePlay();
@@ -1116,6 +1132,10 @@ class _VideoChatState extends State<VideoChat>
       if (!mounted) return;
       _rewind?.covered = false;
       final vod = _rewoundVod;
+      final store = _videoStore;
+      if (store is IvsVideoStore) {
+        store.setFocusSuppressed(vod != null, stillWatching: true);
+      }
       if (vod != null) {
         vod.setFocused(true);
         if (_playingBeforeFocusLoss && vod.paused) vod.play();
@@ -1123,8 +1143,6 @@ class _VideoChatState extends State<VideoChat>
         _reassertScreenState();
         return;
       }
-      final store = _videoStore;
-      if (store is IvsVideoStore) store.setFocusSuppressed(false);
       if (_playingBeforeFocusLoss && store.paused) store.handlePausePlay();
       _playingBeforeFocusLoss = false;
       _reassertScreenState();
@@ -1154,44 +1172,22 @@ class _VideoChatState extends State<VideoChat>
     });
   }
 
-  void _startMinuteWatchedTracking() {
-    final epoch = ++_minuteWatchedEpoch;
-    _disposeMinuteWatchedReaction?.call();
-    _disposeMinuteWatchedReaction = null;
-    _minuteWatchedTracker?.dispose();
-    _minuteWatchedTracker = null;
+  void _countWatchTime() {
+    _watchTime?.dispose();
+    _watchTime = null;
     final store = _videoStore;
-    final auth = context.authStore;
-    final spade = context.read<TwitchSpadeService>();
-    unawaited(
-      TwitchSpadeService.deviceId().then((deviceId) {
-        if (!mounted || epoch != _minuteWatchedEpoch) return;
-        _disposeMinuteWatchedReaction = reaction<String?>(
-          (_) => auth.isLoggedIn ? store.streamInfo?.id : null,
-          (broadcastId) {
-            _minuteWatchedTracker?.dispose();
-            _minuteWatchedTracker = null;
-            if (broadcastId == null) return;
-            _minuteWatchedTracker = MinuteWatchedTracker(
-              spadeService: spade,
-              deviceId: deviceId,
-              channelId: widget.userId,
-              channelLogin: widget.userLogin,
-              viewerLogin: () => auth.user.details?.login ?? '',
-              viewerUserId: () => auth.user.details?.id ?? '',
-              broadcastId: () => store.streamInfo?.id ?? '',
-              gameName: () => store.streamInfo?.gameName ?? '',
-              gameId: () => store.streamInfo?.gameId ?? '',
-              onResult: (status) {
-                if (store is IvsVideoStore) {
-                  store.setMinuteWatchedStatus(status);
-                }
-              },
-            )..start();
-          },
-          fireImmediately: true,
-        );
-      }),
+    if (store is IvsVideoStore) return;
+    _watchTime = WatchTime(
+      spadeService: context.read<TwitchSpadeService>(),
+      authStore: context.authStore,
+      channelId: widget.userId,
+      channelLogin: widget.userLogin,
+      stream: () => sharedCastStore.casting?.stream?.userId == widget.userId
+          ? null
+          : store.streamInfo,
+      refreshStream: () {
+        if (!store.paused) unawaited(store.updateStreamInfo());
+      },
     );
   }
 
@@ -1211,6 +1207,7 @@ class _VideoChatState extends State<VideoChat>
       _streamEndEpoch++;
       _liveStream = live;
       if (_latestBroadcast != null) setState(() => _latestBroadcast = null);
+      _offerLiveOverReplay();
       return;
     }
     if (!offline) return;
@@ -1234,7 +1231,39 @@ class _VideoChatState extends State<VideoChat>
       ..showSnackBar(
         SnackBar(content: Text(context.l10n.streamEndedPlayingBroadcast)),
       );
-    unawaited(VodScreen.open(context, vodId: vod.id, vod: vod));
+    _replayOpened = true;
+    unawaited(
+      VodScreen.open(
+        context,
+        vodId: vod.id,
+        vod: vod,
+      ).whenComplete(() => _replayOpened = false),
+    );
+  }
+
+  var _replayOpened = false;
+
+  void _offerLiveOverReplay() {
+    final route = _route;
+    if (!_replayOpened || route == null || !mounted) return;
+    _replayOpened = false;
+    _playingBeforeFocusLoss = true;
+    ScaffoldMessenger.maybeOf(context)
+      ?..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 15),
+          persist: false,
+          content: Text(context.l10n.streamLiveAgain(name: widget.userName)),
+          action: SnackBarAction(
+            label: context.l10n.profileWatchLive,
+            onPressed: () {
+              if (!mounted || !route.isActive) return;
+              Navigator.of(context).popUntil((other) => other == route);
+            },
+          ),
+        ),
+      );
   }
 
   bool get _canSwitchToBroadcast =>
@@ -2531,8 +2560,7 @@ class _VideoChatState extends State<VideoChat>
     unawaited(_privateCallouts?.cancel());
     unawaited(_predictionWins?.cancel());
     _eventsStore.dispose();
-    _disposeMinuteWatchedReaction?.call();
-    _minuteWatchedTracker?.dispose();
+    _watchTime?.dispose();
     _viewerReaction?.call();
     _followPrompts.dispose();
     _freePreview?.dispose();

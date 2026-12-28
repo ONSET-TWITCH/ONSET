@@ -13,6 +13,8 @@ abstract class PlayerController {
 
   // Playback / overlay state
   bool get paused;
+
+  Future<void> updateStreamInfo({bool forceUpdate = false});
   bool get overlayVisible;
   bool get isInPipMode;
 

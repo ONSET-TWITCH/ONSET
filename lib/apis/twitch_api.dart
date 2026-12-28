@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:onset/apis/base_api_client.dart';
 import 'package:onset/apis/twitch_auth_interceptor.dart';
+import 'package:onset/apis/twitch_directory_service.dart';
 import 'package:onset/apis/twitch_mod_api.dart';
 import 'package:onset/apis/unauthorized_interceptor.dart';
 import 'package:onset/constants.dart';
@@ -398,7 +399,7 @@ class TwitchApi extends BaseApiClient {
   /// (never followed), and when its answer is not a token and a client id.
   /// Never asks the viewer to log in.
   Future<AppToken> getDefaultToken({Duration timeout = appTokenTimeout}) async {
-    final endpoint = _appTokenEndpoint(_tokenProxyUrl);
+    final endpoint = _proxyEndpoint(_tokenProxyUrl, 'app-token');
     if (endpoint == null) {
       throw const ApiException('No token proxy in this build');
     }
@@ -449,16 +450,39 @@ class TwitchApi extends BaseApiClient {
     return AppToken(token: token, clientId: appClient);
   }
 
-  /// `<proxy>/app-token`, or null when [proxy] does not match
+  /// `<proxy>/<name>`, or null when [proxy] does not match
   /// [tokenProxyUrlPattern].
-  static Uri? _appTokenEndpoint(String proxy) {
+  static Uri? _proxyEndpoint(String proxy, String name) {
     if (!_tokenProxyUrlRegExp.hasMatch(proxy)) return null;
     final base = Uri.tryParse(proxy);
     if (base == null || base.host.isEmpty) return null;
     final path = base.path.endsWith('/')
         ? base.path.substring(0, base.path.length - 1)
         : base.path;
-    return base.replace(path: '$path/app-token');
+    return base.replace(path: '$path/$name');
+  }
+
+  Future<void> countDevice({
+    required String os,
+    required String version,
+    required int gap,
+  }) async {
+    final endpoint = _proxyEndpoint(_tokenProxyUrl, 'usage');
+    if (endpoint == null) {
+      throw const ApiException('No token proxy in this build');
+    }
+    await post<Object?>(
+      endpoint
+          .replace(
+            queryParameters: {'os': os, 'version': version, 'gap': '$gap'},
+          )
+          .toString(),
+      followRedirects: false,
+      extra: {
+        UnauthorizedInterceptor.quiet: true,
+        TwitchAuthInterceptor.noSessionHeaders: true,
+      },
+    );
   }
 
   /// Revokes the user's [token] so it stops working everywhere (logout).
@@ -732,11 +756,22 @@ class TwitchApi extends BaseApiClient {
   }
 
   /// Returns a [StreamTwitch] object containing the stream info associated with the given [userLogin].
-  Future<StreamTwitch> getStream({required String userLogin}) async {
-    final data = await get<JsonMap>(
-      '/streams',
-      queryParameters: {'user_login': userLogin},
-    );
+  Future<StreamTwitch> getStream({
+    required String userLogin,
+    bool quiet = false,
+  }) async {
+    final JsonMap data;
+    try {
+      data = await get<JsonMap>(
+        '/streams',
+        queryParameters: {'user_login': userLogin},
+        extra: quiet ? {UnauthorizedInterceptor.quiet: true} : null,
+      );
+    } on UnauthorizedException {
+      final stream = await _streamWithoutLogin(userLogin);
+      if (stream == null) rethrow;
+      return stream;
+    }
 
     final streamData = data['data'] as JsonList;
     if (streamData.isNotEmpty) {
@@ -744,6 +779,34 @@ class TwitchApi extends BaseApiClient {
     } else {
       throw ApiException('$userLogin is offline', 404);
     }
+  }
+
+  Future<StreamTwitch?> _streamWithoutLogin(String userLogin) async {
+    final JsonMap answer;
+    try {
+      answer = await post<JsonMap>(
+        kTwitchGqlUrl,
+        headers: {'Client-ID': kTwitchWebClientId},
+        data: {
+          'operationName': 'LiveStream',
+          'query': TwitchDirectoryService.liveStreamQuery,
+          'variables': {'login': userLogin},
+        },
+        extra: {UnauthorizedInterceptor.quiet: true},
+      );
+    } catch (e) {
+      debugPrint('Stream without a login unavailable: $e');
+      return null;
+    }
+    if (answer case {
+      'data': {'user': {'stream': null}},
+    } when !answer.containsKey('errors')) {
+      throw ApiException('$userLogin is offline', 404);
+    }
+    if (answer case {'data': {'user': {'stream': final Object stream}}}) {
+      return TwitchDirectoryService.streamFromGql(stream);
+    }
+    return null;
   }
 
   Future<StreamsTwitch> getStreamsByIds({required List<String> userIds}) async {

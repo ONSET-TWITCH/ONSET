@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:onset/models/stream.dart';
 
 @immutable
 class CastDevice {
@@ -29,6 +30,7 @@ class CastMedia {
     this.subtitle,
     this.imageUrl,
     this.start = Duration.zero,
+    this.stream,
   });
 
   final String url;
@@ -37,6 +39,7 @@ class CastMedia {
   final String? imageUrl;
   final bool live;
   final Duration start;
+  final StreamTwitch? stream;
 
   Map<String, Object?> toArguments() => {
     'url': url,
@@ -118,6 +121,10 @@ class CastBridge {
       await _ask<bool>('connect', {'id': device.id}) ?? false;
 
   Future<void> disconnect() => _ask<Object?>('disconnect');
+
+  Future<void> pause() => _ask<Object?>('pause');
+
+  Future<void> play() => _ask<Object?>('play');
 
   Future<bool> load(CastMedia media) async =>
       await _ask<bool>('load', media.toArguments()) ?? false;

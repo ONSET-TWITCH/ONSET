@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:advanced_in_app_review/advanced_in_app_review.dart';
 import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -61,7 +62,9 @@ import 'package:onset/screens/settings/widgets/settings_page.dart';
 import 'package:onset/screens/vod/channel_videos.dart';
 import 'package:onset/screens/vod/vod_screen.dart';
 import 'package:onset/services/background_audio.dart';
+import 'package:onset/services/bonus_collector.dart';
 import 'package:onset/services/cache_manager.dart';
+import 'package:onset/services/cast_watch.dart';
 import 'package:onset/services/font_licenses.dart';
 import 'package:onset/services/go_live/go_live.dart';
 import 'package:onset/services/go_live/go_live_poller.dart';
@@ -80,6 +83,8 @@ import 'package:onset/services/settings_persistence.dart';
 import 'package:onset/services/shared_timer_service.dart';
 import 'package:onset/services/telemetry.dart';
 import 'package:onset/services/telemetry_consent.dart';
+import 'package:onset/services/usage_counter.dart';
+import 'package:onset/stores/cast_store.dart';
 import 'package:onset/stores/global_assets_store.dart';
 import 'package:onset/stores/mini_player_store.dart';
 import 'package:onset/stores/update_offer_store.dart';
@@ -313,6 +318,20 @@ void main() async {
     ..viewerId = (() =>
         authStore.isLoggedIn ? authStore.user.details?.id : null);
 
+  CastWatch(
+    cast: sharedCastStore,
+    twitchApi: twitchApiService,
+    spadeService: twitchSpadeService,
+    authStore: authStore,
+    collectBonus: (stream) => BonusCollector(
+      pointsService: twitchPointsService,
+      channelId: stream.userId,
+      channelLogin: stream.userLogin,
+      token: () => authStore.twitchWebToken,
+      enabled: () => settingsStore.autoClaimChannelPoints,
+    ).collect,
+  );
+
   await authStore.init();
   final twitchTvLoginOffer = TwitchTvLoginOffer(
     store: twitchTvSession,
@@ -507,6 +526,21 @@ void main() async {
       child: MyApp(firstRun: firstRun, launchInfo: await launchInfo),
     ),
   );
+
+  if (kReleaseMode &&
+      tokenProxyUrl.isNotEmpty &&
+      UsageCounter.countsBuildsOf(updateRepo)) {
+    final usage = UsageCounter(
+      api: twitchApiService,
+      enabled: () => settingsStore.countDevice,
+    );
+    unawaited(
+      WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
+        (_) => usage.count(),
+      ),
+    );
+    AppLifecycleListener(onResume: () => unawaited(usage.count()));
+  }
 
   if (patchNumber > 0) {
     unawaited(

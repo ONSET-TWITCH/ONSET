@@ -1,5 +1,25 @@
 <!-- Notes de version d’ONSET en français : la traduction de release-notes.md, version pour version (mêmes versions, sections, points et étiquettes [Android]/[iOS]). -->
 
+## v1.3.5
+
+28 décembre 2026
+
+Votre temps de visionnage compte à plus d’endroits, et un live reprend tout seul quand votre connexion revient.
+
+### Améliorations
+
+- **Séries, points de chaîne et Drops à plus d’endroits** : votre temps compte aussi dans le mini-lecteur et en multi-live. Twitch compte deux lives à la fois : en multi-live, ce sont celui que vous entendez et un autre.
+- **Le coffre bonus vous suit** : si la récupération automatique est activée, ONSET le récupère aussi dans le mini-lecteur, en multi-live et en arrière-plan.
+- Une série de visionnage s’affiche dès que Twitch la compte.
+- [Android] **Diffusion sur un téléviseur** : votre temps continue de compter quand vous quittez la page du live, et les boutons pause et lecture de la notification commandent le téléviseur.
+
+### Corrections
+
+- Quand votre connexion coupe, le live attend et reprend tout seul. Un live en pause reste en pause.
+- Ouvrir ONSET sans connexion ne vous déconnecte plus de votre compte.
+- Après un changement de compte, la série de visionnage de l’autre compte ne s’affiche plus.
+- [Android] Le téléphone reste actif pendant la diffusion : le live ne s’arrête plus quand l’écran s’éteint.
+
 ## v1.3.4
 
 25 décembre 2026

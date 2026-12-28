@@ -1,6 +1,6 @@
 # ONSET privacy policy
 
-**Effective date:** 9 November 2026
+**Effective date:** 27 December 2026
 
 ONSET is a free, open-source (AGPL-3.0-or-later) Twitch client for Android
 (package `app.onset`). It is an independent project, not affiliated with,
@@ -14,15 +14,18 @@ based on their source code, which anyone can read at
 
 - ONSET has **no account system of its own**. It talks directly to Twitch and
   to several third-party services listed below. The app's only server is a
-  small token service that gives logged-out viewers an anonymous Twitch token;
+  small one that gives logged-out viewers an anonymous Twitch token and counts,
+  once a day, how many devices use ONSET, by country and version;
   it stores nothing about you (section 4).
 - ONSET shows **no ads of its own**, and the developer **does not sell or
   rent any data**.
 - Your Twitch credentials and your history stay **on your device**; none of it
   is sent anywhere except to Twitch.
 - The builds published on GitHub include Google Firebase, but send **no crash
-  reports, analytics, or performance data** unless you turn on **Share crash
+  reports, analytics, or performance data** to Firebase unless you turn on **Share crash
   logs and analytics**, which is off by default (section 5).
+- The daily count carries no account and no identifier, and you can turn it
+  off with **Count this device** (**Settings › Other › Privacy**, section 4).
 - This policy also covers the website onsetapp.app, which measures its audience
   with Cloudflare Web Analytics (section 12).
 
@@ -31,12 +34,12 @@ based on their source code, which anyone can read at
 ONSET is developed by a private individual based in France, called "the
 developer" in this policy
 (contact: `contact@onsetapp.app`). The developer is responsible for the app,
-for its token service (section 4), for the crash reports and analytics
+for its server (section 4), for the crash reports and analytics
 collected through Google Firebase (section 5), and for the website (section
 12). Unless you turn on **Share crash logs and analytics**, the published
-builds send no crash reports, analytics, or performance data (the Firebase
+builds send Firebase no crash reports, analytics, or performance data (the Firebase
 libraries are still started and may contact Google's servers, but without any
-of that data; see section 5). The token service sees your IP address only
+of that data; see section 5). ONSET's server sees your IP address only
 briefly (section 4).
 
 Twitch, the emote services, and the other services listed in section 4 decide
@@ -85,6 +88,7 @@ never has to be inside the app.
 | Where you stopped in past broadcasts (up to 300) and in live broadcasts (up to 300, IDs and times only) | App preferences | Stored separately for each account under its Twitch user ID, and used for "Continue watching" and resuming. Kept after you log out. |
 | Notification history (Activity screen, up to 100 entries) | App preferences | Go-live notices, schedule reminders, and chat mentions, including the text of the mention. |
 | Go-live notification state, schedule reminders, chat rules you accepted, and update checks | App preferences | Your Twitch user ID (for the go-live check and the chat rules you accepted), channels you muted, channels already announced, and reminder times. Kept after you log out. |
+| Day of the last daily count | App preferences | A date only, so that this device is counted once a day (section 4). |
 | Images (emotes, badges, avatars, thumbnails) | Cache | Removed after 30 days without use. Clear it in **Settings › Other › Clear image cache**. |
 | Downloaded app updates | Cache, and the app’s private storage for small fixes | Deleted once that version is installed, or replaced by the next fix. |
 | Crash reports waiting to be sent, and the random identifiers the Firebase libraries use | App storage (Firebase libraries) | Reports wait here until they are sent while **Share crash logs and analytics** is on; with the setting off, unsent reports are deleted at startup and when you turn it off (section 5). |
@@ -102,7 +106,8 @@ user agent).
 | Service | When | What is sent |
 |---|---|---|
 | **ONSET token service** (a Cloudflare Worker run by the developer, on workers.dev) | When you are not logged in and the app has no anonymous token that Twitch still accepts: at the first launch, and later when the stored token has expired or been revoked | A request with no account information. The service answers with the same shared anonymous Twitch token for every viewer. It uses your IP address only to limit how often a single address can ask (a short-lived counter); it does not log or store it, and stores nothing about you. Cloudflare, which hosts it, processes the connection under its own privacy policy. |
-| **Twitch** (api.twitch.tv, id.twitch.tv, gql.twitch.tv, irc-ws.chat.twitch.tv, eventsub.wss.twitch.tv, hermes.twitch.tv, usher.ttvnw.net, static-cdn.jtvnw.net, twitch.tv, player.twitch.tv, and Twitch's video servers) | Whenever you use the app | Your access token or web token when logged in; when you open a channel's chat while logged in, a request for that chat's recent messages, sent with your twitch.tv web token; the channels, videos, categories, and searches you open; the chat messages, whispers, and moderation actions you send; follows, blocks, clips, the GIFs you send, and channel-point and prediction actions you take; when logged in, your position in past broadcasts (saved to your Twitch account). While go-live notifications are on, the app checks your followed channels about every 15 minutes in the background. When you log out, ONSET asks Twitch to revoke your access token. |
+| **ONSET device count** (the same Cloudflare Worker) | Once a day, when you open the app, unless **Count this device** is off (**Settings › Other › Privacy**; on by default). Never in the background | The system (Android), the app version, and how many days ago this device was last counted (31 at most, or whether it is a new install). Its only purpose is to know how many people use ONSET. No account, no identifier, and nothing about what you watch. Cloudflare derives the country from the connection. The service only adds one to daily totals, by country (with that number of days) and by version. It does not log or store your IP address, and no identifier is received or kept. Your IP address is used only to limit how often a single address can ask. |
+| **Twitch** (api.twitch.tv, id.twitch.tv, gql.twitch.tv, irc-ws.chat.twitch.tv, eventsub.wss.twitch.tv, hermes.twitch.tv, spade.twitch.tv, usher.ttvnw.net, static-cdn.jtvnw.net, twitch.tv, player.twitch.tv, and Twitch's video servers) | Whenever you use the app | Your access token or web token when logged in; when you open a channel's chat while logged in, a request for that chat's recent messages, sent with your twitch.tv web token; the channels, videos, categories, and searches you open; the chat messages, whispers, and moderation actions you send; follows, blocks, clips, the GIFs you send, and channel-point and prediction actions you take; when logged in, your position in past broadcasts (saved to your Twitch account), and once a minute the live streams you are watching, so Twitch counts your watch time for watch streaks and channel points. While go-live notifications are on, the app checks your followed channels about every 15 minutes in the background. When you log out, ONSET asks Twitch to revoke your access token. |
 | **Amazon IVS player** (built into the app) | When a stream or video plays in the native player | The video comes from Twitch's servers. The IVS player library may also send playback quality statistics to Amazon's IVS service (player.stats.live-video.net). ONSET does not configure or receive this data. |
 | **Twitch web player** (in a web view) | When you choose the web player in **Settings › Video**, or when the native player fails | Twitch's own player page runs as it would on twitch.tv, under Twitch's Privacy Notice, and may show Twitch's ads. |
 | **7TV** (7tv.io, events.7tv.io, and its image servers) | When you open a channel, unless **Show 7TV emotes** is off | The channel's Twitch ID; a live connection for that channel's emote changes. |
@@ -203,7 +208,7 @@ terms provide.
 |---|---|
 | Internet, network state | Connect to Twitch and the services above; know whether you are on mobile data (for options such as autoplay on Wi-Fi only). |
 | Notifications | Go-live notices, chat mentions, schedule reminders, and the media notification. Android 13+ asks you first. |
-| Foreground service (media playback) | Keep audio playing in the background. |
+| Foreground service (media playback) | Keep audio playing in the background, and count a live you cast to your TV. |
 | Run at startup | Restore your schedule reminders after a restart. |
 | Install unknown apps | Install an ONSET update you chose to download. Android asks you to allow it the first time. |
 
@@ -227,6 +232,9 @@ request camera, microphone, location, contacts, or storage permissions.
   event-level data for 2 months (the project's setting); aggregated,
   non-identifying reports are not affected by that limit. The Firebase
   installation ID is kept until the developer deletes it.
+- **Daily device count:** only totals are kept (how many devices per day, by
+  country, with the number of days since they were last counted, and by
+  version), with no time limit. They contain no identifier.
 - **Twitch and other services:** according to their own policies.
 
 ## 8. Deleting your data
@@ -270,7 +278,10 @@ you can withdraw your consent to crash reports and analytics at any time by
 turning off **Share crash logs and analytics**. The developer holds no data
 about you from the published builds unless you turned that setting on; that
 data is linked to no account, so the developer may be unable to find yours
-(sections 5 and 8). To exercise a right, or for any question, write to
+(sections 5 and 8). You can object to the daily device count, which rests on
+the developer's legitimate interest in knowing how many people use ONSET, by
+turning off **Count this device**; its totals cannot be linked to you. To
+exercise a right, or for any question, write to
 `contact@onsetapp.app`. You can also lodge a complaint with the French data
 protection authority, the CNIL (https://www.cnil.fr).
 
@@ -285,7 +296,7 @@ For data held by Twitch or the other services, contact them directly.
 - recent-messages (robotty): https://recent-messages.robotty.de/ (the
   service's page describes what it stores)
 - GIPHY: https://giphy.com/privacy
-- Cloudflare (token service, website hosting, and Web Analytics):
+- Cloudflare (ONSET's server, website hosting, and Web Analytics):
   https://www.cloudflare.com/privacypolicy/
 - GitHub:
   https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
@@ -362,6 +373,9 @@ GitHub repository.
 - 8 November 2026: the moderation permissions are listed, and managing your
   own channel is asked for only when you turn on its channel tools.
 - 9 November 2026: searching GIPHY from the emote menu’s GIFs tab is listed.
+- 27 December 2026: the app counts, once a day, how many devices use it, by
+  country and version, without any identifier. **Count this device** turns it
+  off.
 
 ## 14. Contact
 

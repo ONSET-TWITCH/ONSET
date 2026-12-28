@@ -1,4 +1,4 @@
-// Run with: node --test   (from tool/token_proxy/, Node 18 or newer)
+// Run with: node --test   (from tool/token_proxy/, Node 22.13 or newer)
 // No dependencies: Twitch is a mocked fetch, KV and the rate limiter are
 // in-memory fakes.
 import { test, beforeEach, afterEach } from 'node:test';

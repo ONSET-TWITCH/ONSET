@@ -60,7 +60,7 @@ sealed class IvsRecoveryAction {
   const factory IvsRecoveryAction.offline() = IvsOffline;
 
   /// Give up on IVS and fall back to the WebView engine.
-  const factory IvsRecoveryAction.fallback() = IvsFallback;
+  const factory IvsRecoveryAction.fallback({bool exhausted}) = IvsFallback;
 }
 
 final class IvsRetry extends IvsRecoveryAction {
@@ -95,7 +95,9 @@ final class IvsOffline extends IvsRecoveryAction {
 }
 
 final class IvsFallback extends IvsRecoveryAction {
-  const IvsFallback();
+  const IvsFallback({this.exhausted = false});
+
+  final bool exhausted;
 
   @override
   bool operator ==(Object other) => other is IvsFallback;
@@ -105,9 +107,9 @@ final class IvsFallback extends IvsRecoveryAction {
 }
 
 /// Bounded retry policy: each retry waits for the next [backoff] delay, and
-/// once every delay was used inside the rolling [window] the player falls
-/// back to the WebView engine. A stream that keeps flapping therefore always
-/// ends in a fallback instead of looping forever.
+/// once every delay was used inside the rolling [window] the policy gives
+/// up: the player falls back to the WebView engine, or waits when Twitch
+/// cannot be reached.
 class IvsRecoveryPolicy {
   IvsRecoveryPolicy({
     this.backoff = const [
@@ -141,7 +143,7 @@ class IvsRecoveryPolicy {
       case IvsErrorKind.refreshToken:
         _prune();
         if (_attempts.length >= backoff.length) {
-          return const IvsRecoveryAction.fallback();
+          return const IvsRecoveryAction.fallback(exhausted: true);
         }
         final delay = backoff[_attempts.length];
         _attempts.add(_now());

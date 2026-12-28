@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS usage (day INTEGER, kind TEXT, name TEXT, gap INTEGER, n INTEGER, PRIMARY KEY (day, kind, name, gap)) WITHOUT ROWID;

@@ -16,11 +16,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
 private const val AUDIO_TAG = "OnsetAudio"
+private const val MAX_AWAKE_MS = 12 * 60 * 60 * 1000L
 
 /**
  * Keeps a live stream's sound going with the app in the background: a
@@ -66,6 +68,7 @@ class BackgroundAudioService : Service() {
          * called startForeground crashes the app, so it stops itself after.
          */
         internal var startPending = false
+        internal var keepAwake = false
         internal var hideRequested = false
     }
 
@@ -73,6 +76,20 @@ class BackgroundAudioService : Service() {
     private var title = ""
     private var subtitle = ""
     private var playing = true
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    private fun holdAwake(hold: Boolean) {
+        if (!hold) {
+            wakeLock?.release()
+            wakeLock = null
+        } else if (wakeLock == null) {
+            val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "onset:cast").apply {
+                setReferenceCounted(false)
+                acquire(MAX_AWAKE_MS)
+            }
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -121,6 +138,7 @@ class BackgroundAudioService : Service() {
         this.title = title
         this.subtitle = subtitle
         this.playing = playing
+        holdAwake(keepAwake && playing)
         session?.setMetadata(
             MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
@@ -218,6 +236,7 @@ class BackgroundAudioService : Service() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        holdAwake(false)
         session?.isActive = false
         session?.release()
         session = null
@@ -279,6 +298,8 @@ class BackgroundAudioBridge(private val context: Context, messenger: BinaryMesse
                     val title = call.argument<String>("title") ?: ""
                     val subtitle = call.argument<String>("subtitle") ?: ""
                     val playing = call.argument<Boolean>("playing") ?: true
+                    BackgroundAudioService.keepAwake =
+                        call.argument<Boolean>("keepAwake") ?: false
                     val running = BackgroundAudioService.instance
                     if (running != null) {
                         BackgroundAudioService.hideRequested = false

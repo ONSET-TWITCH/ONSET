@@ -12,7 +12,7 @@ import 'package:onset/models/watch_streak.dart';
 /// sends minute-watched events via [TwitchSpadeService] so streaks advance.
 ///
 /// Every failure (an integrity refusal, a changed schema, a token Twitch no
-/// longer accepts, the network) answers null once; nothing retries.
+/// longer accepts, the network) answers null; the caller asks again later.
 class TwitchWatchStreakService extends BaseApiClient {
   TwitchWatchStreakService(Dio dio) : super(dio, '');
 

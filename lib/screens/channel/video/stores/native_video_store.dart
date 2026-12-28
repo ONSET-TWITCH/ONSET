@@ -401,6 +401,7 @@ abstract class NativeVideoStoreBase
     unawaited(updateStreamInfo());
   }
 
+  @override
   @action
   Future<void> updateStreamInfo({bool forceUpdate = false}) async {
     final pending = _streamInfoRequest;

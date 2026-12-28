@@ -37,7 +37,8 @@ class FakeRewindLive implements RewindableLive {
   double volume = 1;
 
   @override
-  void setFocusSuppressed(bool suppressed) => calls.add('suppress:$suppressed');
+  void setFocusSuppressed(bool suppressed, {bool stillWatching = false}) =>
+      calls.add('suppress:$suppressed${stillWatching ? ':watching' : ''}');
 
   @override
   void handlePausePlay() {

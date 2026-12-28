@@ -2,6 +2,7 @@
 // Twitch app access token, so no Twitch client secret ships in an APK.
 //
 // GET /app-token -> 200 { "access_token": "...", "expires_in": N, "client_id": "..." }
+// POST /usage, GET /stats/<code> -> the optional device count (see README).
 // Anything else  -> 404 (other paths) or 405 (other methods on /app-token).
 //
 // The token belongs to a SECOND Twitch application ("ONSET public"), not the
@@ -186,8 +187,8 @@ function rateKey(ip) {
   return `${prefix.join(':')}::/64`;
 }
 
-async function allowed(request, env, now) {
-  const key = rateKey(request.headers.get('CF-Connecting-IP'));
+async function allowed(request, env, now, use = '') {
+  const key = use + rateKey(request.headers.get('CF-Connecting-IP'));
 
   if (env.RATE_LIMITER && typeof env.RATE_LIMITER.limit === 'function') {
     try {
@@ -493,9 +494,98 @@ async function refresh(env, key, now) {
   return minted || entry;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STATS_CODE_MIN = 24;
+const FIRST_IN = (days) =>
+  `COALESCE(SUM(CASE WHEN day > ?1 - ${days} AND (gap < 1 OR day - gap <= ?1 - ${days}) THEN n END), 0)`;
+const LAST_30 = "FROM usage WHERE kind = 'country' AND day > ?1 - 30";
+
+async function countDevice(request, url, env, now) {
+  if (request.method !== 'POST') {
+    return json(405, { error: 'method_not_allowed' }, { Allow: 'POST' });
+  }
+  const os = url.searchParams.get('os') ?? '';
+  const version = url.searchParams.get('version') ?? '';
+  const gap = url.searchParams.get('gap') ?? '';
+  if (
+    !/^(android|ios)$/.test(os) ||
+    !/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(version) ||
+    !/^(-1|\d|[12]\d|3[01])$/.test(gap)
+  ) {
+    return json(400, { error: 'bad_request' });
+  }
+  const country = /^[A-Z]{2}$/.test(request.cf?.country ?? '') ? request.cf.country : 'XX';
+  const day = Math.floor(now / DAY_MS);
+  const add = env.USAGE.prepare(
+    'INSERT INTO usage (day, kind, name, gap, n) VALUES (?1, ?2, ?3, ?4, 1) ' +
+      'ON CONFLICT (day, kind, name, gap) DO UPDATE SET n = n + 1',
+  );
+  const rows = [
+    add.bind(day, 'country', country, Number(gap)),
+    add.bind(day, 'version', `${os} ${version}`, 0),
+  ];
+  if (gap < 1) rows.push(add.bind(0, 'total', '', 0));
+  await env.USAGE.batch(rows);
+  return new Response(null, { status: 204 });
+}
+
+async function readStats(request, env, now) {
+  if (request.method !== 'GET') {
+    return json(405, { error: 'method_not_allowed' }, { Allow: 'GET' });
+  }
+  const day = Math.floor(now / DAY_MS);
+  const read = (sql, on = day) => env.USAGE.prepare(sql).bind(on);
+  const [sums, total, days, countries, versions] = (
+    await env.USAGE.batch([
+      read(
+        `SELECT ${FIRST_IN(1)} AS today, ${FIRST_IN(7)} AS week, ${FIRST_IN(30)} AS month, ` +
+          `COALESCE(SUM(CASE WHEN gap = 0 THEN n END), 0) AS newMonth ${LAST_30}`,
+      ),
+      read("SELECT n FROM usage WHERE day = ?1 AND kind = 'total'", 0),
+      read(`SELECT day, SUM(n) AS n ${LAST_30} GROUP BY day`),
+      read(`SELECT name, ${FIRST_IN(30)} AS n ${LAST_30} GROUP BY name ORDER BY n DESC, name`),
+      read(
+        "SELECT name, n FROM usage WHERE day = ?1 AND kind = 'version' ORDER BY n DESC, name",
+        day - 1,
+      ),
+    ])
+  ).map((answer) => answer.results);
+  const perDay = new Map(days.map((row) => [row.day, row.n]));
+  const named = (rows) => Object.fromEntries(rows.map((row) => [row.name, row.n]));
+  return json(200, {
+    ...sums[0],
+    total: total[0]?.n ?? 0,
+    days: Array.from({ length: 30 }, (_, i) => perDay.get(day - 29 + i) ?? 0),
+    countries: named(countries),
+    versions: named(versions),
+  });
+}
+
+async function usage(request, url, env, now) {
+  const counting = url.pathname === '/usage';
+  if (!(await allowed(request, env, now, counting ? 'usage ' : 'stats '))) {
+    return json(429, { error: 'rate_limited' }, { 'Retry-After': '60' });
+  }
+  const code = env.STATS_CODE ?? '';
+  if (!counting && (code.length < STATS_CODE_MIN || url.pathname !== `/stats/${code}`)) {
+    return json(404, { error: 'not_found' });
+  }
+  try {
+    return counting
+      ? await countDevice(request, url, env, now)
+      : await readStats(request, env, now);
+  } catch (error) {
+    console.error(`usage counter: ${error.message}`);
+    return json(503, { error: 'unavailable' });
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/usage' || url.pathname.startsWith('/stats')) {
+      return usage(request, url, env, Date.now());
+    }
     if (url.pathname !== '/app-token') {
       return json(404, { error: 'not_found' });
     }

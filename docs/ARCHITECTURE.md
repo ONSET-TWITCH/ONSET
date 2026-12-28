@@ -81,7 +81,8 @@ test/                mirrors lib/, plus guards/ (repo-wide checks),
 - **APIs** (`lib/apis/`). `BaseApiClient` (`lib/apis/base_api_client.dart`)
   gives typed `get` / `post` / `put` / `delete` calls and maps `DioException`
   to `ApiException` subclasses. Every service extends it: `TwitchApi`
-  (Helix and OAuth), the GQL-based services (stream, VOD, clips, directory,
+  (Helix and OAuth, plus anonymous GQL for a live's details when Helix
+  refuses the login), the GQL-based services (stream, VOD, clips, directory,
   hype train, points, channel profile, community highlights, chat rules,
   followed categories, watch streaks), `BTTVApi`, `FFZApi`, `SevenTVApi` and
   `OnsetUpdateService`. `TwitchAuthInterceptor` adds the Helix credentials;
@@ -131,7 +132,8 @@ channel screen (`lib/screens/channel/channel.dart`) depend on.
 - **Fallback.** IVS is only used on Android. If a native engine fails to
   resolve its stream or reports a fatal error, the channel screen rebuilds
   the player with the WebView engine for the session, so the app keeps
-  playing when the token or playlist flow changes.
+  playing when the token or playlist flow changes. When Twitch cannot be
+  reached at all, the IVS player waits and reconnects by itself instead.
 - **Latency.** The overlay shows the measured latency (`showLatency`, on by
   default; `lib/screens/channel/video/latency_pill.dart`) and a stats panel
   (`lib/screens/channel/video/ivs_stats_panel.dart`). With Auto latency on

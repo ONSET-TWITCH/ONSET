@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobx/mobx.dart';
+import 'package:onset/apis/base_api_client.dart';
 import 'package:onset/apis/twitch_api.dart';
 import 'package:onset/models/channel.dart';
 import 'package:onset/models/stream.dart';
@@ -1182,9 +1183,13 @@ $kTwitchWebGateShownJs
       // Clear offline info when stream is live
       _offlineChannelInfo = null;
     } catch (e) {
+      if (e is! ApiException || e.statusCode != 404) {
+        debugPrint('VideoStore stream info refresh failed: $e');
+        if (_streamInfo == null) infoUnavailable = true;
+        return;
+      }
       _overlayTimer?.cancel();
       _streamInfo = null;
-      _paused = true;
 
       // Try to fetch offline channel information
       try {

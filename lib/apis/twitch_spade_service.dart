@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:onset/apis/base_api_client.dart';
+import 'package:onset/constants.dart';
 
 class TwitchSpadeService extends BaseApiClient {
   TwitchSpadeService(Dio dio) : super(dio, 'https://spade.twitch.tv');
@@ -82,16 +84,52 @@ class TwitchSpadeService extends BaseApiClient {
     final jsonString = jsonEncode(payload);
     final encoded = base64Encode(utf8.encode(jsonString));
 
+    final int? status;
     try {
       final response = await dio.post<dynamic>(
         '$baseUrl/track',
         data: {'data': encoded},
         options: Options(contentType: Headers.formUrlEncodedContentType),
       );
-      return response.statusCode;
+      status = response.statusCode;
     } catch (e) {
       if (kDebugMode) debugPrint('Spade minute-watched failed: $e');
-      return e is DioException ? e.response?.statusCode ?? 0 : 0;
+      if (e is DioException && e.type == DioExceptionType.receiveTimeout) {
+        return 0;
+      }
+      final refused = e is DioException ? e.response?.statusCode ?? 0 : 0;
+      return await _sendThroughGql(jsonString) ?? refused;
+    }
+    if (status == 204) return status;
+    return await _sendThroughGql(jsonString) ?? status;
+  }
+
+  static const _gqlMutation =
+      'mutation SendEvents(\$input: SendSpadeEventsInput!) { '
+      'sendSpadeEvents(input: \$input) { statusCode } }';
+
+  Future<int?> _sendThroughGql(String event) async {
+    try {
+      final body = await post<JsonMap>(
+        kTwitchGqlUrl,
+        headers: {'Client-ID': kTwitchWebClientId},
+        data: {
+          'operationName': 'SendEvents',
+          'query': _gqlMutation,
+          'variables': {
+            'input': {
+              'data': base64Encode(gzip.encode(utf8.encode(event))),
+              'repository': 'twilight',
+              'encoding': 'GZIP_B64',
+            },
+          },
+        },
+      );
+      final sent = (body['data'] as Map?)?['sendSpadeEvents'] as Map?;
+      return sent?['statusCode'] as int?;
+    } catch (e) {
+      if (kDebugMode) debugPrint('GQL minute-watched failed: $e');
+      return null;
     }
   }
 }

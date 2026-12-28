@@ -99,6 +99,14 @@ List<Widget> otherSettingsGroups(
             },
           ),
         ),
+        Observer(
+          builder: (context) => SettingsListSwitch(
+            title: context.l10n.settingsCountDevice,
+            subtitle: Text(context.l10n.settingsCountDeviceDetail),
+            value: settingsStore.countDevice,
+            onChanged: (newValue) => settingsStore.countDevice = newValue,
+          ),
+        ),
       ],
     ),
     SettingsGroup(

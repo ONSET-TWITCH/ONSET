@@ -279,6 +279,7 @@ SettingsStore _$SettingsStoreFromJson(
       json['shareCrashLogsAndAnalytics'] as bool? ?? false
   ..telemetryConsentVersion =
       (json['telemetryConsentVersion'] as num?)?.toInt() ?? 0
+  ..countDevice = json['countDevice'] as bool? ?? true
   ..fullScreen = json['fullScreen'] as bool? ?? false
   ..fullScreenChatOverlay = json['fullScreenChatOverlay'] as bool? ?? false
   ..pinnedChannelIds =
@@ -429,6 +430,7 @@ Map<String, dynamic> _$SettingsStoreToJson(
   'chatFilterProfanity': instance.chatFilterProfanity,
   'shareCrashLogsAndAnalytics': instance.shareCrashLogsAndAnalytics,
   'telemetryConsentVersion': instance.telemetryConsentVersion,
+  'countDevice': instance.countDevice,
   'fullScreen': instance.fullScreen,
   'fullScreenChatOverlay': instance.fullScreenChatOverlay,
   'pinnedChannelIds': instance.pinnedChannelIds,
@@ -3022,6 +3024,24 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     );
   }
 
+  late final _$countDeviceAtom = Atom(
+    name: '_SettingsStoreBase.countDevice',
+    context: context,
+  );
+
+  @override
+  bool get countDevice {
+    _$countDeviceAtom.reportRead();
+    return super.countDevice;
+  }
+
+  @override
+  set countDevice(bool value) {
+    _$countDeviceAtom.reportWrite(value, super.countDevice, () {
+      super.countDevice = value;
+    });
+  }
+
   late final _$fullScreenAtom = Atom(
     name: '_SettingsStoreBase.fullScreen',
     context: context,
@@ -3425,6 +3445,7 @@ chatFilterHarassment: ${chatFilterHarassment},
 chatFilterProfanity: ${chatFilterProfanity},
 shareCrashLogsAndAnalytics: ${shareCrashLogsAndAnalytics},
 telemetryConsentVersion: ${telemetryConsentVersion},
+countDevice: ${countDevice},
 fullScreen: ${fullScreen},
 fullScreenChatOverlay: ${fullScreenChatOverlay},
 pinnedChannelIds: ${pinnedChannelIds},

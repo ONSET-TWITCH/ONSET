@@ -1101,6 +1101,12 @@ abstract class _SettingsStoreBase with Store {
     shareCrashLogsAndAnalytics = false;
   }
 
+  static const defaultCountDevice = true;
+
+  @JsonKey(defaultValue: defaultCountDevice)
+  @observable
+  var countDevice = defaultCountDevice;
+
   @action
   void resetOtherSettings() {
     shareCrashLogsAndAnalytics = defaultShareCrashLogsAndAnalytics;

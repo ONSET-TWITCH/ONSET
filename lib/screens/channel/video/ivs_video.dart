@@ -78,6 +78,7 @@ class IvsTextureVideo extends StatelessWidget {
           children: [
             picture,
             if (busy) const Center(child: CircularProgressIndicator()),
+            if (busy && videoStore.noNetwork) const _NoNetworkNote(),
             if (videoStore.streamQuality == kAudioOnlyQuality)
               const Center(child: _AudioOnlyBadge()),
             if (videoStore.caption case final caption?)
@@ -100,6 +101,30 @@ class IvsTextureVideo extends StatelessWidget {
       },
     );
   }
+}
+
+class _NoNetworkNote extends StatelessWidget {
+  const _NoNetworkNote();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 72, 16, 0),
+      child: Center(
+        child: Text(
+          context.l10n.apiErrorNetwork,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 13,
+            shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6)],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class LiveRewindVideo extends StatelessWidget {
