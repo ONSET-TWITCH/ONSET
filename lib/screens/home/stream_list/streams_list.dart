@@ -13,6 +13,7 @@ import 'package:onset/apis/twitch_watch_streak_service.dart';
 import 'package:onset/l10n/api_errors.dart';
 import 'package:onset/l10n/enum_labels.dart';
 import 'package:onset/l10n/l10n.dart';
+import 'package:onset/models/followed_category.dart';
 import 'package:onset/models/stream.dart';
 import 'package:onset/screens/home/continue_watching/continue_watching.dart';
 import 'package:onset/screens/home/continue_watching/stores/continue_watching_store.dart';
@@ -312,24 +313,31 @@ class _StreamsListState extends State<StreamsList>
             // worth a look most when nobody is live, and they load on their
             // own: they stay when the live list failed.
             if (_following) ...[
-              const SliverToBoxAdapter(
-                child: StaggeredEntrance(index: 0, child: FollowedVideosTile()),
-              ),
-              if (_continueWatching case final shelf?)
+              if (settingsStore.showsHomeSection(HomeSection.videos))
+                const SliverToBoxAdapter(
+                  child: StaggeredEntrance(
+                    index: 0,
+                    child: FollowedVideosTile(),
+                  ),
+                ),
+              if (_continueWatching case final shelf?
+                  when settingsStore.continueWatchingPlace !=
+                      ContinueWatchingPlace.hidden)
                 SliverToBoxAdapter(
                   child: StaggeredEntrance(
                     index: 1,
                     child: ContinueWatchingShelf(store: shelf),
                   ),
                 ),
-              SliverToBoxAdapter(
-                child: StaggeredEntrance(
-                  index: 2,
-                  child: FollowedCategoriesSection(
-                    categories: _listStore.followedCategories,
+              if (settingsStore.showsHomeSection(HomeSection.categories))
+                SliverToBoxAdapter(
+                  child: StaggeredEntrance(
+                    index: 2,
+                    child: FollowedCategoriesSection(
+                      categories: _listStore.followedCategories,
+                    ),
                   ),
                 ),
-              ),
             ],
             SliverFillRemaining(
               hasScrollBody: false,
@@ -366,7 +374,11 @@ class _StreamsListState extends State<StreamsList>
               slivers: [
                 SliverTopPadding(extraTopPadding: _extraTopPadding),
                 ...widget.leadingSlivers,
-                _filters,
+                if (settingsStore.showsHomeSection(HomeSection.filters) ||
+                    _listStore.isFiltered)
+                  _filters
+                else
+                  const SliverToBoxAdapter(child: SizedBox(height: 10)),
                 ...slivers,
                 if (_following) const FestiveTail(),
                 // Room for the bottom navigation bar.
@@ -418,7 +430,6 @@ class _StreamsListState extends State<StreamsList>
       return LargeStreamCard(
         key: ValueKey(stream.userId),
         streamInfo: stream,
-        showThumbnail: settings.showThumbnails,
         showCategory: showCategory,
         showPinOption: _following,
         isPinned: pinned,
@@ -438,6 +449,8 @@ class _StreamsListState extends State<StreamsList>
       hypeTrain: hypeTrain,
       watchStreak: _streak(stream),
       tile: tile,
+      small: settings.thumbnailSize == ThumbnailSize.small,
+      showTags: settings.showsHomeSection(HomeSection.tags),
       activeTag: widget.listType == ListType.tag ? widget.tag : null,
     );
   }
@@ -456,7 +469,7 @@ class _StreamsListState extends State<StreamsList>
     ];
     final unpinned = _unpinned(settings);
     final heroAll = settings.largeStreamCard;
-    final heroFirst = settings.showThumbnails;
+    final heroFirst = settings.thumbnailSize == ThumbnailSize.medium;
     var entrance = 0;
     Widget enter(Widget child) =>
         StaggeredEntrance(index: entrance++, child: child);
@@ -483,7 +496,7 @@ class _StreamsListState extends State<StreamsList>
     }
 
     return [
-      if (_continueWatching case final shelf?)
+      if (_shelfAt(ContinueWatchingPlace.top, settings) case final shelf?)
         SliverToBoxAdapter(child: enter(ContinueWatchingShelf(store: shelf))),
       SliverToBoxAdapter(
         child: enter(
@@ -499,9 +512,21 @@ class _StreamsListState extends State<StreamsList>
         SliverToBoxAdapter(child: _Eyebrow(context.l10n.streamListAll)),
       ],
       section(unpinned, isPinned: false),
+      if (_shelfAt(ContinueWatchingPlace.belowLive, settings) case final shelf?)
+        SliverPadding(
+          padding: const EdgeInsets.only(top: 14),
+          sliver: SliverToBoxAdapter(
+            child: ContinueWatchingShelf(store: shelf),
+          ),
+        ),
       ..._followingTail(context, settings, chipsShown: false),
     ];
   }
+
+  ContinueWatchingStore? _shelfAt(
+    ContinueWatchingPlace place,
+    SettingsStore settings,
+  ) => settings.continueWatchingPlace == place ? _continueWatching : null;
 
   List<StreamTwitch> _unpinned(SettingsStore settings) => [
     for (final stream in _listStore.streams)
@@ -518,8 +543,9 @@ class _StreamsListState extends State<StreamsList>
   }) {
     final large = context.isLargeScreen;
     return [
-      const SliverToBoxAdapter(child: FollowedVideosTile()),
-      if (!chipsShown)
+      if (settings.showsHomeSection(HomeSection.videos))
+        const SliverToBoxAdapter(child: FollowedVideosTile()),
+      if (!chipsShown && settings.showsHomeSection(HomeSection.categories))
         SliverToBoxAdapter(
           child: Observer(
             builder: (context) => FollowedCategoriesSection(
@@ -527,48 +553,52 @@ class _StreamsListState extends State<StreamsList>
             ),
           ),
         ),
-      SliverToBoxAdapter(
-        child: Observer(
-          builder: (context) => ExpandableSectionHeader(
-            context.l10n.streamOffline,
-            isFirst: true,
-            padding: EdgeInsets.fromLTRB(
-              (large ? OnsetSpacing.gutterTablet : OnsetSpacing.gutterPhone) +
-                  MediaQuery.paddingOf(context).left,
-              16,
-              (large ? OnsetSpacing.gutterTablet : OnsetSpacing.gutterPhone) +
-                  MediaQuery.paddingOf(context).right,
-              8,
+      if (settings.showsHomeSection(HomeSection.offline)) ...[
+        SliverToBoxAdapter(
+          child: Observer(
+            builder: (context) => ExpandableSectionHeader(
+              context.l10n.streamOffline,
+              isFirst: true,
+              padding: EdgeInsets.fromLTRB(
+                (large ? OnsetSpacing.gutterTablet : OnsetSpacing.gutterPhone) +
+                    MediaQuery.paddingOf(context).left,
+                16,
+                (large ? OnsetSpacing.gutterTablet : OnsetSpacing.gutterPhone) +
+                    MediaQuery.paddingOf(context).right,
+                8,
+              ),
+              isExpanded: _listStore.isOfflineChannelsExpanded,
+              onToggle: () => _listStore.isOfflineChannelsExpanded =
+                  !_listStore.isOfflineChannelsExpanded,
             ),
-            isExpanded: _listStore.isOfflineChannelsExpanded,
-            onToggle: () => _listStore.isOfflineChannelsExpanded =
-                !_listStore.isOfflineChannelsExpanded,
           ),
         ),
-      ),
-      if (_listStore.isOfflineChannelsExpanded)
-        RowGridSliver(
-          itemCount: _listStore.offlineChannels.length,
-          columns: large ? _columns(context, minWidth: 360) : 1,
-          gutter: large ? OnsetSpacing.gutterTablet - 16 : 0,
-          gap: 0,
-          rowGap: 0,
-          itemBuilder: (context, index) {
-            // Load more offline channels when nearing the end.
-            if (index > _listStore.offlineChannels.length - 5 &&
-                _listStore.hasMoreOfflineChannels) {
-              _listStore.getOfflineChannels();
-            }
-            return Observer(
-              builder: (context) => OfflineChannelCard(
-                key: ValueKey(_listStore.offlineChannels[index].broadcasterId),
-                channelInfo: _listStore.offlineChannels[index],
-                showPinOption: false,
-                isPinned: false,
-              ),
-            );
-          },
-        ),
+        if (_listStore.isOfflineChannelsExpanded)
+          RowGridSliver(
+            itemCount: _listStore.offlineChannels.length,
+            columns: large ? _columns(context, minWidth: 360) : 1,
+            gutter: large ? OnsetSpacing.gutterTablet - 16 : 0,
+            gap: 0,
+            rowGap: 0,
+            itemBuilder: (context, index) {
+              // Load more offline channels when nearing the end.
+              if (index > _listStore.offlineChannels.length - 5 &&
+                  _listStore.hasMoreOfflineChannels) {
+                _listStore.getOfflineChannels();
+              }
+              return Observer(
+                builder: (context) => OfflineChannelCard(
+                  key: ValueKey(
+                    _listStore.offlineChannels[index].broadcasterId,
+                  ),
+                  channelInfo: _listStore.offlineChannels[index],
+                  showPinOption: false,
+                  isPinned: false,
+                ),
+              );
+            },
+          ),
+      ],
     ];
   }
 
@@ -593,18 +623,24 @@ class _StreamsListState extends State<StreamsList>
     ];
     final unpinned = _unpinned(settings);
     final all = [...pinned, ...unpinned];
-    final heroStream = settings.showThumbnails && all.isNotEmpty
+    final shelf = _shelfAt(ContinueWatchingPlace.top, settings);
+    final categories = settings.showsHomeSection(HomeSection.categories)
+        ? _listStore.followedCategories
+        : const <FollowedCategory>[];
+    final rows =
+        !settings.showThumbnails ||
+        settings.thumbnailSize == ThumbnailSize.small;
+    final heroStream =
+        !rows && all.isNotEmpty && (shelf != null || categories.isNotEmpty)
         ? all.first
         : null;
-    final shelf = _continueWatching;
-    final categories = _listStore.followedCategories;
     final padding = MediaQuery.paddingOf(context);
     final gutter = EdgeInsets.only(
       left: OnsetSpacing.gutterTablet + padding.left,
       right: OnsetSpacing.gutterTablet + padding.right,
     );
     final heroAll = settings.largeStreamCard;
-    final columns = !settings.showThumbnails
+    final columns = rows
         ? _columns(context, minWidth: 360)
         : heroAll
         ? _columns(context, minWidth: 380)
@@ -624,7 +660,7 @@ class _StreamsListState extends State<StreamsList>
                   settings: settings,
                   pinned: isPinned,
                   hero: heroAll,
-                  tile: !heroAll,
+                  tile: !rows && !heroAll,
                   padding: EdgeInsets.zero,
                 ),
               ),
@@ -720,6 +756,13 @@ class _StreamsListState extends State<StreamsList>
           (pinned.isNotEmpty && restUnpinned.isNotEmpty))
         SliverToBoxAdapter(child: _Eyebrow(context.l10n.streamListAll)),
       grid(restUnpinned, isPinned: false),
+      if (_shelfAt(ContinueWatchingPlace.belowLive, settings) case final shelf?)
+        SliverPadding(
+          padding: const EdgeInsets.only(top: 26),
+          sliver: SliverToBoxAdapter(
+            child: ContinueWatchingShelf(store: shelf),
+          ),
+        ),
       ..._followingTail(
         context,
         settings,
@@ -734,11 +777,14 @@ class _StreamsListState extends State<StreamsList>
   List<Widget> _streamsSlivers(BuildContext context, SettingsStore settings) {
     final streams = _listStore.streams;
     final large = context.isLargeScreen;
-    final heroAll = settings.largeStreamCard && settings.showThumbnails;
+    final heroAll = settings.largeStreamCard;
+    final rows =
+        !settings.showThumbnails ||
+        settings.thumbnailSize == ThumbnailSize.small;
     final gutter = widget.gridGutter;
     final columns = !large
         ? 1
-        : !settings.showThumbnails
+        : rows
         ? _columns(context, minWidth: 360, gutter: gutter)
         : heroAll
         ? _columns(context, minWidth: 380, gutter: gutter)
@@ -769,7 +815,7 @@ class _StreamsListState extends State<StreamsList>
                 settings: settings,
                 pinned: false,
                 hero: heroAll,
-                tile: large && !heroAll,
+                tile: large && !rows && !heroAll,
                 padding: large ? EdgeInsets.zero : null,
               ),
             ),
@@ -788,10 +834,11 @@ class _StreamsListState extends State<StreamsList>
     // A category's rows name their viewers where the others name the
     // category (with thumbnails): the same height either way.
     final showCategory = widget.listType != ListType.category || thumbnails;
-    final heroAll = settings.largeStreamCard && thumbnails;
+    final heroAll = settings.largeStreamCard;
+    final small = settings.thumbnailSize == ThumbnailSize.small;
     if (_following && !large) {
       return [
-        if (_continueWatching case final shelf?)
+        if (_shelfAt(ContinueWatchingPlace.top, settings) case final shelf?)
           SliverToBoxAdapter(
             child: Observer(
               builder: (context) => shelf.loading
@@ -804,11 +851,12 @@ class _StreamsListState extends State<StreamsList>
           itemCount: 5,
           itemBuilder: (context, index) => StaggeredEntrance(
             index: index,
-            child: (heroAll || (thumbnails && index == 0))
+            child: (heroAll || (thumbnails && !small && index == 0))
                 ? const HeroCardSkeleton()
                 : FeedRowSkeleton(
                     showThumbnail: thumbnails,
                     showCategory: showCategory,
+                    small: small,
                   ),
           ),
         ),
@@ -825,6 +873,7 @@ class _StreamsListState extends State<StreamsList>
                 : FeedRowSkeleton(
                     showThumbnail: thumbnails,
                     showCategory: showCategory,
+                    small: small,
                   ),
           ),
         ),
@@ -832,7 +881,7 @@ class _StreamsListState extends State<StreamsList>
     }
     final padding = MediaQuery.paddingOf(context);
     final gutter = _following ? OnsetSpacing.gutterTablet : widget.gridGutter;
-    final columns = !thumbnails
+    final columns = !thumbnails || small
         ? _columns(context, minWidth: 360, gutter: gutter)
         : heroAll
         ? _columns(context, minWidth: 380, gutter: gutter)
@@ -842,7 +891,7 @@ class _StreamsListState extends State<StreamsList>
             gutter: gutter,
           );
     return [
-      if (_following && thumbnails)
+      if (_following && thumbnails && !small)
         SliverPadding(
           padding: EdgeInsets.fromLTRB(
             OnsetSpacing.gutterTablet + padding.left,
@@ -898,11 +947,12 @@ class _StreamsListState extends State<StreamsList>
                     borderRadius: BorderRadius.all(Radius.circular(18)),
                   ),
                 )
-              : thumbnails
+              : thumbnails && !small
               ? const FeedTileSkeleton()
               : FeedRowSkeleton(
-                  showThumbnail: false,
+                  showThumbnail: thumbnails,
                   showCategory: showCategory,
+                  small: small,
                 ),
         ),
       ),
@@ -1372,10 +1422,12 @@ class FeedRowSkeleton extends StatelessWidget {
     super.key,
     this.showThumbnail = true,
     this.showCategory = true,
+    this.small = false,
   });
 
   final bool showThumbnail;
   final bool showCategory;
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
@@ -1389,7 +1441,9 @@ class FeedRowSkeleton extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final width = StreamCard.rowThumbnailWidth(constraints.maxWidth);
+          final width = small
+              ? StreamCard.smallThumbnailWidth
+              : StreamCard.rowThumbnailWidth(constraints.maxWidth);
           return Row(
             spacing: 12,
             children: [

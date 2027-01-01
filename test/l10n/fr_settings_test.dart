@@ -13,6 +13,7 @@ import 'package:onset/screens/settings/account/account_settings.dart';
 import 'package:onset/screens/settings/account/blocked_users.dart';
 import 'package:onset/screens/settings/chat_settings.dart';
 import 'package:onset/screens/settings/general_settings.dart';
+import 'package:onset/screens/settings/home_settings.dart';
 import 'package:onset/screens/settings/notifications_settings.dart';
 import 'package:onset/screens/settings/other_settings.dart';
 import 'package:onset/screens/settings/profile_tab.dart';
@@ -140,6 +141,14 @@ void main() {
           (_) => pushed(
             SettingsPageId.general,
             GeneralSettings(settingsStore: settings),
+          ),
+          loggedIn,
+        ),
+        (
+          'Home screen',
+          (_) => pushed(
+            SettingsPageId.home,
+            HomeSettings(settingsStore: settings),
           ),
           loggedIn,
         ),
@@ -438,7 +447,7 @@ void main() {
           );
           // The bundled French notes, read in French: on a tablet, the
           // version list's date short, never cut.
-          expect(find.text('28 décembre 2026'), findsWidgets);
+          expect(find.text('1er janvier 2027'), findsWidgets);
           if (size.shortestSide >= 600) {
             final date = tester.renderObject<RenderParagraph>(
               find.text('19 déc. 2026'),

@@ -97,7 +97,7 @@
 
         <article class="policy" id="policy" tabindex="-1" aria-labelledby="policy-title">
 <h1 id="policy-title">ONSET privacy policy</h1>
-<p><strong>Effective date:</strong> 27 December 2026</p>
+<p><strong>Effective date:</strong> 31 December 2026</p>
 <p>ONSET is a free, open-source (AGPL-3.0-or-later) Twitch client for Android
 (package <code>app.onset</code>). It is an independent project, not affiliated with,
 endorsed by, or sponsored by Twitch Interactive, Inc.</p>
@@ -198,9 +198,13 @@ never has to be inside the app.</p>
 <tr role="row"><th scope="row" role="rowheader">Search history (up to 8 searches), recently used emotes (up to 48), and last chosen video quality</th><td role="cell" data-label="Where">App preferences</td><td role="cell" data-label="Details"></td></tr>
 <tr role="row"><th scope="row" role="rowheader">Where you stopped in past broadcasts (up to 300) and in live broadcasts (up to 300, IDs and times only)</th><td role="cell" data-label="Where">App preferences</td><td role="cell" data-label="Details">Stored separately for each account under its Twitch user ID, and used for "Continue watching" and resuming. Kept after you log out.</td></tr>
 <tr role="row"><th scope="row" role="rowheader">Notification history (Activity screen, up to 100 entries)</th><td role="cell" data-label="Where">App preferences</td><td role="cell" data-label="Details">Go-live notices, schedule reminders, and chat mentions, including the text of the mention.</td></tr>
-<tr role="row"><th scope="row" role="rowheader">Go-live notification state, schedule reminders, chat rules you accepted, and update checks</th><td role="cell" data-label="Where">App preferences</td><td role="cell" data-label="Details">Your Twitch user ID (for the go-live check and the chat rules you accepted), channels you muted, channels already announced, and reminder times. Kept after you log out.</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Go-live notification state, schedule reminders, chat rules you were shown, and update checks</th><td role="cell" data-label="Where">App preferences</td><td role="cell" data-label="Details">Your Twitch user ID (for the go-live check and the chat rules you were shown), channels you muted, channels already announced, and reminder times. Kept after you log out.</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Channels whose content warning you accepted or whose audience labels you hid (up to 500 each)</th><td role="cell" data-label="Where">App preferences</td><td role="cell" data-label="Details">Twitch channel IDs and label names, so you are not asked again. Kept after you log out.</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Videos you removed from "Continue watching" (up to 200)</th><td role="cell" data-label="Where">App preferences</td><td role="cell" data-label="Details">Video IDs and when you removed them, for every account on this device. Kept after you log out.</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Switches to the web player (the last 30)</th><td role="cell" data-label="Where">App preferences</td><td role="cell" data-label="Details">When, on which channel, and why, so you can see what happened in <strong>Settings › Video</strong>. Never sent; you can clear the list there. Kept after you log out.</td></tr>
 <tr role="row"><th scope="row" role="rowheader">Day of the last daily count</th><td role="cell" data-label="Where">App preferences</td><td role="cell" data-label="Details">A date only, so that this device is counted once a day (section 4).</td></tr>
 <tr role="row"><th scope="row" role="rowheader">Images (emotes, badges, avatars, thumbnails)</th><td role="cell" data-label="Where">Cache</td><td role="cell" data-label="Details">Removed after 30 days without use. Clear it in <strong>Settings › Other › Clear image cache</strong>.</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Videos you download</th><td role="cell" data-label="Where">The app’s private storage</td><td role="cell" data-label="Details">The video file, its title, channel, category, picture, and chosen quality, saved only when you tap <strong>Download</strong>. Kept after you log out, until you delete them in <strong>Downloads</strong>, under <strong>Profile</strong>.</td></tr>
 <tr role="row"><th scope="row" role="rowheader">Downloaded app updates</th><td role="cell" data-label="Where">Cache, and the app’s private storage for small fixes</td><td role="cell" data-label="Details">Deleted once that version is installed, or replaced by the next fix.</td></tr>
 <tr role="row"><th scope="row" role="rowheader">Crash reports waiting to be sent, and the random identifiers the Firebase libraries use</th><td role="cell" data-label="Where">App storage (Firebase libraries)</td><td role="cell" data-label="Details">Reports wait here until they are sent while <strong>Share crash logs and analytics</strong> is on; with the setting off, unsent reports are deleted at startup and when you turn it off (section 5).</td></tr>
 </tbody>
@@ -230,7 +234,7 @@ user agent).</p>
 <tr role="row"><th scope="row" role="rowheader"><strong>recent-messages.robotty.de</strong></th><td role="cell" data-label="When">Only if you turn on <strong>Fallback chat history (third-party)</strong> (off by default), and only when Twitch's own recent chat is unavailable, fails, or is empty (for example when you are not logged in)</td><td role="cell" data-label="What is sent">The login name of the channel whose chat you open.</td></tr>
 <tr role="row"><th scope="row" role="rowheader"><strong>GIPHY</strong> (giphy.com and its subdomains)</th><td role="cell" data-label="When">When a chat message contains a GIF from Twitch's GIF keyboard, unless <strong>Show GIFs in chat</strong> is off</td><td role="cell" data-label="What is sent">A request for that GIF image. Only GIPHY and Twitch image addresses are loaded.</td></tr>
 <tr role="row"><th scope="row" role="rowheader"><strong>GIPHY</strong> (api.giphy.com)</th><td role="cell" data-label="When">When you open the <strong>GIFs</strong> tab of the emote menu, and each time you search there</td><td role="cell" data-label="What is sent">Your search terms, the GIPHY key and content rating that Twitch gives ONSET for that chat, and your IP address. The GIF you choose is sent to Twitch, not to GIPHY.</td></tr>
-<tr role="row"><th scope="row" role="rowheader"><strong>GitHub</strong> (api.github.com, github.com, objects.githubusercontent.com, and release-assets.githubusercontent.com)</th><td role="cell" data-label="When">In builds that include the updater (the APKs published in the ONSET GitHub releases do; a build made without it never contacts GitHub): at launch and when the app returns to the foreground (at most every 6 hours once up to date, and once at each start while a small fix is in use), and when you tap <strong>Update</strong> or <strong>Check for updates</strong></td><td role="cell" data-label="What is sent">A request for the latest release of the ONSET repository; the download of the new APK when you tap Update; the download of small fixes, which ONSET does by itself. No account information.</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><strong>GitHub</strong> (api.github.com, github.com, objects.githubusercontent.com, and release-assets.githubusercontent.com)</th><td role="cell" data-label="When">In builds that include the updater (the APKs published in the ONSET GitHub releases do; a build made without it never contacts GitHub): at launch and when the app returns to the foreground unless you turned that off (at most every 6 hours once up to date, and once at each start while a small fix is in use), and when you tap <strong>Update</strong> or <strong>Check for updates</strong></td><td role="cell" data-label="What is sent">A request for the latest release of the ONSET repository; the download of the new APK when you tap Update; the download of small fixes, which ONSET does by itself. No account information.</td></tr>
 <tr role="row"><th scope="row" role="rowheader"><strong>Google Firebase</strong> (Crashlytics, Google Analytics for Firebase, and Performance Monitoring, run by Google)</th><td role="cell" data-label="When">Reports, analytics, and performance data: only while <strong>Share crash logs and analytics</strong> is on (off by default), both in the app and during the background go-live check; never in debug builds. The libraries may contact Google whenever the app starts, whatever the setting</td><td role="cell" data-label="What is sent">Crash and error reports, the names of the app screens you open, request timings cut to the service's domain, and device and app details. No Twitch user ID, username, or channel name. See section 5.</td></tr>
 <tr role="row"><th scope="row" role="rowheader"><strong>Firebase Cloud Messaging</strong> (update notifications, run by Google)</th><td role="cell" data-label="When">In the Android builds published on GitHub, at launch: the app joins the update topic of the repository it was built from; when a new build is published, GitHub asks Firebase to tell the phones</td><td role="cell" data-label="What is sent">A random device token that Firebase issues to the app, and the topic it joins. No Twitch user ID, username, or channel name.</td></tr>
 <tr role="row"><th scope="row" role="rowheader"><strong>Google Play</strong> (in-app review)</th><td role="cell" data-label="When">After several launches, if Google Play is installed</td><td role="cell" data-label="What is sent">The app may ask Google Play to show its rating prompt, through Google Play's in-app review service.</td></tr>
@@ -318,8 +322,9 @@ terms provide.</p>
 </thead>
 <tbody role="rowgroup">
 <tr role="row"><th scope="row" role="rowheader">Internet, network state</th><td role="cell" data-label="Why">Connect to Twitch and the services above; know whether you are on mobile data (for options such as autoplay on Wi-Fi only).</td></tr>
-<tr role="row"><th scope="row" role="rowheader">Notifications</th><td role="cell" data-label="Why">Go-live notices, chat mentions, schedule reminders, and the media notification. Android 13+ asks you first.</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Notifications</th><td role="cell" data-label="Why">Go-live notices, chat mentions, schedule reminders, download progress, and the media notification. Android 13+ asks you first.</td></tr>
 <tr role="row"><th scope="row" role="rowheader">Foreground service (media playback)</th><td role="cell" data-label="Why">Keep audio playing in the background, and count a live you cast to your TV.</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Foreground service (data sync)</th><td role="cell" data-label="Why">Go on downloading a video you asked for while ONSET is in the background, with its progress in a notification.</td></tr>
 <tr role="row"><th scope="row" role="rowheader">Run at startup</th><td role="cell" data-label="Why">Restore your schedule reminders after a restart.</td></tr>
 <tr role="row"><th scope="row" role="rowheader">Install unknown apps</th><td role="cell" data-label="Why">Install an ONSET update you chose to download. Android asks you to allow it the first time.</td></tr>
 </tbody>
@@ -334,7 +339,8 @@ request camera, microphone, location, contacts, or storage permissions.</p>
 <h2 id="how-long-data-is-kept">7. How long data is kept</h2>
 <ul>
 <li><strong>On your device:</strong> until you log out (tokens, stored login, and web
-cookies), clear the image cache, clear the app's data, or uninstall the app
+cookies), clear the image cache, delete a downloaded video, clear the app's
+data, or uninstall the app
 (everything else, including the Twitch user ID kept with local lists). Lists
 are capped as described in section 3.</li>
 <li><strong>Firebase</strong> (only what was sent while <strong>Share crash logs and analytics</strong>
@@ -355,7 +361,7 @@ version), with no time limit. They contain no identifier.</li>
 token, deletes your tokens and the stored login (your Twitch user ID in the
 encrypted storage) from the device, and clears the web view's cookies. Your
 settings and local history stay on the device, and so does the Twitch user
-ID kept with those local lists (watch positions, accepted chat rules, and
+ID kept with those local lists (watch positions, chat rules shown, and
 the go-live check) until you clear the app's data or uninstall it. ONSET
 does not ask Twitch to end the twitch.tv web session itself. To remove
 ONSET's access to your account, use your Twitch settings, under
@@ -481,6 +487,9 @@ own channel is asked for only when you turn on its channel tools.</li>
 <li>27 December 2026: the app counts, once a day, how many devices use it, by
 country and version, without any identifier. <strong>Count this device</strong> turns it
 off.</li>
+<li>31 December 2026: the content warnings you accepted and the labels you hid
+are kept on your device, so you are not asked again. So are the videos you
+removed from "Continue watching" and the switches to the web player.</li>
 </ul>
 <h2 id="contact">14. Contact</h2>
 <p><a href="mailto:contact@onsetapp.app">contact@onsetapp.app</a></p>

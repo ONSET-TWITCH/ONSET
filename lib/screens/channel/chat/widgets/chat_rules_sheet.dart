@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart';
@@ -142,7 +144,7 @@ class ChatRulesSheet extends StatelessWidget {
 }
 
 /// Shows [ChatRulesSheet] whenever [rules] stops the viewer from typing in
-/// [focus] (the chat input), and gives the input back once they accept.
+/// [focus] (the chat input), and gives the input back after "Got it".
 class ChatRulesPrompt extends StatefulWidget {
   const ChatRulesPrompt({
     super.key,
@@ -188,6 +190,7 @@ class _ChatRulesPromptState extends State<ChatRulesPrompt> {
     final rules = store.rules;
     if (_showing || rules == null || !mounted) return;
     _showing = true;
+    unawaited(store.accept());
     final accepted = await showOnsetSheet<bool>(
       context: context,
       builder: (context) => ChatRulesSheet(
@@ -196,11 +199,8 @@ class _ChatRulesPromptState extends State<ChatRulesPrompt> {
       ),
     );
     _showing = false;
-    if (accepted == true) {
-      await store.accept();
-      if (mounted && widget.rules == store) widget.focus.requestFocus();
-    } else {
-      store.dismissPrompt();
+    if (accepted == true && mounted && widget.rules == store) {
+      widget.focus.requestFocus();
     }
   }
 
@@ -241,14 +241,14 @@ class ChatRulesTile extends StatelessWidget {
               open(read);
               return;
             }
-            final accepted = await showOnsetSheet<bool>(
+            unawaited(store.accept());
+            await showOnsetSheet<void>(
               context: context,
               builder: (context) => ChatRulesSheet(
                 rules: read,
-                onAccept: () => Navigator.of(context).pop(true),
+                onAccept: () => Navigator.of(context).pop(),
               ),
             );
-            if (accepted == true) await store.accept();
           },
         );
       },

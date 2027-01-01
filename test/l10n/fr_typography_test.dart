@@ -182,6 +182,7 @@ const _properNouns = {
   'Picture-in-picture',
   // The megabyte's symbol (« 38,0 Mo »), the megabit per second's.
   'Mo',
+  'Go',
   'Mbit/s',
   // Twitch's own playful word for a clip being made.
   'Clipperino',

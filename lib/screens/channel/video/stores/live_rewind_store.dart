@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mobx/mobx.dart';
 import 'package:onset/apis/twitch_vod_service.dart';
+import 'package:onset/screens/channel/video/player_controller.dart';
 import 'package:onset/screens/vod/stores/vod_chat_replay_store.dart';
 import 'package:onset/screens/vod/vod_player_controller.dart';
 
@@ -11,21 +12,17 @@ part 'live_rewind_store.g.dart';
 
 enum RewindMode { live, entering, rewound, returning }
 
-abstract interface class RewindableLive {
+abstract interface class RewindableLive implements PlayerSound {
   String get userLogin;
   String? get streamId;
   bool get paused;
   int? get latencyMs;
   String get streamQuality;
-  bool get muted;
-  double get volume;
   void setFocusSuppressed(bool suppressed, {bool stillWatching});
   void handlePausePlay();
   void resumeAtLive();
   void setSilenced(bool silenced);
   void reassertAutoPip();
-  void toggleMute();
-  void setVolume(double volume);
 }
 
 typedef RewindVodFactory =

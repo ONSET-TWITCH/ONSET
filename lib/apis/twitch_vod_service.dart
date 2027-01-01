@@ -31,6 +31,10 @@ class VodForbiddenException extends ApiException {
     : super('Video playback is forbidden');
 
   final String? reason;
+
+  VodPlaybackProblem get problem => reason == 'geoblocked'
+      ? VodPlaybackProblem.geoBlocked
+      : VodPlaybackProblem.subscriberOnly;
 }
 
 @immutable
@@ -746,6 +750,7 @@ class TwitchVodService extends BaseApiClient {
     required String vodId,
     bool forceFreshToken = false,
     bool anonymous = false,
+    bool ownAccessOnly = false,
   }) async {
     final id = normalizeVodId(vodId);
     var token = await _getToken(
@@ -761,7 +766,7 @@ class TwitchVodService extends BaseApiClient {
       blocked = access.forbidden || access.restrictedBitrates.isNotEmpty;
     }
     if (blocked) {
-      final bypassUrl = await _tryVodCdnBypass(id);
+      final bypassUrl = ownAccessOnly ? null : await _tryVodCdnBypass(id);
       if (bypassUrl != null) return bypassUrl;
       throw VodForbiddenException(access.reason);
     }

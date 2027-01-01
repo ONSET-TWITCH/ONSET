@@ -75,7 +75,6 @@ void main() {
       tester,
       const LargeStreamCard(
         streamInfo: _stream,
-        showThumbnail: true,
         hypeTrain: HtCardStatus(level: 9, isAllTimeHigh: true),
       ),
     );

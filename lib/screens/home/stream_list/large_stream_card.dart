@@ -23,7 +23,6 @@ import 'package:onset/widgets/uptime.dart';
 /// carries nothing more and only costs height.
 class LargeStreamCard extends StatelessWidget {
   final StreamTwitch streamInfo;
-  final bool showThumbnail;
   final bool showCategory;
   final bool showPinOption;
   final bool? isPinned;
@@ -44,7 +43,6 @@ class LargeStreamCard extends StatelessWidget {
   const LargeStreamCard({
     super.key,
     required this.streamInfo,
-    required this.showThumbnail,
     this.showCategory = true,
     this.showPinOption = false,
     this.isPinned,
@@ -56,17 +54,6 @@ class LargeStreamCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!showThumbnail) {
-      return StreamCard(
-        streamInfo: streamInfo,
-        showThumbnail: false,
-        showCategory: showCategory,
-        showPinOption: showPinOption,
-        isPinned: isPinned,
-        hypeTrain: hypeTrain,
-        watchStreak: watchStreak,
-      );
-    }
     final safe = MediaQuery.paddingOf(context);
     final radius = BorderRadius.circular(large ? 22 : 18);
     final inset = large ? 18.0 : 12.0;

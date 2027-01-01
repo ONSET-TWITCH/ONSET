@@ -8,10 +8,13 @@ import 'package:onset/apis/twitch_vod_service.dart';
 import 'package:onset/models/cheermote.dart';
 import 'package:onset/models/irc.dart';
 import 'package:onset/models/vod.dart';
+import 'package:onset/models/vod_download.dart';
 import 'package:onset/screens/channel/chat/stores/chat_assets_store.dart';
 import 'package:onset/screens/channel/video/content_warning_gate.dart';
 import 'package:onset/screens/channel/video/live_progress.dart';
+import 'package:onset/screens/channel/video/saved_channel_labels.dart';
 import 'package:onset/screens/channel/video/web_content_gate.dart';
+import 'package:onset/screens/downloads/stores/vod_downloads_store.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/screens/vod/stores/vod_chat_replay_store.dart';
 import 'package:onset/screens/vod/vod_overlay.dart';
@@ -26,6 +29,7 @@ import 'package:onset/stores/mini_player_store.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/fake_downloads.dart';
 import '../../helpers/fake_vod_controller.dart';
 
 class MockVodService extends Mock implements TwitchVodService {}
@@ -66,7 +70,10 @@ void main() {
   final starts = <Duration?>[];
   Duration? deepLink;
 
-  setUpAll(() => registerFallbackValue(WatchedVideoType.vod));
+  setUpAll(() {
+    registerFallbackValue(WatchedVideoType.vod);
+    registerFallbackValue(_vod);
+  });
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -91,6 +98,7 @@ void main() {
       ),
     ).thenAnswer((_) async => true);
     AcceptedContentWarnings.reset();
+    SavedChannelLabels.reset();
     when(() => mini.close()).thenReturn(null);
     when(() => mini.visible).thenReturn(false);
     final assets = MockChatAssetsStore();
@@ -109,6 +117,8 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(400, 800),
     Vod? vod,
+    FakeDownloads? downloads,
+    String? file,
   }) {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -119,11 +129,14 @@ void main() {
           Provider<SettingsStore>.value(value: settings),
           Provider<TwitchVodService>.value(value: service),
           Provider<MiniPlayerStore>.value(value: mini),
+          if (downloads != null)
+            Provider<VodDownloadsStore>.value(value: downloads),
         ],
         child: MaterialApp(
           home: VodScreen(
             vodId: (vod ?? _vod).id,
             vod: vod ?? _vod,
+            file: file,
             startAt: deepLink,
             playerFactory: (vod, startAt) {
               starts.add(startAt);
@@ -160,6 +173,98 @@ void main() {
     expect(PlaybackFocus.shared.top, isNull);
     expect(player.calls, contains('dispose'));
     verify(() => replay.dispose()).called(1);
+  });
+
+  group('downloading', () {
+    Future<void> openSettings(WidgetTester tester) async {
+      await ready(tester);
+      await tester.tap(find.byTooltip('Settings').first);
+      await tester.pumpAndSettle();
+    }
+
+    FakeDownloads downloads({required bool open}) {
+      final store = FakeDownloads();
+      when(() => store.service.isOpenTo(any())).thenAnswer((_) async => open);
+      when(
+        () => store.service.qualities(any()),
+      ).thenAnswer((_) async => const []);
+      return store;
+    }
+
+    testWidgets('its settings offer the download, then the quality', (
+      tester,
+    ) async {
+      await pump(tester, downloads: downloads(open: true));
+      await openSettings(tester);
+      await tester.tap(find.text('Download'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('DOWNLOAD QUALITY'), findsOneWidget);
+      await close(tester);
+    });
+
+    for (final size in const [Size(400, 800), Size(1280, 800)]) {
+      testWidgets('a bar follows the download under the video, '
+          '${size.width.toInt()} wide', (tester) async {
+        final store = downloads(open: true);
+        await pump(tester, downloads: store, size: size);
+        await ready(tester);
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+
+        final item = Observable(
+          downloadFixture(_vod.id, VodDownloadState.downloading, order: 1),
+        );
+        runInAction(() => store.items.add(item));
+        await tester.pump();
+        expect(find.text('Download: 42% · 734.0 MB'), findsOneWidget);
+        expect(
+          tester
+              .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator),
+              )
+              .value,
+          0.42,
+        );
+
+        runInAction(
+          () => item.value = item.value.copyWith(state: VodDownloadState.done),
+        );
+        await tester.pump();
+        expect(find.text('Downloaded, ready to watch offline'), findsOneWidget);
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      });
+    }
+
+    testWidgets('a video closed to the viewer is not offered', (tester) async {
+      await pump(tester, downloads: downloads(open: false));
+      await openSettings(tester);
+
+      expect(find.text('Copy link at current time'), findsOneWidget);
+      expect(find.text('Download'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets(
+      'a downloaded file asks Twitch for no label and no next video',
+      (tester) async {
+        when(
+          () => service.getChannelVideos(login: any(named: 'login')),
+        ).thenThrow(StateError('offline'));
+        await pump(tester, downloads: downloads(open: true), file: '/video.ts');
+        await ready(tester);
+        player.status = VodPlaybackStatus.ended;
+        await tester.pump();
+
+        verifyNever(() => service.getContentLabels(any()));
+        verifyNever(() => service.getChannelVideos(login: any(named: 'login')));
+        expect(starts, [Duration.zero]);
+        await openSettings(tester);
+        expect(find.text('Download'), findsNothing);
+        await close(tester);
+      },
+    );
   });
 
   testWidgets('another player taking focus pauses it; closing resumes it', (
@@ -504,6 +609,31 @@ void main() {
       expect(find.text('Just one second…'), findsNothing);
       expect(starts, hasLength(1));
       verifyNever(() => service.getContentLabels(any()));
+      await close(tester);
+    });
+
+    testWidgets('accepted before a restart: asks only for a new label', (
+      tester,
+    ) async {
+      SavedChannelLabels.accepted.add('42', ['MatureGame']);
+      when(
+        () => service.getContentLabels(any()),
+      ).thenAnswer((_) async => ['MatureGame']);
+      await pump(tester);
+      await ready(tester);
+      expect(find.text('Just one second…'), findsNothing);
+      expect(starts, hasLength(1));
+      await close(tester);
+
+      AcceptedContentWarnings.reset();
+      SavedChannelLabels.reset();
+      SavedChannelLabels.accepted.add('42', ['MatureGame']);
+      when(
+        () => service.getContentLabels(any()),
+      ).thenAnswer((_) async => ['MatureGame', 'Gambling']);
+      await pump(tester);
+      await ready(tester);
+      expect(find.text('Just one second…'), findsOneWidget);
       await close(tester);
     });
 

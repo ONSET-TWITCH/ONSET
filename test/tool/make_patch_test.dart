@@ -10,9 +10,11 @@ void main() {
   tearDown(() => folder.deleteSync(recursive: true));
 
   const code = 'lib/arm64-v8a/libapp.so';
+  const manifest = 'assets/flutter_assets/AssetManifest.bin';
   const base = {
     code: 'old code',
     'classes.dex': 'kotlin',
+    manifest: 'logo@2x logo@3x',
     'assets/flutter_assets/assets/release-notes.md': 'notes',
     'META-INF/CERT.SF': 'signature',
   };
@@ -64,6 +66,7 @@ void main() {
   for (final (what, change) in [
     ('Kotlin code', {'classes.dex': 'new kotlin'}),
     ('an asset', {'assets/flutter_assets/assets/release-notes.md': 'new'}),
+    ('the asset list', {manifest: 'logo@2x icon@3x'}),
     ('a new library', {'lib/arm64-v8a/libnew.so': 'native'}),
   ]) {
     test('refuses a change to $what', () {
@@ -74,6 +77,29 @@ void main() {
       expect(File('${folder.path}/patch.jar').existsSync(), isFalse);
     });
   }
+
+  test('the asset list in another order is not a change', () {
+    final result = run({
+      ...base,
+      code: 'new code',
+      manifest: 'logo@3x logo@2x',
+    });
+
+    expect(result.exitCode, 0, reason: '${result.stdout}');
+    expect(File('${folder.path}/patch.jar').existsSync(), isTrue);
+  });
+
+  test('refuses another order along with a changed file', () {
+    final result = run({
+      ...base,
+      code: 'new code',
+      manifest: 'logo@3x logo@2x',
+      'classes.dex': 'new kotlin',
+    });
+
+    expect(result.exitCode, 1);
+    expect('${result.stdout}', contains('classes.dex'));
+  });
 
   test('refuses a removed file', () {
     final result = run({...base, code: 'new code'}..remove('classes.dex'));

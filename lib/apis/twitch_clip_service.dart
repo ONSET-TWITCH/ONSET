@@ -187,15 +187,16 @@ class TwitchClipService extends BaseApiClient {
         (throw const ClipApiException('Unreadable comments'));
   }
 
-  /// The channel's top 100 clips of [period], in [sort] order.
+  /// The channel's top [first] clips of [period], in [sort] order.
   Future<ClipPage> getChannelClips({
     required String login,
     required ClipPeriod period,
     required ClipSort sort,
+    int first = 100,
   }) async {
     final variables = <String, Object?>{
       'login': login,
-      'first': 100,
+      'first': first,
       'period': period.gqlName,
       'sort': sort.gqlName,
     };

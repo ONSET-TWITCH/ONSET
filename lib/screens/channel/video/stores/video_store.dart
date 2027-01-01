@@ -644,7 +644,8 @@ $kTwitchWebGateShownJs
 
   /// Twitch's own warning in the page: watched on every load, clicked only
   /// once the viewer chose (setting off, channel accepted this session, or
-  /// "Start watching" on our warning: [acceptContentGate]).
+  /// "Start watching" on our warning, now or before a restart:
+  /// [acceptContentGate]).
   late final _contentGate = WebContentGateClicker(
     consent: contentWarningConsented(
       warnMatureContent: settingsStore.warnMatureContent,

@@ -55,11 +55,7 @@ void main() {
   testWidgets('the large card too', (tester) async {
     await pump(
       tester,
-      const LargeStreamCard(
-        streamInfo: _stream,
-        showThumbnail: true,
-        watchStreak: 12,
-      ),
+      const LargeStreamCard(streamInfo: _stream, watchStreak: 12),
     );
 
     // On the hero, in its pill beside the channel.

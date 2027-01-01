@@ -55,27 +55,29 @@ void main() {
     expect(again.mustShowBeforeChatting, isTrue);
   });
 
-  test('nothing to show when not logged in, without rules or before load',
-      () async {
-    when(() => service.getRules('71092938')).thenAnswer((_) async => _rules);
-    final rules = store();
-    expect(rules.mustShowBeforeChatting, isFalse);
-    await rules.load();
-    viewer = null;
-    expect(rules.mustShowBeforeChatting, isFalse);
+  test(
+    'nothing to show when not logged in, without rules or before load',
+    () async {
+      when(() => service.getRules('71092938')).thenAnswer((_) async => _rules);
+      final rules = store();
+      expect(rules.mustShowBeforeChatting, isFalse);
+      await rules.load();
+      viewer = null;
+      expect(rules.mustShowBeforeChatting, isFalse);
 
-    when(() => service.getRules('71092938')).thenAnswer(
-      (_) async => const ChatRules(
-        channelId: '71092938',
-        channelName: 'xQc',
-        rules: [],
-      ),
-    );
-    viewer = '999';
-    final none = store();
-    await none.load();
-    expect(none.mustShowBeforeChatting, isFalse);
-  });
+      when(() => service.getRules('71092938')).thenAnswer(
+        (_) async => const ChatRules(
+          channelId: '71092938',
+          channelName: 'xQc',
+          rules: [],
+        ),
+      );
+      viewer = '999';
+      final none = store();
+      await none.load();
+      expect(none.mustShowBeforeChatting, isFalse);
+    },
+  );
 
   test('a failing query shows nothing and is asked once', () async {
     when(() => service.getRules(any())).thenThrow(Exception('integrity'));
@@ -118,45 +120,19 @@ void main() {
     expect(focus.hasFocus, isTrue);
   });
 
-  testWidgets('closing the sheet without accepting asks again next time', (
-    tester,
-  ) async {
-    when(() => service.getRules('71092938')).thenAnswer((_) async => _rules);
-    final rules = store();
-    await tester.runAsync(rules.load);
-    final focus = FocusNode();
-    addTearDown(focus.dispose);
-    rules.attach(focus);
-    addTearDown(rules.dispose);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Focus(focusNode: focus, child: const SizedBox()),
-      ),
-    );
+  test(
+    'sending without the input focused is gated too (emote picker)',
+    () async {
+      when(() => service.getRules('71092938')).thenAnswer((_) async => _rules);
+      final rules = store();
+      await rules.load();
 
-    focus.requestFocus();
-    await tester.pump();
-    rules.dismissPrompt();
-    expect(rules.prompting, isFalse);
+      expect(rules.gate(), isTrue);
+      expect(rules.prompting, isTrue);
 
-    focus.requestFocus();
-    await tester.pump();
-    expect(focus.hasFocus, isFalse);
-    expect(rules.prompting, isTrue);
-  });
-
-  test('sending without the input focused is gated too (emote picker)', () async {
-    when(() => service.getRules('71092938')).thenAnswer((_) async => _rules);
-    final rules = store();
-    await rules.load();
-
-    expect(rules.gate(), isTrue);
-    expect(rules.prompting, isTrue);
-
-    await rules.accept();
-    expect(rules.gate(), isFalse);
-    expect(rules.prompting, isFalse);
-  });
+      await rules.accept();
+      expect(rules.gate(), isFalse);
+      expect(rules.prompting, isFalse);
+    },
+  );
 }
-

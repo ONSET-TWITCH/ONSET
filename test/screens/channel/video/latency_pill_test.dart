@@ -5,11 +5,14 @@ import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/channel/video/latency_pill.dart';
 import 'package:onset/screens/channel/video/player_controller.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
+import 'package:onset/screens/channel/video/stores/video_store.dart';
 
 import '../../../helpers/fake_player.dart';
 import '../../../helpers/fake_rewind.dart';
 
 class MockIvsVideoStore extends Mock implements IvsVideoStore {}
+
+class MockVideoStore extends Mock implements VideoStore {}
 
 void main() {
   Future<void> pump(WidgetTester tester, PlayerController store) =>
@@ -124,5 +127,23 @@ void main() {
     );
 
     expect(rewound, greaterThan(live));
+  });
+
+  testWidgets('the web player says so, in the room kept for it', (
+    tester,
+  ) async {
+    final web = MockVideoStore();
+    when(() => web.latency).thenReturn('8.2s');
+    await pump(tester, web);
+    expect(find.text('Web · 8.2s'), findsOneWidget);
+    final pill = tester.element(find.byType(LatencyPill));
+    expect(
+      LatencyPill.slotWidth(pill, web: true),
+      greaterThan(LatencyPill.slotWidth(pill)),
+    );
+    expect(
+      tester.getSize(find.byType(LatencyPill)).width,
+      lessThanOrEqualTo(LatencyPill.slotWidth(pill, web: true)),
+    );
   });
 }

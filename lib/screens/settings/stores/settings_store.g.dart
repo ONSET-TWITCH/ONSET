@@ -17,9 +17,37 @@ SettingsStore _$SettingsStoreFromJson(
       ) ??
       ThemeType.system
   ..accentColor = (json['accentColor'] as num?)?.toInt() ?? 4291362621
+  ..darkBackground = (json['darkBackground'] as num?)?.toInt() ?? 4278848010
   ..festiveEffects = json['festiveEffects'] as bool? ?? true
-  ..showThumbnails = json['showThumbnails'] as bool? ?? true
-  ..largeStreamCard = json['largeStreamCard'] as bool? ?? false
+  ..thumbnailSize =
+      $enumDecodeNullable(
+        _$ThumbnailSizeEnumMap,
+        _SettingsStoreBase._readThumbnailSize(json, 'thumbnailSize'),
+        unknownValue: ThumbnailSize.medium,
+      ) ??
+      ThumbnailSize.medium
+  ..continueWatchingPlace =
+      $enumDecodeNullable(
+        _$ContinueWatchingPlaceEnumMap,
+        json['continueWatchingPlace'],
+        unknownValue: ContinueWatchingPlace.top,
+      ) ??
+      ContinueWatchingPlace.top
+  ..hiddenHomeSections =
+      (json['hiddenHomeSections'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      []
+  ..compactHeader = json['compactHeader'] as bool? ?? false
+  ..followedClipsFirst = json['followedClipsFirst'] as bool? ?? true
+  ..showWhatsNew = json['showWhatsNew'] as bool? ?? true
+  ..updateNotice =
+      $enumDecodeNullable(
+        _$UpdateNoticeEnumMap,
+        json['updateNotice'],
+        unknownValue: UpdateNotice.offer,
+      ) ??
+      UpdateNotice.offer
   ..startTab =
       $enumDecodeNullable(
         _$HomeTabEnumMap,
@@ -159,9 +187,11 @@ SettingsStore _$SettingsStoreFromJson(
         unknownValue: VodAutoplay.always,
       ) ??
       VodAutoplay.always
+  ..downloadOnMobileData = json['downloadOnMobileData'] as bool? ?? false
   ..showOverlay = json['showOverlay'] as bool? ?? true
   ..toggleableOverlay = json['toggleableOverlay'] as bool? ?? false
   ..showLatency = json['showLatency'] as bool? ?? true
+  ..landscapeSwipes = json['landscapeSwipes'] as bool? ?? true
   ..badgeScale = (json['badgeScale'] as num?)?.toDouble() ?? 1.0
   ..emoteScale = (json['emoteScale'] as num?)?.toDouble() ?? 1.0
   ..messageScale = (json['messageScale'] as num?)?.toDouble() ?? 1.0
@@ -300,9 +330,16 @@ Map<String, dynamic> _$SettingsStoreToJson(
 ) => <String, dynamic>{
   'themeType': _$ThemeTypeEnumMap[instance.themeType]!,
   'accentColor': instance.accentColor,
+  'darkBackground': instance.darkBackground,
   'festiveEffects': instance.festiveEffects,
-  'showThumbnails': instance.showThumbnails,
-  'largeStreamCard': instance.largeStreamCard,
+  'thumbnailSize': _$ThumbnailSizeEnumMap[instance.thumbnailSize]!,
+  'continueWatchingPlace':
+      _$ContinueWatchingPlaceEnumMap[instance.continueWatchingPlace]!,
+  'hiddenHomeSections': instance.hiddenHomeSections,
+  'compactHeader': instance.compactHeader,
+  'followedClipsFirst': instance.followedClipsFirst,
+  'showWhatsNew': instance.showWhatsNew,
+  'updateNotice': _$UpdateNoticeEnumMap[instance.updateNotice]!,
   'startTab': _$HomeTabEnumMap[instance.startTab]!,
   'followedSort': _$FollowedSortEnumMap[instance.followedSort]!,
   'streamLanguage': instance.streamLanguage,
@@ -351,9 +388,11 @@ Map<String, dynamic> _$SettingsStoreToJson(
   'bufferProfile': _$BufferProfileEnumMap[instance.bufferProfile]!,
   'autoLatency': instance.autoLatency,
   'vodAutoplay': _$VodAutoplayEnumMap[instance.vodAutoplay]!,
+  'downloadOnMobileData': instance.downloadOnMobileData,
   'showOverlay': instance.showOverlay,
   'toggleableOverlay': instance.toggleableOverlay,
   'showLatency': instance.showLatency,
+  'landscapeSwipes': instance.landscapeSwipes,
   'badgeScale': instance.badgeScale,
   'emoteScale': instance.emoteScale,
   'messageScale': instance.messageScale,
@@ -442,6 +481,25 @@ const _$ThemeTypeEnumMap = {
   ThemeType.system: 'system',
   ThemeType.light: 'light',
   ThemeType.dark: 'dark',
+};
+
+const _$ThumbnailSizeEnumMap = {
+  ThumbnailSize.none: 'none',
+  ThumbnailSize.small: 'small',
+  ThumbnailSize.medium: 'medium',
+  ThumbnailSize.large: 'large',
+};
+
+const _$ContinueWatchingPlaceEnumMap = {
+  ContinueWatchingPlace.top: 'top',
+  ContinueWatchingPlace.belowLive: 'belowLive',
+  ContinueWatchingPlace.hidden: 'hidden',
+};
+
+const _$UpdateNoticeEnumMap = {
+  UpdateNotice.offer: 'offer',
+  UpdateNotice.badge: 'badge',
+  UpdateNotice.off: 'off',
 };
 
 const _$HomeTabEnumMap = {
@@ -606,6 +664,24 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     });
   }
 
+  late final _$darkBackgroundAtom = Atom(
+    name: '_SettingsStoreBase.darkBackground',
+    context: context,
+  );
+
+  @override
+  int get darkBackground {
+    _$darkBackgroundAtom.reportRead();
+    return super.darkBackground;
+  }
+
+  @override
+  set darkBackground(int value) {
+    _$darkBackgroundAtom.reportWrite(value, super.darkBackground, () {
+      super.darkBackground = value;
+    });
+  }
+
   late final _$festiveEffectsAtom = Atom(
     name: '_SettingsStoreBase.festiveEffects',
     context: context,
@@ -624,39 +700,133 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     });
   }
 
-  late final _$showThumbnailsAtom = Atom(
-    name: '_SettingsStoreBase.showThumbnails',
+  late final _$thumbnailSizeAtom = Atom(
+    name: '_SettingsStoreBase.thumbnailSize',
     context: context,
   );
 
   @override
-  bool get showThumbnails {
-    _$showThumbnailsAtom.reportRead();
-    return super.showThumbnails;
+  ThumbnailSize get thumbnailSize {
+    _$thumbnailSizeAtom.reportRead();
+    return super.thumbnailSize;
   }
 
   @override
-  set showThumbnails(bool value) {
-    _$showThumbnailsAtom.reportWrite(value, super.showThumbnails, () {
-      super.showThumbnails = value;
+  set thumbnailSize(ThumbnailSize value) {
+    _$thumbnailSizeAtom.reportWrite(value, super.thumbnailSize, () {
+      super.thumbnailSize = value;
     });
   }
 
-  late final _$largeStreamCardAtom = Atom(
-    name: '_SettingsStoreBase.largeStreamCard',
+  late final _$continueWatchingPlaceAtom = Atom(
+    name: '_SettingsStoreBase.continueWatchingPlace',
     context: context,
   );
 
   @override
-  bool get largeStreamCard {
-    _$largeStreamCardAtom.reportRead();
-    return super.largeStreamCard;
+  ContinueWatchingPlace get continueWatchingPlace {
+    _$continueWatchingPlaceAtom.reportRead();
+    return super.continueWatchingPlace;
   }
 
   @override
-  set largeStreamCard(bool value) {
-    _$largeStreamCardAtom.reportWrite(value, super.largeStreamCard, () {
-      super.largeStreamCard = value;
+  set continueWatchingPlace(ContinueWatchingPlace value) {
+    _$continueWatchingPlaceAtom.reportWrite(
+      value,
+      super.continueWatchingPlace,
+      () {
+        super.continueWatchingPlace = value;
+      },
+    );
+  }
+
+  late final _$hiddenHomeSectionsAtom = Atom(
+    name: '_SettingsStoreBase.hiddenHomeSections',
+    context: context,
+  );
+
+  @override
+  List<String> get hiddenHomeSections {
+    _$hiddenHomeSectionsAtom.reportRead();
+    return super.hiddenHomeSections;
+  }
+
+  @override
+  set hiddenHomeSections(List<String> value) {
+    _$hiddenHomeSectionsAtom.reportWrite(value, super.hiddenHomeSections, () {
+      super.hiddenHomeSections = value;
+    });
+  }
+
+  late final _$compactHeaderAtom = Atom(
+    name: '_SettingsStoreBase.compactHeader',
+    context: context,
+  );
+
+  @override
+  bool get compactHeader {
+    _$compactHeaderAtom.reportRead();
+    return super.compactHeader;
+  }
+
+  @override
+  set compactHeader(bool value) {
+    _$compactHeaderAtom.reportWrite(value, super.compactHeader, () {
+      super.compactHeader = value;
+    });
+  }
+
+  late final _$followedClipsFirstAtom = Atom(
+    name: '_SettingsStoreBase.followedClipsFirst',
+    context: context,
+  );
+
+  @override
+  bool get followedClipsFirst {
+    _$followedClipsFirstAtom.reportRead();
+    return super.followedClipsFirst;
+  }
+
+  @override
+  set followedClipsFirst(bool value) {
+    _$followedClipsFirstAtom.reportWrite(value, super.followedClipsFirst, () {
+      super.followedClipsFirst = value;
+    });
+  }
+
+  late final _$showWhatsNewAtom = Atom(
+    name: '_SettingsStoreBase.showWhatsNew',
+    context: context,
+  );
+
+  @override
+  bool get showWhatsNew {
+    _$showWhatsNewAtom.reportRead();
+    return super.showWhatsNew;
+  }
+
+  @override
+  set showWhatsNew(bool value) {
+    _$showWhatsNewAtom.reportWrite(value, super.showWhatsNew, () {
+      super.showWhatsNew = value;
+    });
+  }
+
+  late final _$updateNoticeAtom = Atom(
+    name: '_SettingsStoreBase.updateNotice',
+    context: context,
+  );
+
+  @override
+  UpdateNotice get updateNotice {
+    _$updateNoticeAtom.reportRead();
+    return super.updateNotice;
+  }
+
+  @override
+  set updateNotice(UpdateNotice value) {
+    _$updateNoticeAtom.reportWrite(value, super.updateNotice, () {
+      super.updateNotice = value;
     });
   }
 
@@ -1576,6 +1746,28 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     });
   }
 
+  late final _$downloadOnMobileDataAtom = Atom(
+    name: '_SettingsStoreBase.downloadOnMobileData',
+    context: context,
+  );
+
+  @override
+  bool get downloadOnMobileData {
+    _$downloadOnMobileDataAtom.reportRead();
+    return super.downloadOnMobileData;
+  }
+
+  @override
+  set downloadOnMobileData(bool value) {
+    _$downloadOnMobileDataAtom.reportWrite(
+      value,
+      super.downloadOnMobileData,
+      () {
+        super.downloadOnMobileData = value;
+      },
+    );
+  }
+
   late final _$showOverlayAtom = Atom(
     name: '_SettingsStoreBase.showOverlay',
     context: context,
@@ -1627,6 +1819,24 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
   set showLatency(bool value) {
     _$showLatencyAtom.reportWrite(value, super.showLatency, () {
       super.showLatency = value;
+    });
+  }
+
+  late final _$landscapeSwipesAtom = Atom(
+    name: '_SettingsStoreBase.landscapeSwipes',
+    context: context,
+  );
+
+  @override
+  bool get landscapeSwipes {
+    _$landscapeSwipesAtom.reportRead();
+    return super.landscapeSwipes;
+  }
+
+  @override
+  set landscapeSwipes(bool value) {
+    _$landscapeSwipesAtom.reportWrite(value, super.landscapeSwipes, () {
+      super.landscapeSwipes = value;
     });
   }
 
@@ -3146,6 +3356,18 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
   );
 
   @override
+  void showHomeSection(HomeSection section, {required bool shown}) {
+    final _$actionInfo = _$_SettingsStoreBaseActionController.startAction(
+      name: '_SettingsStoreBase.showHomeSection',
+    );
+    try {
+      return super.showHomeSection(section, shown: shown);
+    } finally {
+      _$_SettingsStoreBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void markFeatureSeen(String id) {
     final _$actionInfo = _$_SettingsStoreBaseActionController.startAction(
       name: '_SettingsStoreBase.markFeatureSeen',
@@ -3318,9 +3540,15 @@ mixin _$SettingsStore on _SettingsStoreBase, Store {
     return '''
 themeType: ${themeType},
 accentColor: ${accentColor},
+darkBackground: ${darkBackground},
 festiveEffects: ${festiveEffects},
-showThumbnails: ${showThumbnails},
-largeStreamCard: ${largeStreamCard},
+thumbnailSize: ${thumbnailSize},
+continueWatchingPlace: ${continueWatchingPlace},
+hiddenHomeSections: ${hiddenHomeSections},
+compactHeader: ${compactHeader},
+followedClipsFirst: ${followedClipsFirst},
+showWhatsNew: ${showWhatsNew},
+updateNotice: ${updateNotice},
 startTab: ${startTab},
 followedSort: ${followedSort},
 streamLanguage: ${streamLanguage},
@@ -3369,9 +3597,11 @@ liveCatchUpMode: ${liveCatchUpMode},
 bufferProfile: ${bufferProfile},
 autoLatency: ${autoLatency},
 vodAutoplay: ${vodAutoplay},
+downloadOnMobileData: ${downloadOnMobileData},
 showOverlay: ${showOverlay},
 toggleableOverlay: ${toggleableOverlay},
 showLatency: ${showLatency},
+landscapeSwipes: ${landscapeSwipes},
 badgeScale: ${badgeScale},
 emoteScale: ${emoteScale},
 messageScale: ${messageScale},

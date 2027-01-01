@@ -19,6 +19,8 @@ const _sameInBothLanguages = {
   'blockReasonSpam': '"Spam" is the French word too.',
   'vodSeekValueChapter': 'Two placeholders joined by a comma.',
   'chatUserCardCounts': 'Two placeholders joined by a middle dot.',
+  'settingsDarkBackgroundStandard': '"Standard" is the French word too.',
+  'latencyPillWeb': '"Web" is the French word too; the latency follows.',
   'goalOrdinal': 'Two numbers joined by a slash.',
   'liveRewindBehind': 'A minus sign before a time.',
   'profileTabCollections': '"Collections" is the French word too.',

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -104,6 +105,7 @@ class VideoCardLayout extends StatelessWidget {
     this.sidePadding = 16,
     this.tile = false,
     this.semanticsLabel,
+    this.thumbnailFile,
   });
 
   /// The card's sides (before the window's insets): none in a column that
@@ -112,6 +114,7 @@ class VideoCardLayout extends StatelessWidget {
 
   /// Null when there is no usable image yet ([fallback] is shown).
   final String? thumbnailUrl;
+  final File? thumbnailFile;
   final VideoCardFallback fallback;
 
   /// Bottom-right chip ("1:02:05", "0:30").
@@ -193,6 +196,7 @@ class VideoCardLayout extends StatelessWidget {
               width: width,
               child: _VideoPicture(
                 url: thumbnailUrl,
+                file: thumbnailFile,
                 fallback: fallback,
                 lengthLabel: lengthLabel,
                 chips: topChips,
@@ -221,6 +225,7 @@ class VideoCardLayout extends StatelessWidget {
       children: [
         _VideoPicture(
           url: thumbnailUrl,
+          file: thumbnailFile,
           fallback: fallback,
           lengthLabel: lengthLabel,
           chips: topChips,
@@ -316,6 +321,7 @@ class VideoCardLayout extends StatelessWidget {
 class _VideoPicture extends StatelessWidget {
   const _VideoPicture({
     required this.url,
+    required this.file,
     required this.fallback,
     required this.lengthLabel,
     required this.chips,
@@ -325,6 +331,7 @@ class _VideoPicture extends StatelessWidget {
   });
 
   final String? url;
+  final File? file;
   final VideoCardFallback fallback;
   final String lengthLabel;
   final List<Widget> chips;
@@ -368,7 +375,20 @@ class _VideoPicture extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 ColoredBox(color: colors.well),
-                if (url == null)
+                if (file case final file?)
+                  LayoutBuilder(
+                    builder: (context, constraints) => Image.file(
+                      file,
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                      cacheWidth: imagePixelWidth(
+                        constraints.maxWidth,
+                        MediaQuery.devicePixelRatioOf(context),
+                      ),
+                      errorBuilder: (_, _, _) => placeholder,
+                    ),
+                  )
+                else if (url == null)
                   placeholder
                 else
                   Semantics(

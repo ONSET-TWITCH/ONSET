@@ -38,11 +38,11 @@ abstract class _SettingsStoreBase with Store {
   /// (`0xff9146ff`). Users who already picked a colour
   /// keep it — this only applies to fresh installs and to a settings reset.
   static const defaultAccentColor = 0xffc8ff3d;
+  static const defaultDarkBackground = 0xff0a0a0a;
   static const defaultFestiveEffects = true;
 
   // Stream card defaults
-  static const defaultShowThumbnails = true;
-  static const defaultLargeStreamCard = false;
+  static const defaultThumbnailSize = ThumbnailSize.medium;
 
   // Browse defaults ('' is every language)
   static const defaultStreamLanguage = '';
@@ -69,18 +69,77 @@ abstract class _SettingsStoreBase with Store {
   @observable
   var accentColor = defaultAccentColor;
 
+  @JsonKey(defaultValue: defaultDarkBackground)
+  @observable
+  var darkBackground = defaultDarkBackground;
+
   @JsonKey(defaultValue: defaultFestiveEffects)
   @observable
   var festiveEffects = defaultFestiveEffects;
 
   // Stream card options
-  @JsonKey(defaultValue: defaultShowThumbnails)
+  @JsonKey(
+    readValue: _readThumbnailSize,
+    defaultValue: defaultThumbnailSize,
+    unknownEnumValue: defaultThumbnailSize,
+  )
   @observable
-  var showThumbnails = defaultShowThumbnails;
+  var thumbnailSize = defaultThumbnailSize;
 
-  @JsonKey(defaultValue: defaultLargeStreamCard)
+  static Object? _readThumbnailSize(Map<dynamic, dynamic> json, String key) =>
+      json[key] ??
+      switch ((json['showThumbnails'], json['largeStreamCard'])) {
+        (false, _) => ThumbnailSize.none.name,
+        (_, true) => ThumbnailSize.large.name,
+        _ => null,
+      };
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  bool get showThumbnails => thumbnailSize != ThumbnailSize.none;
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  bool get largeStreamCard => thumbnailSize == ThumbnailSize.large;
+
+  @JsonKey(
+    defaultValue: ContinueWatchingPlace.top,
+    unknownEnumValue: ContinueWatchingPlace.top,
+  )
   @observable
-  var largeStreamCard = defaultLargeStreamCard;
+  var continueWatchingPlace = ContinueWatchingPlace.top;
+
+  @JsonKey(defaultValue: <String>[])
+  @observable
+  var hiddenHomeSections = <String>[];
+
+  bool showsHomeSection(HomeSection section) =>
+      !hiddenHomeSections.contains(section.name);
+
+  @action
+  void showHomeSection(HomeSection section, {required bool shown}) =>
+      hiddenHomeSections = [
+        for (final name in hiddenHomeSections)
+          if (name != section.name) name,
+        if (!shown) section.name,
+      ];
+
+  @JsonKey(defaultValue: false)
+  @observable
+  var compactHeader = false;
+
+  @JsonKey(defaultValue: true)
+  @observable
+  var followedClipsFirst = true;
+
+  @JsonKey(defaultValue: true)
+  @observable
+  var showWhatsNew = true;
+
+  @JsonKey(
+    defaultValue: UpdateNotice.offer,
+    unknownEnumValue: UpdateNotice.offer,
+  )
+  @observable
+  var updateNotice = UpdateNotice.offer;
 
   /// The tab the app opens on (Following falls back to Live when logged
   /// out). Values saved before the navigation shell ('top', 'search') are
@@ -267,8 +326,12 @@ abstract class _SettingsStoreBase with Store {
     accentColor = defaultAccentColor;
     festiveEffects = defaultFestiveEffects;
 
-    largeStreamCard = defaultLargeStreamCard;
-    showThumbnails = defaultShowThumbnails;
+    darkBackground = defaultDarkBackground;
+    thumbnailSize = defaultThumbnailSize;
+    continueWatchingPlace = ContinueWatchingPlace.top;
+    hiddenHomeSections = [];
+    compactHeader = false;
+    followedClipsFirst = true;
 
     streamLanguage = defaultStreamLanguage;
     hiddenContentLabels = defaultHiddenContentLabels;
@@ -314,6 +377,7 @@ abstract class _SettingsStoreBase with Store {
   static const defaultShowOverlay = true;
   static const defaultToggleableOverlay = false;
   static const defaultShowLatency = true;
+  static const defaultLandscapeSwipes = true;
 
   // Player options
   @JsonKey(name: 'showVideo', defaultValue: defaultShowVideo)
@@ -449,6 +513,10 @@ abstract class _SettingsStoreBase with Store {
   @observable
   var vodAutoplay = defaultVodAutoplay;
 
+  @JsonKey(defaultValue: false)
+  @observable
+  var downloadOnMobileData = false;
+
   // Overlay options
   @JsonKey(defaultValue: defaultShowOverlay)
   @observable
@@ -461,6 +529,10 @@ abstract class _SettingsStoreBase with Store {
   @JsonKey(defaultValue: defaultShowLatency)
   @observable
   var showLatency = defaultShowLatency;
+
+  @JsonKey(defaultValue: defaultLandscapeSwipes)
+  @observable
+  var landscapeSwipes = defaultLandscapeSwipes;
 
   @action
   void resetVideoSettings() {
@@ -484,10 +556,12 @@ abstract class _SettingsStoreBase with Store {
     bufferProfile = defaultBufferProfile;
     autoLatency = defaultAutoLatency;
     vodAutoplay = defaultVodAutoplay;
+    downloadOnMobileData = false;
 
     showOverlay = defaultShowOverlay;
     toggleableOverlay = defaultToggleableOverlay;
     showLatency = defaultShowLatency;
+    landscapeSwipes = defaultLandscapeSwipes;
 
     dataSaver = false;
     streamPreviews = true;
@@ -1109,6 +1183,8 @@ abstract class _SettingsStoreBase with Store {
 
   @action
   void resetOtherSettings() {
+    showWhatsNew = true;
+    updateNotice = UpdateNotice.offer;
     shareCrashLogsAndAnalytics = defaultShareCrashLogsAndAnalytics;
     telemetryConsentVersion = kTelemetryConsentVersion;
   }
@@ -1219,6 +1295,14 @@ enum HomeTab {
 enum FollowedSort { viewers, recent, name, category, recommended }
 
 enum ClipDiscovery { all, featured }
+
+enum ThumbnailSize { none, small, medium, large }
+
+enum ContinueWatchingPlace { top, belowLive, hidden }
+
+enum HomeSection { live, clips, filters, tags, videos, categories, offline }
+
+enum UpdateNotice { offer, badge, off }
 
 enum TimestampType { disabled, twelve, twentyFour }
 

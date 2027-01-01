@@ -327,15 +327,10 @@ void main() {
       'never forced', () {
     expect(
       code,
-      contains(
-        '_latestBroadcast=null);_offerLiveOverReplay();return;',
-      ),
+      contains('_latestBroadcast=null);_offerLiveOverReplay();return;'),
     );
     expect(code, contains('whenComplete(()=>_replayOpened=false)'));
-    expect(
-      code,
-      contains('if(!_replayOpened||route==null||!mounted)return;'),
-    );
+    expect(code, contains('if(!_replayOpened||route==null||!mounted)return;'));
     expect(code, contains('popUntil((other)=>other==route)'));
   });
 
@@ -354,6 +349,55 @@ void main() {
     expect(end, greaterThan(start));
     expect(code.substring(start, end), isNot(contains('setState(')));
     expect(code, contains('animation:_pipDrag,'));
+  });
+
+  test('the PiP swipe leaves the status bar and quick brushes alone', () {
+    expect(code, contains('onPanDown:_handlePipDragDown,'));
+    expect(code, contains('if(_pipDragFromEdge||_videoStore.isInPipMode||'));
+    expect(
+      code,
+      contains(
+        'if(pipDragCommits(distance:_pipDragDistance,'
+        'velocity:details.velocity.pixelsPerSecond.dy,)){',
+      ),
+    );
+  });
+
+  test('landscape swipes: over the video only, under the setting, switching '
+      'like the drawer', () {
+    expect(count('PlayerSwipeLayer('), 1);
+    expect(
+      code,
+      contains(
+        'finalswipes=context.isLandscape?Observer(builder:(context)=>'
+        'settingsStore.landscapeSwipes&&'
+        '!settingsStore.landscapeForceVerticalChat?PlayerSwipeLayer(',
+      ),
+    );
+    expect(
+      code,
+      contains('Navigator.of(context,).pushReplacement(streamRoute(stream)),'),
+    );
+    expect(
+      _code(
+        File(
+          'lib/screens/channel/followed_channels_drawer.dart',
+        ).readAsStringSync(),
+      ),
+      contains('navigator.pushReplacement(streamRoute(stream));'),
+    );
+  });
+
+  test('the brightness goes back in portrait, in PiP and on leaving', () {
+    expect(
+      code,
+      contains('if(context.isPortrait){_levels.releaseBrightness();}'),
+    );
+    expect(
+      code,
+      contains('_eventsStore.clearCelebration();_levels.releaseBrightness();'),
+    );
+    expect(code, contains('_levels.dispose();'));
   });
 
   test('the overlay chat is built in full screen only', () {

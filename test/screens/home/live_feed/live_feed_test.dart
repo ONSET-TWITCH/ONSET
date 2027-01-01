@@ -14,6 +14,7 @@ import 'package:onset/models/stream.dart';
 import 'package:onset/models/user.dart';
 import 'package:onset/screens/channel/chat/stores/chat_tabs_store.dart';
 import 'package:onset/screens/channel/video/content_warning_gate.dart';
+import 'package:onset/screens/channel/video/saved_channel_labels.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
 import 'package:onset/screens/home/live_feed/live_feed.dart';
 import 'package:onset/screens/home/live_feed/live_preview.dart';
@@ -165,9 +166,11 @@ void main() {
       },
     );
     AcceptedContentWarnings.reset();
+    SavedChannelLabels.reset();
   });
 
   tearDown(AcceptedContentWarnings.reset);
+  tearDown(SavedChannelLabels.reset);
 
   late LiveFeedStore store;
   late PageController controller;
@@ -421,6 +424,7 @@ void main() {
       await close(tester);
 
       AcceptedContentWarnings.reset();
+      SavedChannelLabels.reset();
       log.clear();
       settings.warnMatureContent = false;
       await pump(tester);
@@ -864,7 +868,7 @@ void main() {
   testWidgets('thumbnails off: no picture, no preview unless asked', (
     tester,
   ) async {
-    settings.showThumbnails = false;
+    settings.thumbnailSize = ThumbnailSize.none;
     await pump(tester);
 
     expect(find.byType(StreamThumbnail), findsNothing);

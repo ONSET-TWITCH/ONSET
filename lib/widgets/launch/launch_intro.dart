@@ -765,6 +765,7 @@ class _IntroFrame extends StatelessWidget {
                 child: OnsetMarkTile(
                   radius: radius,
                   drawnSize: _tile * tileScale,
+                  accentShare: flight,
                   markOpacity: markIn,
                   markScale: 0.6 + 0.4 * markIn,
                   glow: [

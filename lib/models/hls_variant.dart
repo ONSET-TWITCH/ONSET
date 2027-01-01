@@ -8,7 +8,9 @@ class HlsVariant {
   /// URL of this variant's media playlist.
   final String url;
 
-  const HlsVariant({required this.name, required this.url});
+  final int? bandwidth;
+
+  const HlsVariant({required this.name, required this.url, this.bandwidth});
 
   /// Parses a Twitch HLS master playlist into an ordered list of variants.
   ///
@@ -26,13 +28,21 @@ class HlsVariant {
 
     final variants = <HlsVariant>[];
     String? pendingName;
+    int? bandwidth;
 
     for (final line in lines) {
       if (line.startsWith('#EXT-X-MEDIA:')) {
         final match = RegExp(r'NAME="([^"]*)"').firstMatch(line);
         pendingName = match?.group(1);
+        bandwidth = null;
+      } else if (line.startsWith('#EXT-X-STREAM-INF:')) {
+        bandwidth = int.tryParse(
+          RegExp(r'[:,]BANDWIDTH=(\d+)').firstMatch(line)?.group(1) ?? '',
+        );
       } else if (!line.startsWith('#') && pendingName != null) {
-        variants.add(HlsVariant(name: pendingName, url: line));
+        variants.add(
+          HlsVariant(name: pendingName, url: line, bandwidth: bandwidth),
+        );
         pendingName = null;
       }
     }

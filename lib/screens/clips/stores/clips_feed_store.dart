@@ -14,6 +14,7 @@ abstract class ClipsFeedStoreBase with Store {
     required this.clipService,
     this.language = '',
     this.maxClips = 200,
+    this.followedLogins,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -40,6 +41,38 @@ abstract class ClipsFeedStoreBase with Store {
 
   /// The browse language ('' for all), like the top streams.
   final String language;
+
+  final Future<List<String>> Function()? followedLogins;
+
+  static const followedChannels = 8;
+  static const clipsPerChannel = 3;
+  static const followedTimeout = Duration(seconds: 4);
+
+  Future<List<Clip>> _followedClips() async {
+    final logins = followedLogins;
+    if (logins == null) return const [];
+    try {
+      final pages = await Future.wait([
+        for (final login in (await logins().timeout(
+          followedTimeout,
+        )).take(followedChannels))
+          clipService
+              .getChannelClips(
+                login: login,
+                period: ClipPeriod.lastWeek,
+                sort: ClipSort.top,
+                first: clipsPerChannel,
+              )
+              .timeout(followedTimeout)
+              .then((page) => page.items, onError: (_) => const <Clip>[]),
+      ]);
+      return [for (final page in pages) ...page.take(clipsPerChannel)]
+        ..sort((a, b) => b.viewCount.compareTo(a.viewCount));
+    } catch (e) {
+      debugPrint('Followed clips unavailable: ${e.runtimeType}');
+      return const [];
+    }
+  }
 
   /// Where the feed ends, so memory stays bounded.
   final int maxClips;
@@ -96,9 +129,12 @@ abstract class ClipsFeedStoreBase with Store {
     _loading = true;
     _error = null;
     try {
-      final page = await clipService.getTopClips(language: language);
+      final (page, followed) = await (
+        clipService.getTopClips(language: language),
+        _followedClips(),
+      ).wait;
       runInAction(() {
-        _clips = ObservableList<Clip>();
+        _clips = ObservableList<Clip>.of(followed.take(maxClips));
         position = 0;
         _endedOnError = false;
         _leftAt = null;

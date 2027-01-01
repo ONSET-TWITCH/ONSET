@@ -98,16 +98,6 @@ void main() {
         expect(reminder.channelId, 'schedule_reminders');
         expect(reminder.channelName, reminders);
         expect(reminder.channelDescription, l.notifChannelRemindersDescription);
-        // Posted with `update`: an existing channel takes the new name and
-        // description (the default only creates a missing channel, so the
-        // first language would stay in the system's settings forever).
-        for (final details in [go, mention, reminder]) {
-          expect(
-            details.channelAction,
-            AndroidNotificationChannelAction.update,
-            reason: details.channelId,
-          );
-        }
       }
       // The English channels keep their words.
       expect(

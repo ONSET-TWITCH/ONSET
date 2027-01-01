@@ -40,10 +40,7 @@ void main() {
 
   for (final (name, card) in [
     ('stream card', const StreamCard(streamInfo: _stream, showThumbnail: true)),
-    (
-      'large stream card',
-      const LargeStreamCard(streamInfo: _stream, showThumbnail: true),
-    ),
+    ('large stream card', const LargeStreamCard(streamInfo: _stream)),
   ]) {
     testWidgets('pressing a $name preloads its token', (tester) async {
       await tester.pumpWidget(

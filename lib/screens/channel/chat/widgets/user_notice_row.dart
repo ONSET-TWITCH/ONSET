@@ -225,7 +225,7 @@ class UserNoticeRow extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Color.alphaBlend(
       sponsor.withValues(alpha: dark ? 0.10 : 0.08),
-      dark ? OnsetTokens.backgroundDark : OnsetTokens.backgroundLight,
+      Theme.of(context).scaffoldBackgroundColor,
     );
   }
 

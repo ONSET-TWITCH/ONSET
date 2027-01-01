@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:ui' show FlutterView;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/widgets/launch/onset_vector_mark.dart';
 
-/// The ONSET mark: the app icon (`assets/icons/icon_onset.png`, "ON" with
+/// The ONSET mark, in the viewer's accent once they picked one (drawn by
+/// [OnsetVectorMark]) and otherwise the app icon (`assets/icons/icon_onset.png`, "ON" with
 /// its rays and dot on the lime halftone) in a rounded tile, as the launch
 /// intro, the headers, the onboarding, the release notes and the update
 /// prompt show it.
@@ -28,6 +30,11 @@ abstract final class OnsetMark {
   /// tool): the tile's fill behind the image, so the intro's dot grows in
   /// the icon's lime and the icon comes in over it without an edge.
   static const ground = Color(0xFFD6F427);
+
+  static Color? accentOf(BuildContext context) {
+    final accent = Theme.of(context).extension<OnsetColors>()?.accent;
+    return accent == OnsetTokens.accent ? null : accent;
+  }
 
   /// The bundled families, by the tile side they are sized for.
   static const _families = [30, 52, 72];
@@ -196,6 +203,8 @@ class OnsetMarkTile extends StatelessWidget {
   /// pixels. [size] when null.
   final double? drawnSize;
 
+  final double accentShare;
+
   const OnsetMarkTile({
     super.key,
     this.size = OnsetMark.designSize,
@@ -204,10 +213,15 @@ class OnsetMarkTile extends StatelessWidget {
     this.markScale = 1,
     this.glow,
     this.drawnSize,
+    this.accentShare = 1,
   });
 
   @override
   Widget build(BuildContext context) {
+    final accent = OnsetMark.accentOf(context);
+    final tint = accent == null || accentShare <= 0
+        ? null
+        : Color.lerp(OnsetMark.ground, accent, accentShare)!;
     final corners = BorderRadius.circular(
       radius ?? OnsetMark.designRadius * size / OnsetMark.designSize,
     );
@@ -220,7 +234,7 @@ class OnsetMarkTile extends StatelessWidget {
         dimension: size,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: OnsetMark.ground,
+            color: tint ?? OnsetMark.ground,
             borderRadius: corners,
             boxShadow: glow,
           ),
@@ -230,29 +244,38 @@ class OnsetMarkTile extends StatelessWidget {
                   borderRadius: corners,
                   child: Transform.scale(
                     scale: markScale,
-                    child: Image(
-                      image: OnsetMark.imageFor(
-                        drawnSize ?? size,
-                        devicePixelRatio: MediaQuery.devicePixelRatioOf(
-                          context,
-                        ),
-                      ),
-                      width: size,
-                      height: size,
-                      fit: BoxFit.cover,
-                      // Downscaled from a variant at least the tile's size:
-                      // the default FilterQuality.medium (mipmapped
-                      // bilinear) is the right filter for that.
-                      // A tile changing size (the intro's flight) changes
-                      // family: the last image stays until the next one
-                      // is decoded.
-                      gaplessPlayback: true,
-                      // Announced once, by the tile.
-                      excludeFromSemantics: true,
-                      opacity: opacity >= 1
-                          ? null
-                          : AlwaysStoppedAnimation(opacity),
-                    ),
+                    child: tint != null
+                        ? CustomPaint(
+                            size: Size.square(size),
+                            painter: OnsetVectorMark(
+                              color: tint,
+                              drawnSize: drawnSize ?? size,
+                              opacity: opacity,
+                            ),
+                          )
+                        : Image(
+                            image: OnsetMark.imageFor(
+                              drawnSize ?? size,
+                              devicePixelRatio: MediaQuery.devicePixelRatioOf(
+                                context,
+                              ),
+                            ),
+                            width: size,
+                            height: size,
+                            fit: BoxFit.cover,
+                            // Downscaled from a variant at least the tile's size:
+                            // the default FilterQuality.medium (mipmapped
+                            // bilinear) is the right filter for that.
+                            // A tile changing size (the intro's flight) changes
+                            // family: the last image stays until the next one
+                            // is decoded.
+                            gaplessPlayback: true,
+                            // Announced once, by the tile.
+                            excludeFromSemantics: true,
+                            opacity: opacity >= 1
+                                ? null
+                                : AlwaysStoppedAnimation(opacity),
+                          ),
                   ),
                 ),
         ),

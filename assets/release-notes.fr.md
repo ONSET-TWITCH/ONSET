@@ -1,5 +1,35 @@
 <!-- Notes de version d’ONSET en français : la traduction de release-notes.md, version pour version (mêmes versions, sections, points et étiquettes [Android]/[iOS]). -->
 
+## v1.3.6
+
+1er janvier 2027
+
+Téléchargez les anciennes diffusions, changez de chaîne d’un geste en paysage et organisez l’accueil à votre façon. Cette version vient surtout de vos demandes.
+
+### Nouveautés
+
+- **Télécharger les anciennes diffusions** : choisissez une qualité, puis regardez-les sans connexion Internet depuis Profil › Téléchargements. Les téléchargements attendent le Wi-Fi, sauf si vous autorisez les données mobiles. Les vidéos réservées aux abonnés d’une chaîne ne peuvent être téléchargées que par eux.
+- **Gestes en paysage** : à gauche ou à droite pour changer de chaîne, vers le haut ou le bas pour régler le volume du côté droit et la luminosité du côté gauche.
+- **Un accueil à votre façon** : dans Paramètres › Général › Écran d’accueil, choisissez la taille des miniatures, masquez les tags, onglets et sections inutiles, et mettez le logo et les onglets sur une seule ligne.
+- **Fonds sombres** : noir pur pour les écrans OLED, ou la couleur de votre choix.
+- [Android] **Mises à jour plus discrètes** : une proposition, une pastille sur Profil ou aucune vérification automatique, au choix. Les notes de version après une mise à jour peuvent aussi être désactivées.
+
+### Améliorations
+
+- **Continuer à regarder** : retirez une vidéo d’un appui long, ou en la balayant dans la liste complète. Vous pouvez aussi placer la rangée sous les lives ou la masquer.
+- Le logo ONSET de l’application prend votre couleur d’accent.
+- L’onglet Clips commence par les clips récents des chaînes que vous suivez.
+- La pastille de latence indique quand le lecteur web de Twitch est utilisé, et Paramètres › Vidéo liste quand et pourquoi il a pris le relais.
+- Le multi-live affiche une aide la première fois : appuyez sur un live pour l’entendre.
+
+### Corrections
+
+- [Android] Les notifications de live, de mention et de rappel s’affichent de nouveau sur les installations récentes.
+- Le plein écran suit votre appareil quand vous le retournez, même avec la rotation verrouillée.
+- Ouvrir le volet des notifications en paysage ne réduit plus le live.
+- Une étiquette de contenu masquée le reste, et l’avertissement pour public averti et les règles du chat ne reviennent plus à chaque fois.
+- Les paramètres de notification n’affichent plus plusieurs fois « Autres notifications ».
+
 ## v1.3.5
 
 28 décembre 2026

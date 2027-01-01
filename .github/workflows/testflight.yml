@@ -1,0 +1,82 @@
+name: TestFlight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: testflight
+jobs:
+  upload:
+    name: Build, sign and send to TestFlight
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - name: Check the Apple key
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          TOKEN_PROXY_URL: ${{ vars.TOKEN_PROXY_URL }}
+        run: |
+          for name in APPLE_TEAM_ID ASC_ISSUER_ID ASC_KEY_ID ASC_KEY_P8 CLIENT_ID TOKEN_PROXY_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is missing, see docs/TESTFLIGHT.md"
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v7.0.1
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.4
+          channel: stable
+          cache: true
+      - run: sudo xcode-select -s /Applications/Xcode_27.3.app
+      - run: flutter pub get
+      # Never add -v here: a verbose build prints its --dart-define values.
+      - name: Build the archive
+        env:
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          TOKEN_PROXY_URL: ${{ vars.TOKEN_PROXY_URL }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID_IOS: ${{ secrets.FIREBASE_APP_ID_IOS }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+        run: |
+          flutter build ipa --release --no-codesign \
+            --build-number="${{ github.run_number }}" \
+            --dart-define=CLIENT_ID="$CLIENT_ID" \
+            --dart-define=TOKEN_PROXY_URL="$TOKEN_PROXY_URL" \
+            --dart-define=UPDATE_REPO="$GITHUB_REPOSITORY" \
+            --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
+            --dart-define=FIREBASE_APP_ID_IOS="$FIREBASE_APP_ID_IOS" \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID="$FIREBASE_MESSAGING_SENDER_ID" \
+            --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID" \
+            --dart-define=FIREBASE_STORAGE_BUCKET="$FIREBASE_STORAGE_BUCKET"
+      - name: Sign it and send it to Apple
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/asc.p8"
+          options="$RUNNER_TEMP/export.plist"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool false "$options"
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportOptionsPlist "$options" \
+            -exportPath build/ios/ipa \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"

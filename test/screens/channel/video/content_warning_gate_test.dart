@@ -8,8 +8,10 @@ import 'package:onset/apis/twitch_api.dart';
 import 'package:onset/models/channel.dart';
 import 'package:onset/screens/channel/video/content_warning_gate.dart';
 import 'package:onset/screens/channel/video/player_controller.dart';
+import 'package:onset/screens/channel/video/saved_channel_labels.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fake_player.dart';
 
@@ -33,6 +35,7 @@ void main() {
 
   setUp(() {
     AcceptedContentWarnings.reset();
+    SavedChannelLabels.reset();
     states.clear();
     api = MockTwitchApi();
     settings = SettingsStore.fromJson({});
@@ -450,6 +453,61 @@ void main() {
     });
   });
 
+  group('after a restart', () {
+    late SharedPreferences prefs;
+
+    Future<void> restart(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      AcceptedContentWarnings.reset();
+      SavedChannelLabels.reset();
+      SavedChannelLabels.restore(prefs);
+      states.clear();
+    }
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+      SavedChannelLabels.restore(prefs);
+      when(
+        () => api.getChannel(userId: '1'),
+      ).thenAnswer((_) async => _channel(['Gambling']));
+    });
+
+    testWidgets('an accepted warning is not asked again', (tester) async {
+      await pump(tester);
+      await tester.pump();
+      await tester.tap(find.text('Start watching'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Hide labels'));
+      await tester.pump();
+
+      await restart(tester);
+      await pump(tester);
+      await tester.pump();
+      expect(find.text('Start watching'), findsNothing);
+      expect(find.byTooltip('Hide labels'), findsNothing);
+      expect(states.last, ContentGate.clear);
+      expect(states, isNot(contains(ContentGate.covering)));
+      expect(AcceptedContentWarnings.has('1'), isTrue);
+    });
+
+    testWidgets('a new label asks again', (tester) async {
+      await pump(tester);
+      await tester.pump();
+      await tester.tap(find.text('Start watching'));
+      await tester.pump();
+
+      await restart(tester);
+      when(
+        () => api.getChannel(userId: '1'),
+      ).thenAnswer((_) async => _channel(['Gambling', 'SexualThemes']));
+      await pump(tester);
+      await tester.pump();
+      expect(find.text('Start watching'), findsOneWidget);
+      expect(states.last, ContentGate.covering);
+    });
+  });
+
   group('audience labels', () {
     Future<void> pumpWith(
       WidgetTester tester, {
@@ -508,6 +566,29 @@ void main() {
       await pumpWith(tester, liveLabels: const []);
       await tester.pump();
       expect(find.textContaining('For certain audiences'), findsNothing);
+    });
+
+    testWidgets('hidden, stay hidden when the player is built again', (
+      tester,
+    ) async {
+      AcceptedContentWarnings.add('1', ['Gambling']);
+      await pumpWith(tester, paidPromotion: true);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Hide labels'));
+      await tester.pump();
+      expect(find.byTooltip('Hide labels'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpWith(tester);
+      await tester.pump();
+      expect(find.byTooltip('Hide labels'), findsNothing);
+      await pumpWith(tester, liveLabels: ['Gambling'], paidPromotion: true);
+      await tester.pump();
+      expect(find.byTooltip('Hide labels'), findsNothing);
+
+      await pumpWith(tester, liveLabels: ['SexualThemes', 'Gambling']);
+      await tester.pump();
+      expect(find.byTooltip('Hide labels'), findsOneWidget);
     });
 
     testWidgets('paid promotion, even with warnings off', (tester) async {

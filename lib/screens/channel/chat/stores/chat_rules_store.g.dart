@@ -76,23 +76,6 @@ mixin _$ChatRulesStore on ChatRulesStoreBase, Store {
     });
   }
 
-  late final _$ChatRulesStoreBaseActionController = ActionController(
-    name: 'ChatRulesStoreBase',
-    context: context,
-  );
-
-  @override
-  void dismissPrompt() {
-    final _$actionInfo = _$ChatRulesStoreBaseActionController.startAction(
-      name: 'ChatRulesStoreBase.dismissPrompt',
-    );
-    try {
-      return super.dismissPrompt();
-    } finally {
-      _$ChatRulesStoreBaseActionController.endAction(_$actionInfo);
-    }
-  }
-
   @override
   String toString() {
     return '''

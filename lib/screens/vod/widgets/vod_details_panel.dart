@@ -37,6 +37,7 @@ class VodDetailsPanel extends StatelessWidget {
     this.mutedSegments = const [],
     this.upNext = false,
     this.legend = true,
+    this.onDownload,
   });
 
   final Vod vod;
@@ -51,6 +52,8 @@ class VodDetailsPanel extends StatelessWidget {
 
   /// The line about the player's gestures at the bottom.
   final bool legend;
+
+  final VoidCallback? onDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +71,7 @@ class VodDetailsPanel extends StatelessWidget {
             divider: false,
           ),
           if (vod.ownerLogin.isNotEmpty) _ChannelCard(vod: vod),
-          _Actions(vod: vod, player: player),
+          _Actions(vod: vod, player: player, onDownload: onDownload),
         ],
       ),
     );
@@ -240,10 +243,15 @@ class _ChannelCard extends StatelessWidget {
 
 /// The player's actions as pills.
 class _Actions extends StatelessWidget {
-  const _Actions({required this.vod, required this.player});
+  const _Actions({
+    required this.vod,
+    required this.player,
+    required this.onDownload,
+  });
 
   final Vod vod;
   final VodPlayerController? player;
+  final VoidCallback? onDownload;
 
   Duration get _position => player?.position ?? Duration.zero;
 
@@ -269,6 +277,7 @@ class _Actions extends StatelessWidget {
         context,
         controller: player,
         media: PlayerMedia.vod(vod, context.l10n),
+        onDownload: onDownload,
       ),
     );
   }
@@ -305,6 +314,12 @@ class _Actions extends StatelessWidget {
                 ),
               ),
             ),
+            if (onDownload != null)
+              VideoActionPill(
+                glyph: VideoGlyphKind.download,
+                label: l.vodDownload,
+                onTap: onDownload,
+              ),
             if (player != null) ...[
               VideoActionPill(
                 glyph: VideoGlyphKind.speed,

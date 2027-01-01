@@ -98,8 +98,12 @@ class OnsetUpdater {
 
   /// Looks for a newer build. Unless [force]d, asks GitHub at most every
   /// [checkInterval] after finding the installed build up to date, and keeps
-  /// a build the viewer postponed quiet for [postponeFor].
-  Future<UpdateCheck> check({bool force = false}) async {
+  /// a build the viewer postponed quiet for [postponeFor] (unless
+  /// [ignorePostponed]).
+  Future<UpdateCheck> check({
+    bool force = false,
+    bool ignorePostponed = false,
+  }) async {
     if (!enabled) return const UpdateCheckSkipped();
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
@@ -150,7 +154,9 @@ class OnsetUpdater {
       return patched;
     }
 
-    if (!force && prefs.getInt(_postponedBuildKey) == release.build) {
+    if (!force &&
+        !ignorePostponed &&
+        prefs.getInt(_postponedBuildKey) == release.build) {
       final postponedAt = prefs.getInt(_postponedAtKey);
       if (postponedAt != null && _since(postponedAt, now) < postponeFor) {
         return const UpdateCheckSkipped();

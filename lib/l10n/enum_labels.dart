@@ -12,6 +12,7 @@ import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/screens/settings/widgets/release_notes.dart';
 import 'package:onset/screens/settings/widgets/settings_page.dart';
 import 'package:onset/services/notifications/activity_log.dart';
+import 'package:onset/services/player_switch_log.dart';
 
 /// The names the viewer reads for the app's enums, in their language. One
 /// exhaustive switch per enum: a new value without a name does not compile.
@@ -223,8 +224,10 @@ extension SettingsPageIdLabel on SettingsPageId {
     SettingsPageId.blocked => l.settingsPageBlocked,
     SettingsPageId.chatFilters => l.settingsPageChatFilters,
     SettingsPageId.notInterested => l.settingsPageNotInterested,
+    SettingsPageId.home => l.settingsPageHome,
     SettingsPageId.editProfile => l.editProfileTitle,
     SettingsPageId.drops => l.settingsPageDrops,
+    SettingsPageId.downloads => l.downloadsTitle,
   };
 
   /// The line under its title on a tablet; none for a page inside a
@@ -239,8 +242,10 @@ extension SettingsPageIdLabel on SettingsPageId {
     SettingsPageId.blocked => l.settingsPageBlockedDescription,
     SettingsPageId.chatFilters => null,
     SettingsPageId.notInterested => null,
+    SettingsPageId.home => null,
     SettingsPageId.editProfile => null,
     SettingsPageId.drops => null,
+    SettingsPageId.downloads => l.downloadsSubtitle,
   };
 }
 
@@ -350,9 +355,56 @@ extension BadgeTypeLabel on BadgeType {
   };
 }
 
+extension ThumbnailSizeLabel on ThumbnailSize {
+  String label(AppLocalizations l) => switch (this) {
+    ThumbnailSize.none => l.thumbnailSizeNone,
+    ThumbnailSize.small => l.thumbnailSizeSmall,
+    ThumbnailSize.medium => l.thumbnailSizeMedium,
+    ThumbnailSize.large => l.thumbnailSizeLarge,
+  };
+}
+
+extension ContinueWatchingPlaceLabel on ContinueWatchingPlace {
+  String label(AppLocalizations l) => switch (this) {
+    ContinueWatchingPlace.top => l.continueWatchingPlaceTop,
+    ContinueWatchingPlace.belowLive => l.continueWatchingPlaceBelowLive,
+    ContinueWatchingPlace.hidden => l.continueWatchingPlaceHidden,
+  };
+}
+
+extension HomeSectionLabel on HomeSection {
+  String label(AppLocalizations l) => switch (this) {
+    HomeSection.live => l.homeSectionLive,
+    HomeSection.clips => l.homeSectionClips,
+    HomeSection.filters => l.homeSectionFilters,
+    HomeSection.tags => l.homeSectionTags,
+    HomeSection.videos => l.followedVideosTitle,
+    HomeSection.categories => l.homeSectionCategories,
+    HomeSection.offline => l.homeSectionOffline,
+  };
+}
+
+extension UpdateNoticeLabel on UpdateNotice {
+  String label(AppLocalizations l) => switch (this) {
+    UpdateNotice.offer => l.updateNoticeOffer,
+    UpdateNotice.badge => l.updateNoticeBadge,
+    UpdateNotice.off => l.updateNoticeOff,
+  };
+}
+
 extension ClipDiscoveryLabel on ClipDiscovery {
   String label(AppLocalizations l) => switch (this) {
     ClipDiscovery.all => l.clipDiscoveryAll,
     ClipDiscovery.featured => l.clipDiscoveryFeatured,
+  };
+}
+
+extension PlayerSwitchReasonLabel on PlayerSwitchReason {
+  String label(AppLocalizations l) => switch (this) {
+    PlayerSwitchReason.refused => l.playerSwitchRefused,
+    PlayerSwitchReason.noPlayer => l.playerSwitchNoPlayer,
+    PlayerSwitchReason.playback => l.playerSwitchPlayback,
+    PlayerSwitchReason.connection => l.playerSwitchConnection,
+    PlayerSwitchReason.manual => l.playerSwitchManual,
   };
 }

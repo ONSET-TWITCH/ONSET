@@ -10,9 +10,8 @@ class ChatRulesStore = ChatRulesStoreBase with _$ChatRulesStore;
 
 /// A channel's chat rules, and the official app's "Chat Rules" gate: the
 /// first time a logged-in viewer goes to type in a channel with rules, the
-/// rules sheet shows instead of the keyboard, until they tap "OK, Got it!".
-/// Accepting is remembered on the device per viewer and channel, like
-/// Twitch (`<viewer id><channel id>` in its preferences).
+/// rules sheet shows once instead of the keyboard. Seeing it, however it is
+/// closed, is remembered on the device per viewer and channel.
 ///
 /// The rules come from anonymous GQL; any failure just shows nothing.
 abstract class ChatRulesStoreBase with Store {
@@ -103,12 +102,7 @@ abstract class ChatRulesStoreBase with Store {
     return true;
   }
 
-  /// The viewer closed the sheet without accepting: it shows again on the
-  /// next try, like Twitch.
-  @action
-  void dismissPrompt() => _prompting = false;
-
-  /// "OK, Got it!": remembered for this viewer and channel.
+  /// The rules were shown: remembered for this viewer and channel.
   Future<void> accept() async {
     final viewer = viewerId();
     runInAction(() => _prompting = false);

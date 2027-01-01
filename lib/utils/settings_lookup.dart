@@ -15,3 +15,6 @@ bool viewerCountsHidden(BuildContext context) =>
 
 bool featuredClipsOnly(BuildContext context) =>
     maybeSettings(context)?.clipDiscovery == ClipDiscovery.featured;
+
+bool streamTagsShown(BuildContext context) =>
+    maybeSettings(context)?.showsHomeSection(HomeSection.tags) ?? true;

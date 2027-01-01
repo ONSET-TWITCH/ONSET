@@ -6,6 +6,7 @@ import 'package:onset/l10n/enum_labels.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/screens/settings/widgets/caption_style_setting.dart';
+import 'package:onset/screens/settings/widgets/player_switches_row.dart';
 import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/screens/settings/widgets/settings_list_select.dart';
 import 'package:onset/screens/settings/widgets/settings_list_switch.dart';
@@ -56,6 +57,7 @@ class VideoSettings extends StatelessWidget {
                         ? PlayerEngine.ivs
                         : PlayerEngine.twitchWeb,
                   ),
+                  if (ivs) const PlayerSwitchesRow(),
                   if (ivs) ...[
                     SettingsListSwitch(
                       title: l.settingsAutoLatency,
@@ -172,6 +174,13 @@ class VideoSettings extends StatelessWidget {
                   subtitle: Text(l.settingsShowLatencyDetail),
                   value: settingsStore.showLatency,
                   onChanged: (newValue) => settingsStore.showLatency = newValue,
+                ),
+                SettingsListSwitch(
+                  title: l.settingsLandscapeSwipes,
+                  subtitle: Text(l.settingsLandscapeSwipesDetail),
+                  value: settingsStore.landscapeSwipes,
+                  onChanged: (newValue) =>
+                      settingsStore.landscapeSwipes = newValue,
                 ),
               ],
             ),

@@ -10,6 +10,7 @@ import 'package:onset/screens/channel/video/captions.dart';
 import 'package:onset/screens/settings/account/account_settings.dart';
 import 'package:onset/screens/settings/chat_settings.dart';
 import 'package:onset/screens/settings/general_settings.dart';
+import 'package:onset/screens/settings/home_settings.dart';
 import 'package:onset/screens/settings/notifications_settings.dart';
 import 'package:onset/screens/settings/other_settings.dart';
 import 'package:onset/screens/settings/settings.dart';
@@ -24,10 +25,20 @@ import 'settings_harness.dart';
 typedef SwitchRows = Map<String, bool Function(SettingsStore store)>;
 
 final SwitchRows _general = {
-  'Use large stream cards': (s) => s.largeStreamCard,
-  'Show thumbnail': (s) => s.showThumbnails,
   'Open links in external browser': (s) => s.launchUrlExternal,
   'Ask before opening links': (s) => s.confirmExternalLinks,
+};
+
+final SwitchRows _home = {
+  'Tags on streams': (s) => s.showsHomeSection(HomeSection.tags),
+  'Compact header': (s) => s.compactHeader,
+  'Filters': (s) => s.showsHomeSection(HomeSection.filters),
+  'Live tab': (s) => s.showsHomeSection(HomeSection.live),
+  'Clips tab': (s) => s.showsHomeSection(HomeSection.clips),
+  'Followed videos': (s) => s.showsHomeSection(HomeSection.videos),
+  'Followed categories': (s) => s.showsHomeSection(HomeSection.categories),
+  'Offline channels': (s) => s.showsHomeSection(HomeSection.offline),
+  'Followed channels first': (s) => s.followedClipsFirst,
 };
 
 final SwitchRows _video = {
@@ -42,6 +53,7 @@ final SwitchRows _video = {
   'Use custom video overlay': (s) => s.showOverlay,
   'Long-press the player to toggle the overlay': (s) => s.toggleableOverlay,
   'Show latency': (s) => s.showLatency,
+  'Swipe on the video in landscape': (s) => s.landscapeSwipes,
   'Warn about mature content': (s) => s.warnMatureContent,
   'Closed captions': (s) => s.showCaptions,
 };
@@ -137,6 +149,37 @@ void main() {
       GeneralSettings(settingsStore: settings),
       _general,
     );
+  });
+
+  testWidgets('Home screen: every switch writes its setting', (tester) async {
+    await checkSwitches(tester, HomeSettings(settingsStore: settings), _home);
+  });
+
+  testWidgets('Home screen: thumbnails and Continue watching', (tester) async {
+    await pumpSettings(
+      tester,
+      HomeSettings(settingsStore: settings),
+      settings: settings,
+      auth: auth,
+    );
+    for (final (label, size) in [
+      ('None', ThumbnailSize.none),
+      ('Small', ThumbnailSize.small),
+      ('Large', ThumbnailSize.large),
+      ('Medium', ThumbnailSize.medium),
+    ]) {
+      await tapVisible(tester, find.text(label));
+      expect(settings.thumbnailSize, size);
+      expect(SettingsStore.fromJson(settings.toJson()).thumbnailSize, size);
+    }
+    for (final (label, place) in [
+      ('Below streams', ContinueWatchingPlace.belowLive),
+      ('Hidden', ContinueWatchingPlace.hidden),
+      ('At the top', ContinueWatchingPlace.top),
+    ]) {
+      await tapVisible(tester, find.text(label));
+      expect(settings.continueWatchingPlace, place);
+    }
   });
 
   testWidgets('General: theme, accent, start tab, language, labels', (

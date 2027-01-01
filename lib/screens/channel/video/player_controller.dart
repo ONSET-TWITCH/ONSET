@@ -83,6 +83,13 @@ ContentGate followContentGate(ContentGate current, ContentGate reported) =>
     ? ContentGate.covering
     : reported;
 
+abstract interface class PlayerSound {
+  bool get muted;
+  double get volume;
+  void toggleMute();
+  void setVolume(double volume);
+}
+
 abstract interface class StreamInfoStatus {
   bool get infoUnavailable;
 }

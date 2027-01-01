@@ -604,6 +604,7 @@ class _ChatDetailsState extends State<ChatDetails> {
             rules: store.chatRules,
             onOpen: (rules) {
               _rules = rules;
+              unawaited(store.chatRules?.accept());
               _show(ChatDetailsView.rules);
             },
           ),
@@ -730,10 +731,7 @@ class _ChatDetailsState extends State<ChatDetails> {
     return ChatRulesSheet(
       key: const ValueKey(ChatDetailsView.rules),
       rules: rules,
-      onAccept: () {
-        unawaited(widget.chatStore.chatRules?.accept());
-        _show(ChatDetailsView.menu);
-      },
+      onAccept: () => _show(ChatDetailsView.menu),
       onBack: () => _show(ChatDetailsView.menu),
     );
   }

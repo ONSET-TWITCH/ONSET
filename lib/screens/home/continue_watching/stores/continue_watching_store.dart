@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mobx/mobx.dart';
 import 'package:onset/apis/twitch_vod_service.dart';
 import 'package:onset/models/vod.dart';
 import 'package:onset/screens/vod/vod_resume.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 part 'continue_watching_store.g.dart';
 
@@ -83,6 +87,59 @@ abstract class ContinueWatchingStoreBase with Store {
   /// the next [load].
   final _gone = <String>{};
 
+  static const _removedKey = 'continue_watching_removed';
+  static const maxRemoved = 200;
+
+  Map<String, int>? _removed;
+
+  Future<Map<String, int>> _readRemoved() async {
+    if (_removed case final removed?) return removed;
+    final read = <String, int>{};
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = jsonDecode(prefs.getString(_removedKey) ?? '{}');
+      if (saved is Map) {
+        for (final MapEntry(:key, :value) in saved.entries) {
+          if (key is String && value is int) read[key] = value;
+        }
+      }
+    } catch (e) {
+      debugPrint('Continue watching: removed videos unreadable: $e');
+    }
+    return _removed ??= read;
+  }
+
+  Future<void> _saveRemoved(Map<String, int> removed) async {
+    while (removed.length > maxRemoved) {
+      removed.remove(removed.keys.first);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_removedKey, jsonEncode(removed));
+  }
+
+  @action
+  Future<void> remove(ContinueWatchingItem item) async {
+    _generation++;
+    _items = [
+      for (final kept in _items)
+        if (kept.vod.id != item.vod.id) kept,
+    ];
+    final removed = await _readRemoved();
+    removed[item.vod.id] = math.max(
+      clock.now().millisecondsSinceEpoch,
+      item.updatedAt?.millisecondsSinceEpoch ?? 0,
+    );
+    await _saveRemoved(removed);
+    await _merge();
+  }
+
+  Future<void> restore(ContinueWatchingItem item) async {
+    final removed = await _readRemoved();
+    removed.remove(item.vod.id);
+    await _saveRemoved(removed);
+    await _merge();
+  }
+
   /// Bumped by each merge: a slower, older one never overwrites it.
   var _generation = 0;
   var _disposed = false;
@@ -128,6 +185,7 @@ abstract class ContinueWatchingStoreBase with Store {
       debugPrint('Continue watching: saved positions unreadable: $e');
       local = const {};
     }
+    final removed = await _readRemoved();
     if (_disposed || generation != _generation) return;
 
     // Where each video was left, the later save winning. Twitch's shelf
@@ -152,7 +210,12 @@ abstract class ContinueWatchingStoreBase with Store {
       // Finished here, after Twitch's position: done with it.
       positions[id] = (entry.finished ? -1 : entry.positionSec, localAt);
     }
-    positions.removeWhere((id, value) => value.$1 <= 0 || _gone.contains(id));
+    positions.removeWhere((id, value) {
+      if (value.$1 <= 0 || _gone.contains(id)) return true;
+      final removedAt = removed[id];
+      return removedAt != null &&
+          (value.$2?.millisecondsSinceEpoch ?? 0) <= removedAt;
+    });
 
     final newestFirst = positions.keys.toList()
       ..sort((a, b) {

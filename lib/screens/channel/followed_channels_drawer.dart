@@ -125,7 +125,9 @@ class _FollowedChannelsDrawerState extends State<FollowedChannelsDrawer> {
     final width = (MediaQuery.sizeOf(context).width * 0.82).clamp(260.0, 360.0);
     return Drawer(
       width: width,
-      backgroundColor: OnsetTokens.backgroundDark,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Theme.of(context).scaffoldBackgroundColor
+          : OnsetTokens.backgroundDark,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.horizontal(
           right: Radius.circular(OnsetTokens.radiusDialog),

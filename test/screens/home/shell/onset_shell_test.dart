@@ -71,6 +71,8 @@ class _Harness {
   final unread = Observable(0);
   final refused = Observable(false);
   final pip = Observable(false);
+  final update = Observable(false);
+  final compact = Observable(false);
   final bool loggedIn;
 
   _Harness({this.loggedIn = true})
@@ -79,6 +81,7 @@ class _Harness {
   ShellHeader header(ShellSection section, HomeFeed feed) => switch (section) {
     ShellSection.home => ShellHeader(
       showWhispers: loggedIn,
+      compact: compact.value,
       tabs: [for (final f in store.feeds) f.label(L10n.english)],
       tabIndex: store.feeds.indexOf(feed),
       onTab: (i) => store.selectFeed(store.feeds[i]),
@@ -134,6 +137,7 @@ class _Harness {
                     header: header(section, feed),
                     onSearch: () => searches++,
                     activityBadge: badge.value,
+                    updateWaiting: update.value,
                     whispers: loggedIn
                         ? ShellWhispers(
                             unread: unread.value,
@@ -921,5 +925,56 @@ void main() {
       expect(page.padding.top, 0);
       expect(page.padding.bottom, 16);
     });
+  });
+
+  for (final size in [_phone, _tablet]) {
+    testWidgets('a waiting update: a dot on Profile, said too, '
+        '${size.width.toInt()}', (tester) async {
+      final h = _Harness();
+      await h.pump(tester, size: size);
+      expect(find.byKey(const ValueKey('update-dot')), findsNothing);
+      expect(find.bySemanticsLabel('Profile, update available'), findsNothing);
+
+      runInAction(() => h.update.value = true);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('update-dot')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Profile, update available'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('compact: the mark and the tabs on one line, 48 dp saved', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await h.pump(tester, size: const Size(360, 740));
+    final before = tester.getTopLeft(find.text('Following 0')).dy;
+    runInAction(() => h.compact.value = true);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(before - tester.getTopLeft(find.text('Following 0')).dy, 48);
+    expect(find.text('ONSET'), findsNothing);
+    final mark = tester.getRect(find.byKey(OnsetShell.markKey));
+    for (final label in ['Following', 'Live', 'Clips']) {
+      final tab = tester.getRect(find.text(label).first);
+      expect((tab.center.dy - mark.center.dy).abs(), lessThan(4));
+      expect(tab.left, greaterThan(mark.right));
+    }
+    await tester.tap(find.text('Live').first);
+    await tester.pumpAndSettle();
+    expect(h.store.feed, HomeFeed.live);
+  });
+
+  testWidgets('compact in the tablet’s bar changes nothing', (tester) async {
+    final h = _Harness();
+    await h.pump(tester, size: _tablet);
+    final before = tester.getTopLeft(find.text('Following 0'));
+    runInAction(() => h.compact.value = true);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Following 0')), before);
+    expect(find.text('ONSET'), findsOneWidget);
   });
 }

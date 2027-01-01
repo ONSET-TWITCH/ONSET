@@ -393,4 +393,62 @@ void main() {
       store.dispose();
     });
   });
+
+  group('hidden tabs', () {
+    late Set<HomeSection> hidden;
+    late Observable<int> changes;
+
+    HomeStore make({
+      bool loggedIn = true,
+      HomeTab startTab = HomeTab.following,
+    }) => HomeStore(
+      authStore: FakeAuthStore(loggedIn),
+      startTab: startTab,
+      showsSection: (section) {
+        changes.value;
+        return !hidden.contains(section);
+      },
+    );
+
+    setUp(() {
+      hidden = {};
+      changes = Observable(0);
+    });
+
+    test('leave the tabs, and the app opens on one that is left', () {
+      hidden = {HomeSection.live};
+      final store = make(startTab: HomeTab.live);
+      expect(store.feeds, [HomeFeed.following, HomeFeed.clips]);
+      expect(store.feed, HomeFeed.following);
+      expect(store.canLeave, isTrue);
+      expect(store.selectFeed(HomeFeed.live), isFalse);
+      store.dispose();
+    });
+
+    test('hidden while on screen: Home goes to another tab', () {
+      final store = make()..selectFeed(HomeFeed.live);
+      hidden = {HomeSection.live};
+      runInAction(() => changes.value++);
+      expect(store.feed, HomeFeed.following);
+      store.dispose();
+    });
+
+    test('another section hidden from Profile leaves the tab alone', () {
+      final store = make()
+        ..selectFeed(HomeFeed.live)
+        ..selectSection(ShellSection.profile);
+      hidden = {HomeSection.tags};
+      runInAction(() => changes.value++);
+      expect(store.feed, HomeFeed.live);
+      store.dispose();
+    });
+
+    test('logged out with both hidden, Live stays', () {
+      hidden = {HomeSection.live, HomeSection.clips};
+      final store = make(loggedIn: false);
+      expect(store.feeds, [HomeFeed.live]);
+      expect(store.feed, HomeFeed.live);
+      store.dispose();
+    });
+  });
 }

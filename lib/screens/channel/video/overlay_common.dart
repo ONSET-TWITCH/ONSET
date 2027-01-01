@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -69,35 +70,96 @@ void setImmersiveSystemUi(bool immersive) {
   }
 }
 
-/// Rotates to landscape, picking the side that matches how the device is
-/// physically tilted (falls back to allowing both).
-Future<void> enterLandscape() async {
-  final physicalOrientation = await NativeDeviceOrientationCommunicator()
-      .orientation(useSensor: true);
-  final needsSwap = Platform.isIOS;
-  if (physicalOrientation == NativeDeviceOrientation.landscapeLeft) {
-    SystemChrome.setPreferredOrientations([
-      needsSwap
-          ? DeviceOrientation.landscapeRight
-          : DeviceOrientation.landscapeLeft,
-    ]);
-  } else if (physicalOrientation == NativeDeviceOrientation.landscapeRight) {
-    SystemChrome.setPreferredOrientations([
-      needsSwap
-          ? DeviceOrientation.landscapeLeft
-          : DeviceOrientation.landscapeRight,
-    ]);
-  } else {
-    // Sensor can't tell which way (e.g. tablet flat on a desk): force a
-    // specific landscape so the rotation actually happens (a "both
-    // landscape" hint is ignored by some OEMs when auto-rotate is locked).
-    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft]);
+const _orientation = MethodChannel('onset/orientation');
+const _tiltTimeout = Duration(milliseconds: 600);
+const _tiltHold = Duration(milliseconds: 300);
+
+var _landscapeRequest = 0;
+DeviceOrientation? _landscapeSide;
+StreamSubscription<NativeDeviceOrientation>? _tilt;
+Timer? _tiltHeld;
+AppLifecycleListener? _tiltLifecycle;
+
+DeviceOrientation? _sideOf(NativeDeviceOrientation tilt) => switch (tilt) {
+  NativeDeviceOrientation.landscapeLeft =>
+    Platform.isIOS
+        ? DeviceOrientation.landscapeRight
+        : DeviceOrientation.landscapeLeft,
+  NativeDeviceOrientation.landscapeRight =>
+    Platform.isIOS
+        ? DeviceOrientation.landscapeLeft
+        : DeviceOrientation.landscapeRight,
+  _ => null,
+};
+
+void _turnTo(DeviceOrientation? side) {
+  if (side == null || side == _landscapeSide) return;
+  _landscapeSide = side;
+  SystemChrome.setPreferredOrientations([side]);
+}
+
+void _followTilt() {
+  _tilt ??= NativeDeviceOrientationCommunicator()
+      .onOrientationChanged(useSensor: true)
+      .listen((tilt) {
+        _tiltHeld?.cancel();
+        _tiltHeld = Timer(_tiltHold, () => _turnTo(_sideOf(tilt)));
+      }, onError: (Object _) {});
+}
+
+void _stopFollowingTilt() {
+  _tiltHeld?.cancel();
+  unawaited(_tilt?.cancel());
+  _tilt = null;
+}
+
+Future<bool> _systemFollowsLandscape() async {
+  try {
+    return await _orientation.invokeMethod<bool>('followLandscape') ?? false;
+  } on MissingPluginException {
+    return false;
+  } on PlatformException {
+    return false;
   }
+}
+
+/// Rotates to landscape, on the side the device is physically tilted to,
+/// and follows it when it is turned over, even with auto-rotate locked. The
+/// system does it on Android; elsewhere the tilt sensor is read here, and a
+/// device lying flat takes the left side.
+Future<void> enterLandscape() async {
+  final request = ++_landscapeRequest;
+  if (await _systemFollowsLandscape() || request != _landscapeRequest) return;
+  var tilt = NativeDeviceOrientation.unknown;
+  try {
+    tilt = await NativeDeviceOrientationCommunicator()
+        .orientation(useSensor: true)
+        .timeout(_tiltTimeout);
+  } catch (e) {
+    debugPrint('Tilt unavailable: ${e.runtimeType}');
+  }
+  if (request != _landscapeRequest) return;
+  _turnTo(_sideOf(tilt) ?? DeviceOrientation.landscapeLeft);
+  _tiltLifecycle ??= AppLifecycleListener(
+    onStateChange: (state) => state == AppLifecycleState.resumed
+        ? _followTilt()
+        : _stopFollowingTilt(),
+  );
+  _followTilt();
 }
 
 /// Returns to portrait and then releases the orientation lock.
 void exitToPortrait() {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  releaseOrientation();
+}
+
+void releaseOrientation() {
+  _landscapeRequest++;
+  _landscapeSide = null;
+  _stopFollowingTilt();
+  _tiltLifecycle?.dispose();
+  _tiltLifecycle = null;
   SystemChrome.setPreferredOrientations([]);
 }
 

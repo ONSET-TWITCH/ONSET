@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:onset/apis/onset_update_service.dart';
 import 'package:onset/models/onset_release.dart';
+import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/services/onset_updater.dart';
 import 'package:onset/stores/update_offer_store.dart';
 import 'package:onset/widgets/onset_update_prompt.dart';
@@ -22,6 +23,10 @@ class _Screen extends StatefulWidget {
 
 class _ScreenState extends State<_Screen> with OnsetUpdateChecks {
   static var free = true;
+  static var notice = UpdateNotice.offer;
+
+  @override
+  UpdateNotice get updateNotice => notice;
 
   @override
   bool get canOfferUpdateNow => free;
@@ -50,6 +55,7 @@ void main() {
 
   setUp(() {
     _ScreenState.free = true;
+    _ScreenState.notice = UpdateNotice.offer;
     updater = _MockUpdater();
     when(() => updater.enabled).thenReturn(true);
     when(() => updater.canInstall()).thenAnswer((_) async => true);
@@ -428,6 +434,37 @@ void main() {
       verify(() => updater.check()).called(1);
       verify(() => updater.removeInstalledDownloads()).called(1);
       expect(find.text('Low-latency Twitch'), findsOneWidget);
+    });
+
+    testWidgets('a badge only: the update waits, no sheet opens', (
+      tester,
+    ) async {
+      _ScreenState.notice = UpdateNotice.badge;
+      when(
+        () => updater.check(ignorePostponed: true),
+      ).thenAnswer((_) async => const UpdateAvailable(_release, 2020));
+      final offers = UpdateOfferStore(updater);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<OnsetUpdater>.value(value: updater),
+            Provider<UpdateOfferStore>.value(value: offers),
+          ],
+          child: const MaterialApp(home: _Screen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('home'));
+      await tester.pumpAndSettle();
+      expect(offers.current?.release.build, 2023);
+      expect(find.text('Low-latency Twitch'), findsNothing);
+    });
+
+    testWidgets('turned off: nothing is asked', (tester) async {
+      _ScreenState.notice = UpdateNotice.off;
+      await pumpWatcher(tester, provided: updater);
+      await tester.pumpAndSettle();
+      verifyNever(() => updater.check());
     });
 
     testWidgets('checks again when the app comes back', (tester) async {

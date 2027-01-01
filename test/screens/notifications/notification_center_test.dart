@@ -7,6 +7,7 @@ import 'package:onset/apis/twitch_viewer_actions_service.dart';
 import 'package:onset/models/onsite_notification.dart';
 import 'package:onset/screens/notifications/notification_center_screen.dart';
 import 'package:onset/screens/notifications/stores/notification_center_store.dart';
+import 'package:onset/screens/settings/widgets/settings_kit.dart';
 import 'package:onset/screens/settings/widgets/twitch_notification_settings.dart';
 import 'package:onset/screens/whispers/whisper_kit.dart';
 import 'package:onset/theme.dart';
@@ -325,9 +326,9 @@ void main() {
 
     expect(find.text('Live channels'), findsOneWidget);
     expect(find.text('Push on · email off'), findsOneWidget);
-    expect(find.text('Other notifications'), findsNWidgets(2));
+    expect(find.byType(SettingsRow), findsNWidgets(3));
     expect(find.text('New followers'), findsOneWidget);
-    expect(find.text('Push off · no email'), findsOneWidget);
+    expect(find.text('Push off · no email'), findsNothing);
     await tester.tap(find.byKey(TwitchNotificationSettingsGroup.editKey));
     expect(edits, [1]);
   });

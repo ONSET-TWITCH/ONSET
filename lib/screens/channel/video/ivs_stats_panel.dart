@@ -99,6 +99,7 @@ class _IvsStatsPanelState extends State<IvsStatsPanel> {
                   v == null ? '—' : displayLatency(formatLatency(v), l);
 
               final rows = <(String, String)>[
+                (l.latencyStatsPlayer, l.latencyStatsPlayerNative),
                 (l.latencyStatsLatency, ms(latencyMs)),
                 (
                   l.latencyStatsSpread,

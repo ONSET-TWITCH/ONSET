@@ -87,6 +87,30 @@ class WhisperColors {
     shadow: Color(0x8C000000),
   );
 
+  static final _onGround = DarkPalettes(
+    (ground) => WhisperColors(
+      text: OnsetTokens.textPrimaryDark,
+      body: OnsetTokens.textBodyDark,
+      secondary: OnsetTokens.textSecondaryDark,
+      tertiary: OnsetTokens.textTertiaryDark,
+      pane: onDarkGround(const Color(0xFF111111), ground),
+      paneRing: const Color(0x14FFFFFF),
+      card: onDarkGround(OnsetTokens.surfaceDark, ground),
+      field: onDarkGround(OnsetTokens.surfaceDark, ground),
+      fieldRing: OnsetTokens.hairlineRaisedDark,
+      raised: onDarkGround(OnsetTokens.raisedDark, ground),
+      hairline: const Color(0x12FFFFFF),
+      selected: onDarkGround(const Color(0xFF1A1A1A), ground),
+      mineFill: OnsetTokens.textPrimaryDark,
+      mineText: OnsetTokens.backgroundDark,
+      mineTime: const Color(0xFF5E5E5E),
+      theirFill: onDarkGround(OnsetTokens.raisedDark, ground),
+      theirText: OnsetTokens.textPrimaryDark,
+      theirTime: OnsetTokens.textSecondaryDark,
+      shadow: const Color(0x8C000000),
+    ),
+  );
+
   static const light = WhisperColors(
     text: Color(0xFF0A0A0A),
     body: Color(0xFF3A3A3A),
@@ -109,8 +133,12 @@ class WhisperColors {
     shadow: Color(0x29000000),
   );
 
-  static WhisperColors of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
+  static WhisperColors of(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.brightness != Brightness.dark) return light;
+    final ground = theme.scaffoldBackgroundColor;
+    return ground == OnsetTokens.backgroundDark ? dark : _onGround.on(ground);
+  }
 }
 
 /// When a whisper was sent, as the conversations show it ("9:41 PM").

@@ -6,6 +6,7 @@ import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/channel/video/latency_stats.dart';
 import 'package:onset/screens/channel/video/player_controller.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
+import 'package:onset/screens/channel/video/stores/video_store.dart';
 import 'package:onset/screens/vod/vod_time.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
@@ -60,6 +61,7 @@ class LatencyPill extends StatelessWidget {
     BuildContext context, {
     bool large = false,
     bool rewound = false,
+    bool web = false,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     double measure(String text) {
@@ -76,7 +78,9 @@ class LatencyPill extends StatelessWidget {
 
     final text = math.max(
       math.max(
-        measure(displayLatency('188.8s', context.l10n)),
+        measure(
+          _live(displayLatency('188.8s', context.l10n), context.l10n, web),
+        ),
         measure('↻ 9/9'),
       ),
       rewound ? measure(context.l10n.liveRewindBehind(time: '9:59:59')) : 0.0,
@@ -85,9 +89,13 @@ class LatencyPill extends StatelessWidget {
     return (large ? 10 : 9) * 2 + 6 + 6 + text + 1;
   }
 
+  static String _live(String latency, AppLocalizations l, bool web) =>
+      web ? l.latencyPillWeb(latency: latency) : latency;
+
   @override
   Widget build(BuildContext context) {
     final store = this.store;
+    final web = store is VideoStore;
     final ivs = store is IvsVideoStore ? store : null;
     final height = large ? 28.0 : 26.0;
     // Its own layer: it changes every second, the video under it must not
@@ -96,6 +104,8 @@ class LatencyPill extends StatelessWidget {
       child: Tooltip(
         message: ivs != null
             ? context.l10n.latencyPillTooltipStats
+            : web
+            ? context.l10n.latencyPillTooltipWeb
             : context.l10n.latencyPillTooltip,
         preferBelow: true,
         triggerMode: ivs != null
@@ -110,7 +120,7 @@ class LatencyPill extends StatelessWidget {
               final behind = this.behind?.call();
               final time = behind == null ? null : formatVodTime(behind);
               final label = time == null
-                  ? playerLatencyLabel(store, l)
+                  ? _live(playerLatencyLabel(store, l), l, web)
                   : l.liveRewindBehind(time: time);
               return Semantics(
                 button: ivs != null,

@@ -1,5 +1,35 @@
 <!-- ONSET release notes: one "## v1.2.0" entry per version, newest first, its date on the next line. -->
 
+## v1.3.6
+
+January 1, 2027
+
+Download past broadcasts, swipe through channels in landscape and arrange Home your way. Most of this version comes from your requests.
+
+### New
+
+- **Download past broadcasts:** pick a quality, then watch them offline from Profile › Downloads. Downloads wait for Wi-Fi unless you allow mobile data. Videos a channel limits to its subscribers can only be downloaded by them.
+- **Swipes in landscape:** left or right changes the channel, up or down sets the volume on the right side and the brightness on the left.
+- **Your own Home:** in Settings › General › Home screen, pick the thumbnail size, hide the tags, tabs and sections you don’t use, and put the logo and the tabs on one line.
+- **Dark backgrounds:** pure black for OLED screens, or a color you pick.
+- [Android] **Quieter updates:** choose between an offer, a badge on Profile, or no automatic check. You can also turn off the release notes after an update.
+
+### Improvements
+
+- **Continue watching:** remove a video with a long press, or a swipe in the full list. You can also move the row below the streams, or hide it.
+- The ONSET logo in the app takes your accent color.
+- The Clips tab starts with recent clips from channels you follow.
+- The latency pill says when Twitch’s web player is in use, and Settings › Video lists when and why it took over.
+- Multistream shows a tip the first time: tap a stream to hear it.
+
+### Fixes
+
+- [Android] Notifications for live channels, mentions and reminders show up again on new installs.
+- Full screen follows your device when you turn it over, even with rotation locked.
+- Opening the notification shade in landscape no longer shrinks the stream.
+- A content label you close stays closed, and the mature content warning and chat rules no longer come back every time.
+- Notification settings no longer list “Other notifications” several times.
+
 ## v1.3.5
 
 December 28, 2026

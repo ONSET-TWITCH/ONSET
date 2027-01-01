@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http_mock_adapter/http_mock_adapter.dart';
 import 'package:onset/apis/base_api_client.dart';
 import 'package:onset/apis/twitch_vod_service.dart';
+import 'package:onset/apis/vod_download_service.dart';
 import 'package:onset/models/vod.dart';
 
 import '../fixtures/vod_responses.dart';
@@ -630,6 +631,20 @@ void main() {
       expect(
         url,
         'https://d3stzm2eumvgb4.cloudfront.net/abc_streamer_1/chunked/index-dvr.m3u8',
+      );
+      await expectLater(
+        seqService.getVodUsherUrl(vodId: '1000000001', ownAccessOnly: true),
+        throwsA(isA<VodForbiddenException>()),
+      );
+      await expectLater(
+        VodDownloadService(seqDio, seqService).qualities('1000000001'),
+        throwsA(
+          isA<VodUnavailableException>().having(
+            (e) => e.problem,
+            'problem',
+            VodPlaybackProblem.subscriberOnly,
+          ),
+        ),
       );
     });
 

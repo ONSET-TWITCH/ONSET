@@ -133,6 +133,36 @@ class SheetColors {
     pagerOff: Color(0xFF4A4A4A),
   );
 
+  static final _onGround = DarkPalettes(
+    (ground) => SheetColors(
+      sheet: onDarkGround(OnsetTokens.surfaceDark, ground),
+      panel: onDarkGround(const Color(0xFF181818), ground),
+      dialog: onDarkGround(OnsetTokens.raisedDark, ground),
+      raised: onDarkGround(OnsetTokens.raisedDark, ground),
+      well: onDarkGround(const Color(0xFF1A1A1A), ground),
+      chip: onDarkGround(const Color(0xFF222222), ground),
+      field: onDarkGround(const Color(0xFF101010), ground),
+      emoteMenu: onDarkGround(const Color(0xFF101010), ground),
+      handle: const Color(0xFF3A3A3A),
+      topHighlight: const Color(0x24FFFFFF),
+      hairline: const Color(0x14FFFFFF),
+      ring: const Color(0x1AFFFFFF),
+      ringStrong: const Color(0x2EFFFFFF),
+      text: OnsetTokens.textPrimaryDark,
+      body: OnsetTokens.textBodyDark,
+      secondary: OnsetTokens.textSecondaryDark,
+      tertiary: OnsetTokens.textTertiaryDark,
+      danger: const Color(0xFFFF7A7F),
+      dangerFill: OnsetTokens.danger,
+      dangerTint: const Color(0x24FF5A5F),
+      switchOff: onDarkGround(const Color(0xFF2E2E2E), ground),
+      knobOff: OnsetTokens.textSecondaryDark,
+      disabledFill: onDarkGround(const Color(0xFF2A2A2A), ground),
+      disabledText: OnsetTokens.textTertiaryDark,
+      pagerOff: const Color(0xFF4A4A4A),
+    ),
+  );
+
   static const light = SheetColors(
     sheet: OnsetTokens.surfaceLight,
     panel: OnsetTokens.surfaceLight,
@@ -161,8 +191,12 @@ class SheetColors {
     pagerOff: Color(0xFFC4C4C4),
   );
 
-  static SheetColors of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
+  static SheetColors of(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.brightness != Brightness.dark) return light;
+    final ground = theme.scaffoldBackgroundColor;
+    return ground == OnsetTokens.backgroundDark ? dark : _onGround.on(ground);
+  }
 
   /// The signal colour (selection, the one primary action).
   static Color accentOf(BuildContext context) => context.onsetColors.live;

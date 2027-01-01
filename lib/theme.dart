@@ -116,6 +116,46 @@ class OnsetTokens {
   static const radiusBadge = 6.0;
 }
 
+Color onDarkGround(Color token, Color ground) {
+  if (ground == OnsetTokens.backgroundDark) return token;
+  final base = OnsetTokens.backgroundDark.r;
+  final lift = ((token.r - base) / (1 - base)).clamp(0.0, 1.0);
+  return Color.alphaBlend(Colors.white.withValues(alpha: lift), ground);
+}
+
+class DarkPalettes<T> {
+  DarkPalettes(this._build);
+
+  final T Function(Color ground) _build;
+  (Color, T)? _last;
+
+  T on(Color ground) {
+    if (_last case (final last, final palette) when last == ground) {
+      return palette;
+    }
+    final palette = _build(ground);
+    _last = (ground, palette);
+    return palette;
+  }
+}
+
+Color readableDarkGround(Color picked) {
+  const brightest = 0.018;
+  if (picked.computeLuminance() <= brightest) return picked;
+  final hsv = HSVColor.fromColor(picked);
+  var low = 0.0;
+  var high = hsv.value;
+  for (var i = 0; i < 12; i++) {
+    final middle = (low + high) / 2;
+    if (hsv.withValue(middle).toColor().computeLuminance() <= brightest) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return hsv.withValue(low).toColor();
+}
+
 /// The 4-pt spacing grid of Noir & Signal 2.0: 4 · 8 · 12 · 16 · 24 · 32,
 /// plus a 2-pt hairline step.
 abstract final class OnsetSpacing {
@@ -457,11 +497,15 @@ class OnsetTextStyles extends ThemeExtension<OnsetTextStyles> {
 
 class OnsetThemes {
   final Color colorSchemeSeed;
+  final Color darkBackground;
 
-  const OnsetThemes({required this.colorSchemeSeed});
+  const OnsetThemes({
+    required this.colorSchemeSeed,
+    this.darkBackground = OnsetTokens.backgroundDark,
+  });
 
   static final _light = <int, ThemeData>{};
-  static final _dark = <int, ThemeData>{};
+  static final _dark = <(int, int), ThemeData>{};
 
   bool get _isDefaultSeed =>
       colorSchemeSeed.toARGB32() == OnsetTokens.accent.toARGB32();
@@ -470,7 +514,15 @@ class OnsetThemes {
       ? DynamicSchemeVariant.tonalSpot
       : DynamicSchemeVariant.vibrant;
 
-  ThemeData get light => _light.putIfAbsent(
+  static const _kept = 8;
+
+  static T _cached<K, T>(Map<K, T> cache, K key, T Function() build) {
+    if (cache.length >= _kept && !cache.containsKey(key)) cache.clear();
+    return cache.putIfAbsent(key, build);
+  }
+
+  ThemeData get light => _cached(
+    _light,
     colorSchemeSeed.toARGB32(),
     () => createBaseTheme(
       colorScheme: ColorScheme.fromSeed(
@@ -482,16 +534,17 @@ class OnsetThemes {
     ),
   );
 
-  ThemeData get dark => _dark.putIfAbsent(
-    colorSchemeSeed.toARGB32(),
+  ThemeData get dark => _cached(
+    _dark,
+    (colorSchemeSeed.toARGB32(), darkBackground.toARGB32()),
     () => createBaseTheme(
       colorScheme: ColorScheme.fromSeed(
         seedColor: colorSchemeSeed,
         brightness: Brightness.dark,
         dynamicSchemeVariant: _variant,
       ),
-      backgroundColor: OnsetTokens.backgroundDark,
-      surfaceColor: OnsetTokens.surfaceDark,
+      backgroundColor: darkBackground,
+      surfaceColor: onDarkGround(OnsetTokens.surfaceDark, darkBackground),
     ),
   );
 

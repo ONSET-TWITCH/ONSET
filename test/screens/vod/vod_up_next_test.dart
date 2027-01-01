@@ -11,6 +11,7 @@ import 'package:onset/models/vod.dart';
 import 'package:onset/screens/channel/chat/stores/chat_assets_store.dart';
 import 'package:onset/screens/channel/video/content_warning_gate.dart';
 import 'package:onset/screens/channel/video/live_progress.dart';
+import 'package:onset/screens/channel/video/saved_channel_labels.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/screens/vod/stores/vod_chat_replay_store.dart';
 import 'package:onset/screens/vod/vod_player_controller.dart';
@@ -58,6 +59,7 @@ void main() {
     VodResumeRepository.shared.resetQueue();
     LiveProgressRepository.shared.resetQueue();
     AcceptedContentWarnings.reset();
+    SavedChannelLabels.reset();
     settings = SettingsStore.fromJson({})..keepScreenAwake = false;
     service = MockVodService();
     mini = MockMiniPlayerStore();

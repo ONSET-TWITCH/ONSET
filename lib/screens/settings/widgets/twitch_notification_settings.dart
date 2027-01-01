@@ -46,7 +46,11 @@ class _TwitchNotificationSettingsGroupState
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final settings = _settings;
+    final rows = [
+      for (final setting in _settings ?? const <NotificationCategorySetting>[])
+        if (notificationCategoryLabel(l, setting.category) case final title?)
+          (title, setting),
+    ];
     return SettingsGroup(
       title: l.twitchNotificationSettingsTitle,
       children: [
@@ -60,13 +64,13 @@ class _TwitchNotificationSettingsGroupState
               ),
             ),
           )
-        else if (settings == null)
+        else if (rows.isEmpty)
           SettingsNote(l.twitchNotificationSettingsUnavailable)
         else
-          for (final setting in settings)
+          for (final (title, setting) in rows)
             SettingsRow(
               glyph: SettingsGlyphKind.bell,
-              title: notificationCategoryLabel(l, setting.category),
+              title: title,
               subtitle: Text(
                 l.twitchNotificationPlatforms(
                   push: _state(setting, NotificationPlatform.push),
@@ -95,7 +99,7 @@ class _TwitchNotificationSettingsGroupState
   };
 }
 
-String notificationCategoryLabel(AppLocalizations l, String category) =>
+String? notificationCategoryLabel(AppLocalizations l, String category) =>
     switch (category) {
       '3pdevelopers' => l.notificationCategoryDevelopers,
       'chat' => l.notificationCategoryChat,
@@ -111,5 +115,5 @@ String notificationCategoryLabel(AppLocalizations l, String category) =>
       'subscriptions' => l.notificationCategorySubscriptions,
       'followeradd' => l.notificationCategoryFollowers,
       'videos' => l.notificationCategoryVideos,
-      _ => l.notificationCategoryOther,
+      _ => null,
     };

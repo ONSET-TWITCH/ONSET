@@ -9,7 +9,8 @@ L'appli installée vérifie la dernière release au démarrage et au retour au
 premier plan (au plus toutes les 6 h tant qu'elle est à jour), affiche
 « Update available », télécharge l'APK, vérifie son SHA-256 et le confie à
 l'installeur d'Android. **Réglages → Check for updates** force une
-vérification.
+vérification. Le même endroit permet de ne garder qu'une pastille sur Profil
+ou de couper la vérification automatique.
 
 Les builds locaux ne vérifient jamais rien (ils n'ont pas `UPDATE_REPO`) : la
 fonction n'existe que dans les APK produits par le workflow (voir l'étape 6

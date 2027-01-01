@@ -13,6 +13,8 @@ enum NewFeature {
   cast,
   floatingPlayer,
   multistream,
+  homeLayout,
+  multistreamListen,
 }
 
 class NewFeaturePill extends StatelessWidget {

@@ -22,19 +22,19 @@ class NetworkMetering {
   final EventChannel _events;
   final bool _supported;
 
+  late final Stream<dynamic> _answers = _events.receiveBroadcastStream();
+
   /// [isMetered]'s answer each time it changes (leaving Wi-Fi for mobile
   /// data), while listened to; the same answer twice in a row comes once.
   /// Nothing elsewhere. An error is logged and skipped: the answers after
   /// it still come.
   Stream<bool?> changes() {
     if (!_supported) return const Stream.empty();
-    return _events
-        .receiveBroadcastStream()
-        .map((value) => value is bool ? value : null)
-        .handleError((Object e) {
-          debugPrint('Network changes unknown: ${e.runtimeType}');
-        })
-        .distinct();
+    return _answers.map((value) => value is bool ? value : null).handleError((
+      Object e,
+    ) {
+      debugPrint('Network changes unknown: ${e.runtimeType}');
+    }).distinct();
   }
 
   Future<bool?> isMetered() async {

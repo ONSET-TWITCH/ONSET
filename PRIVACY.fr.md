@@ -1,6 +1,6 @@
 # Politique de confidentialité d’ONSET
 
-**Date d’entrée en vigueur :** 27 décembre 2026
+**Date d’entrée en vigueur :** 31 décembre 2026
 
 ONSET est un client Twitch gratuit et open source (AGPL-3.0-or-later) pour
 Android (paquet `app.onset`). C’est un projet indépendant, qui n’est ni
@@ -100,9 +100,13 @@ de l’application Twitch n’ait jamais à se trouver dans l’application.
 | Historique de recherche (8 recherches au plus), emotes récemment utilisées (48 au plus), dernière qualité vidéo choisie | Préférences de l’application | |
 | L’endroit où vous vous êtes arrêté dans les anciennes diffusions (300 au plus) et dans les directs (300 au plus, identifiants et horaires seulement) | Préférences de l’application | Conservé séparément pour chaque compte sous son identifiant utilisateur Twitch, et utilisé pour « Continue watching » et la reprise. Conservé après la déconnexion. |
 | Historique des notifications (écran Activité, 100 entrées au plus) | Préférences de l’application | Notifications de live, rappels du planning et mentions dans le chat, y compris le texte de la mention. |
-| État des notifications de live, rappels du planning, règles de chat acceptées, vérifications de mises à jour | Préférences de l’application | Votre identifiant utilisateur Twitch (pour la vérification des lives et les règles de chat acceptées), chaînes mises en sourdine, chaînes déjà annoncées, heures des rappels. Conservé après la déconnexion. |
+| État des notifications de live, rappels du planning, règles de chat affichées, vérifications de mises à jour | Préférences de l’application | Votre identifiant utilisateur Twitch (pour la vérification des lives et les règles de chat affichées), chaînes mises en sourdine, chaînes déjà annoncées, heures des rappels. Conservé après la déconnexion. |
+| Chaînes dont vous avez accepté l’avertissement ou masqué les étiquettes de contenu (500 au plus pour chacune) | Préférences de l’application | Identifiants Twitch des chaînes et noms des étiquettes, pour ne pas vous redemander. Conservé après la déconnexion. |
+| Vidéos retirées de « Continuer à regarder » (200 au plus) | Préférences de l’application | Identifiants des vidéos et moment du retrait, pour tous les comptes de cet appareil. Conservé après la déconnexion. |
+| Passages au lecteur web (les 30 derniers) | Préférences de l’application | Quand, sur quelle chaîne et pourquoi, pour que vous puissiez le consulter dans **Paramètres › Vidéo**. Jamais envoyé ; la liste s’efface au même endroit. Conservé après la déconnexion. |
 | Jour du dernier comptage quotidien | Préférences de l’application | Une date seulement, pour que cet appareil ne soit compté qu’une fois par jour (section 4). |
 | Images (emotes, badges, avatars, miniatures) | Cache | Supprimées après 30 jours sans utilisation. À vider dans **Paramètres › Autres › Vider le cache des images** (« Settings › Other › Clear image cache » en anglais). |
+| Vidéos que vous téléchargez | Stockage privé de l’application | Le fichier vidéo, son titre, sa chaîne, sa catégorie, son image et la qualité choisie, enregistrés seulement quand vous appuyez sur **Télécharger** (« Download » en anglais). Conservées après la déconnexion, jusqu’à ce que vous les supprimiez dans **Téléchargements**, sous **Profil** (« Downloads » et « Profile » en anglais). |
 | Mises à jour téléchargées | Cache, et stockage privé de l’application pour les petits correctifs | Supprimées une fois la version installée, ou remplacées par le correctif suivant. |
 | Rapports de plantage en attente d’envoi, et les identifiants aléatoires utilisés par les bibliothèques Firebase | Stockage de l’application (bibliothèques Firebase) | Les rapports attendent ici d’être envoyés tant que **Partager les rapports de plantage et statistiques** est activé ; réglage désactivé, les rapports non envoyés sont supprimés au démarrage et quand vous le désactivez (section 5). |
 
@@ -129,7 +133,7 @@ informations techniques de base (comme l’agent utilisateur de l’application)
 | **recent-messages.robotty.de** | Seulement si vous activez **Historique de secours du chat (tiers)** (« Fallback chat history (third-party) » en anglais), désactivé par défaut, et seulement quand l’historique récent de Twitch n’est pas disponible, échoue ou est vide (par exemple quand vous n’êtes pas connecté) | Le nom de connexion (login) de la chaîne dont vous ouvrez le chat. |
 | **GIPHY** (giphy.com et ses sous-domaines) | Quand un message de chat contient un GIF du clavier GIF de Twitch, sauf si **Afficher les GIF dans le chat** (« Show GIFs in chat » en anglais) est désactivé | Une requête pour cette image GIF. Seules les adresses d’images de GIPHY et de Twitch sont chargées. |
 | **GIPHY** (api.giphy.com) | Quand vous ouvrez l’onglet **GIF** du menu des emotes, et à chaque recherche dans cet onglet | Vos termes de recherche, la clé GIPHY et la classification de contenu que Twitch fournit à ONSET pour ce chat, et votre adresse IP. Le GIF choisi est envoyé à Twitch, pas à GIPHY. |
-| **GitHub** (api.github.com, github.com, objects.githubusercontent.com, release-assets.githubusercontent.com) | Dans les versions qui incluent le système de mise à jour (c’est le cas des APK des versions publiées sur GitHub, page Releases du dépôt ONSET ; une version construite sans lui ne contacte jamais GitHub) : au lancement et au retour au premier plan (au plus toutes les 6 heures une fois à jour, et une fois à chaque démarrage quand un petit correctif est utilisé), et quand vous appuyez sur **Mettre à jour** ou **Rechercher des mises à jour** (« Update » et « Check for updates » en anglais) | Une requête pour la dernière version publiée du dépôt ONSET ; le téléchargement du nouvel APK quand vous appuyez sur Mettre à jour ; celui des petits correctifs, que l’application fait toute seule. Aucune information de compte. |
+| **GitHub** (api.github.com, github.com, objects.githubusercontent.com, release-assets.githubusercontent.com) | Dans les versions qui incluent le système de mise à jour (c’est le cas des APK des versions publiées sur GitHub, page Releases du dépôt ONSET ; une version construite sans lui ne contacte jamais GitHub) : au lancement et au retour au premier plan, sauf si vous l’avez désactivé (au plus toutes les 6 heures une fois à jour, et une fois à chaque démarrage quand un petit correctif est utilisé), et quand vous appuyez sur **Mettre à jour** ou **Rechercher des mises à jour** (« Update » et « Check for updates » en anglais) | Une requête pour la dernière version publiée du dépôt ONSET ; le téléchargement du nouvel APK quand vous appuyez sur Mettre à jour ; celui des petits correctifs, que l’application fait toute seule. Aucune information de compte. |
 | **Google Firebase** (Crashlytics, Google Analytics for Firebase et Performance Monitoring, exploités par Google) | Rapports, statistiques et données de performance : seulement tant que **Partager les rapports de plantage et statistiques** est activé (désactivé par défaut), dans l’application comme pendant la vérification des lives en arrière-plan ; jamais dans les versions de débogage. Les bibliothèques peuvent contacter Google à chaque ouverture de l’application, quel que soit le réglage | Rapports de plantage et d’erreurs, noms des écrans de l’application que vous ouvrez, durées des requêtes réduites au domaine du service, informations sur l’appareil et l’application. Aucun identifiant utilisateur Twitch, nom d’utilisateur ni nom de chaîne. Voir la section 5. |
 | **Firebase Cloud Messaging** (notifications de mise à jour, géré par Google) | Dans les versions Android publiées sur GitHub, au lancement : l’application s’abonne au sujet de mises à jour du dépôt dont elle vient ; quand une nouvelle version est publiée, GitHub demande à Firebase de prévenir les téléphones | Un identifiant d’appareil aléatoire que Firebase donne à l’application, et le sujet auquel elle s’abonne. Aucun identifiant, nom d’utilisateur ou nom de chaîne Twitch. |
 | **Google Play** (avis dans l’application) | Après plusieurs lancements, si Google Play est installé | L’application peut demander à Google Play d’afficher sa fenêtre de notation, via le service d’avis dans l’application de Google Play. |
@@ -239,8 +243,9 @@ le projet), et peut les traiter hors de l’Union européenne, notamment aux
 | Autorisation | Pourquoi |
 |---|---|
 | Internet, état du réseau | Se connecter à Twitch et aux services ci-dessus ; savoir si vous êtes en données mobiles (pour des options comme la lecture automatique en Wi-Fi seulement). |
-| Notifications | Notifications de live, mentions dans le chat, rappels du planning, notification multimédia. Android 13 ou version ultérieure vous le demande d’abord. |
+| Notifications | Notifications de live, mentions dans le chat, rappels du planning, progression des téléchargements, notification multimédia. Android 13 ou version ultérieure vous le demande d’abord. |
 | Service au premier plan (lecture multimédia) | Continuer la lecture audio en arrière-plan, et compter un live que vous diffusez sur votre téléviseur. |
+| Service au premier plan (synchronisation des données) | Continuer en arrière-plan le téléchargement d’une vidéo que vous avez demandée, avec sa progression dans une notification. |
 | Lancement au démarrage | Rétablir vos rappels du planning après un redémarrage. |
 | Installation d’applications inconnues | Installer une mise à jour d’ONSET que vous avez choisi de télécharger. Android vous demande de l’autoriser la première fois. |
 
@@ -256,7 +261,8 @@ aux contacts ni au stockage.
 ## 7. Durée de conservation
 
 - **Sur votre appareil :** jusqu’à ce que vous vous déconnectiez (jetons,
-  connexion enregistrée et cookies web), vidiez le cache d’images, effaciez
+  connexion enregistrée et cookies web), vidiez le cache d’images, supprimiez
+  une vidéo téléchargée, effaciez
   les données de l’application ou la désinstalliez (tout le reste, y compris
   l’identifiant Twitch conservé avec les listes locales). Les listes sont
   plafonnées comme indiqué en section 3.
@@ -284,7 +290,7 @@ aux contacts ni au stockage.
   dans le stockage chiffré) et efface les cookies de la vue web. Vos réglages
   et votre historique local restent sur l’appareil, de même que l’identifiant
   Twitch conservé avec ces listes locales (positions de lecture, règles de
-  chat acceptées, vérification des lives), jusqu’à ce que vous effaciez les
+  chat affichées, vérification des lives), jusqu’à ce que vous effaciez les
   données de l’application ou la désinstalliez. ONSET ne demande pas à Twitch
   de fermer la session web twitch.tv elle-même. Pour retirer à ONSET l’accès à
   votre compte, passez par vos paramètres Twitch, rubrique **Connexions**.
@@ -438,6 +444,10 @@ politique est public dans le dépôt GitHub d’ONSET.
 - 27 décembre 2026 : l’application compte, une fois par jour, combien
   d’appareils l’utilisent, par pays et par version, sans aucun identifiant.
   **Compter cet appareil** arrête ce comptage.
+- 31 décembre 2026 : les avertissements de contenu acceptés et les étiquettes
+  masquées sont gardés sur votre appareil, pour ne pas vous redemander. De
+  même pour les vidéos retirées de « Continuer à regarder » et les passages
+  au lecteur web.
 
 ## 14. Contact
 

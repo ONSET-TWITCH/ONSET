@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/home/continue_watching/stores/continue_watching_store.dart';
@@ -16,6 +18,8 @@ import 'package:onset/widgets/festive/festive_thumb.dart';
 import 'package:onset/widgets/motion/press_scale.dart';
 import 'package:onset/widgets/onset_cached_network_image.dart';
 import 'package:onset/widgets/profile_picture.dart';
+import 'package:onset/widgets/sheet/onset_sheet.dart';
+import 'package:onset/widgets/sheet/sheet_glyph.dart';
 import 'package:onset/widgets/skeleton_loader.dart';
 
 /// "2:31:04" (or "31:04" under an hour).
@@ -47,6 +51,49 @@ String _subtitle(ContinueWatchingItem item, AppLocalizations l) {
 
 void _open(BuildContext context, ContinueWatchingItem item) =>
     unawaited(VodScreen.open(context, vodId: item.vod.id, vod: item.vod));
+
+void _remove(
+  BuildContext context,
+  ContinueWatchingStore store,
+  ContinueWatchingItem item,
+) {
+  final l = context.l10n;
+  unawaited(store.remove(item));
+  ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        persist: false,
+        content: Text(l.continueWatchingRemoved),
+        action: SnackBarAction(
+          label: l.commonUndo,
+          onPressed: () => unawaited(store.restore(item)),
+        ),
+      ),
+    );
+}
+
+Future<void> _showActions(
+  BuildContext context,
+  ContinueWatchingStore store,
+  ContinueWatchingItem item,
+) async {
+  unawaited(HapticFeedback.lightImpact());
+  final remove = await showOnsetSheet<bool>(
+    context: context,
+    builder: (sheet) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetRow(
+          glyph: SheetGlyphKind.trash,
+          label: sheet.l10n.continueWatchingRemove,
+          onTap: () => Navigator.pop(sheet, true),
+        ),
+      ],
+    ),
+  );
+  if (context.mounted && (remove ?? false)) _remove(context, store, item);
+}
 
 /// The title row of the shelf: "Continue watching" and "See all".
 class _ShelfHeader extends StatelessWidget {
@@ -243,10 +290,14 @@ class ContinueWatchingShelf extends StatelessWidget {
                     final item = items[index];
                     return SizedBox(
                       width: cardWidth,
-                      child: PressScale(
+                      child: Semantics(
+                        onLongPressHint: context.l10n.continueWatchingRemove,
+                        child: PressScale(
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
                           onTap: () => _open(context, item),
+                          onLongPress: () =>
+                              unawaited(_showActions(context, store, item)),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: 9,
@@ -302,6 +353,7 @@ class ContinueWatchingShelf extends StatelessWidget {
                           ),
                         ),
                       ),
+                      ),
                     );
                   },
                 ),
@@ -337,10 +389,14 @@ class ContinueWatchingColumn extends StatelessWidget {
           children: [
             _ShelfHeader(store: store),
             for (final item in items)
-              PressScale(
+              Semantics(
+                onLongPressHint: context.l10n.continueWatchingRemove,
+                child: PressScale(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: () => _open(context, item),
+                  onLongPress: () =>
+                      unawaited(_showActions(context, store, item)),
                   child: Row(
                     spacing: 14,
                     children: [
@@ -382,6 +438,7 @@ class ContinueWatchingColumn extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
               ),
           ],
         );
@@ -439,11 +496,28 @@ class ContinueWatchingScreen extends StatelessWidget {
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
-                return VodCard(
-                  vod: item.vod,
-                  showChannel: true,
-                  progress: item.progress,
-                  onTap: () => _open(context, item),
+                final remove = context.l10n.continueWatchingRemove;
+                return Semantics(
+                  customSemanticsActions: {
+                    CustomSemanticsAction(label: remove): () =>
+                        _remove(context, store, item),
+                  },
+                  child: Dismissible(
+                    key: ValueKey(item.vod.id),
+                    background: const _RemoveGround(
+                      alignment: AlignmentDirectional.centerStart,
+                    ),
+                    secondaryBackground: const _RemoveGround(
+                      alignment: AlignmentDirectional.centerEnd,
+                    ),
+                    onDismissed: (_) => _remove(context, store, item),
+                    child: VodCard(
+                      vod: item.vod,
+                      showChannel: true,
+                      progress: item.progress,
+                      onTap: () => _open(context, item),
+                    ),
+                  ),
                 );
               },
             );
@@ -452,6 +526,24 @@ class ContinueWatchingScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RemoveGround extends StatelessWidget {
+  const _RemoveGround({required this.alignment});
+
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: OnsetTokens.danger.withValues(alpha: 0.18),
+    child: Align(
+      alignment: alignment,
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 24),
+        child: SheetGlyph(SheetGlyphKind.trash, color: OnsetTokens.danger),
+      ),
+    ),
+  );
 }
 
 /// The shelf's skeleton: the title, then two

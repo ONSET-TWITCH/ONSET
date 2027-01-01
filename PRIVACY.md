@@ -1,6 +1,6 @@
 # ONSET privacy policy
 
-**Effective date:** 27 December 2026
+**Effective date:** 31 December 2026
 
 ONSET is a free, open-source (AGPL-3.0-or-later) Twitch client for Android
 (package `app.onset`). It is an independent project, not affiliated with,
@@ -87,9 +87,13 @@ never has to be inside the app.
 | Search history (up to 8 searches), recently used emotes (up to 48), and last chosen video quality | App preferences | |
 | Where you stopped in past broadcasts (up to 300) and in live broadcasts (up to 300, IDs and times only) | App preferences | Stored separately for each account under its Twitch user ID, and used for "Continue watching" and resuming. Kept after you log out. |
 | Notification history (Activity screen, up to 100 entries) | App preferences | Go-live notices, schedule reminders, and chat mentions, including the text of the mention. |
-| Go-live notification state, schedule reminders, chat rules you accepted, and update checks | App preferences | Your Twitch user ID (for the go-live check and the chat rules you accepted), channels you muted, channels already announced, and reminder times. Kept after you log out. |
+| Go-live notification state, schedule reminders, chat rules you were shown, and update checks | App preferences | Your Twitch user ID (for the go-live check and the chat rules you were shown), channels you muted, channels already announced, and reminder times. Kept after you log out. |
+| Channels whose content warning you accepted or whose audience labels you hid (up to 500 each) | App preferences | Twitch channel IDs and label names, so you are not asked again. Kept after you log out. |
+| Videos you removed from "Continue watching" (up to 200) | App preferences | Video IDs and when you removed them, for every account on this device. Kept after you log out. |
+| Switches to the web player (the last 30) | App preferences | When, on which channel, and why, so you can see what happened in **Settings › Video**. Never sent; you can clear the list there. Kept after you log out. |
 | Day of the last daily count | App preferences | A date only, so that this device is counted once a day (section 4). |
 | Images (emotes, badges, avatars, thumbnails) | Cache | Removed after 30 days without use. Clear it in **Settings › Other › Clear image cache**. |
+| Videos you download | The app’s private storage | The video file, its title, channel, category, picture, and chosen quality, saved only when you tap **Download**. Kept after you log out, until you delete them in **Downloads**, under **Profile**. |
 | Downloaded app updates | Cache, and the app’s private storage for small fixes | Deleted once that version is installed, or replaced by the next fix. |
 | Crash reports waiting to be sent, and the random identifiers the Firebase libraries use | App storage (Firebase libraries) | Reports wait here until they are sent while **Share crash logs and analytics** is on; with the setting off, unsent reports are deleted at startup and when you turn it off (section 5). |
 
@@ -116,7 +120,7 @@ user agent).
 | **recent-messages.robotty.de** | Only if you turn on **Fallback chat history (third-party)** (off by default), and only when Twitch's own recent chat is unavailable, fails, or is empty (for example when you are not logged in) | The login name of the channel whose chat you open. |
 | **GIPHY** (giphy.com and its subdomains) | When a chat message contains a GIF from Twitch's GIF keyboard, unless **Show GIFs in chat** is off | A request for that GIF image. Only GIPHY and Twitch image addresses are loaded. |
 | **GIPHY** (api.giphy.com) | When you open the **GIFs** tab of the emote menu, and each time you search there | Your search terms, the GIPHY key and content rating that Twitch gives ONSET for that chat, and your IP address. The GIF you choose is sent to Twitch, not to GIPHY. |
-| **GitHub** (api.github.com, github.com, objects.githubusercontent.com, and release-assets.githubusercontent.com) | In builds that include the updater (the APKs published in the ONSET GitHub releases do; a build made without it never contacts GitHub): at launch and when the app returns to the foreground (at most every 6 hours once up to date, and once at each start while a small fix is in use), and when you tap **Update** or **Check for updates** | A request for the latest release of the ONSET repository; the download of the new APK when you tap Update; the download of small fixes, which ONSET does by itself. No account information. |
+| **GitHub** (api.github.com, github.com, objects.githubusercontent.com, and release-assets.githubusercontent.com) | In builds that include the updater (the APKs published in the ONSET GitHub releases do; a build made without it never contacts GitHub): at launch and when the app returns to the foreground unless you turned that off (at most every 6 hours once up to date, and once at each start while a small fix is in use), and when you tap **Update** or **Check for updates** | A request for the latest release of the ONSET repository; the download of the new APK when you tap Update; the download of small fixes, which ONSET does by itself. No account information. |
 | **Google Firebase** (Crashlytics, Google Analytics for Firebase, and Performance Monitoring, run by Google) | Reports, analytics, and performance data: only while **Share crash logs and analytics** is on (off by default), both in the app and during the background go-live check; never in debug builds. The libraries may contact Google whenever the app starts, whatever the setting | Crash and error reports, the names of the app screens you open, request timings cut to the service's domain, and device and app details. No Twitch user ID, username, or channel name. See section 5. |
 | **Firebase Cloud Messaging** (update notifications, run by Google) | In the Android builds published on GitHub, at launch: the app joins the update topic of the repository it was built from; when a new build is published, GitHub asks Firebase to tell the phones | A random device token that Firebase issues to the app, and the topic it joins. No Twitch user ID, username, or channel name. |
 | **Google Play** (in-app review) | After several launches, if Google Play is installed | The app may ask Google Play to show its rating prompt, through Google Play's in-app review service. |
@@ -207,8 +211,9 @@ terms provide.
 | Permission | Why |
 |---|---|
 | Internet, network state | Connect to Twitch and the services above; know whether you are on mobile data (for options such as autoplay on Wi-Fi only). |
-| Notifications | Go-live notices, chat mentions, schedule reminders, and the media notification. Android 13+ asks you first. |
+| Notifications | Go-live notices, chat mentions, schedule reminders, download progress, and the media notification. Android 13+ asks you first. |
 | Foreground service (media playback) | Keep audio playing in the background, and count a live you cast to your TV. |
+| Foreground service (data sync) | Go on downloading a video you asked for while ONSET is in the background, with its progress in a notification. |
 | Run at startup | Restore your schedule reminders after a restart. |
 | Install unknown apps | Install an ONSET update you chose to download. Android asks you to allow it the first time. |
 
@@ -222,7 +227,8 @@ request camera, microphone, location, contacts, or storage permissions.
 ## 7. How long data is kept
 
 - **On your device:** until you log out (tokens, stored login, and web
-  cookies), clear the image cache, clear the app's data, or uninstall the app
+  cookies), clear the image cache, delete a downloaded video, clear the app's
+  data, or uninstall the app
   (everything else, including the Twitch user ID kept with local lists). Lists
   are capped as described in section 3.
 - **Firebase** (only what was sent while **Share crash logs and analytics**
@@ -243,7 +249,7 @@ request camera, microphone, location, contacts, or storage permissions.
   token, deletes your tokens and the stored login (your Twitch user ID in the
   encrypted storage) from the device, and clears the web view's cookies. Your
   settings and local history stay on the device, and so does the Twitch user
-  ID kept with those local lists (watch positions, accepted chat rules, and
+  ID kept with those local lists (watch positions, chat rules shown, and
   the go-live check) until you clear the app's data or uninstall it. ONSET
   does not ask Twitch to end the twitch.tv web session itself. To remove
   ONSET's access to your account, use your Twitch settings, under
@@ -376,6 +382,9 @@ GitHub repository.
 - 27 December 2026: the app counts, once a day, how many devices use it, by
   country and version, without any identifier. **Count this device** turns it
   off.
+- 31 December 2026: the content warnings you accepted and the labels you hid
+  are kept on your device, so you are not asked again. So are the videos you
+  removed from "Continue watching" and the switches to the web player.
 
 ## 14. Contact
 

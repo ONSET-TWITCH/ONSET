@@ -4,6 +4,7 @@ import sys
 import zipfile
 
 CODE = 'lib/arm64-v8a/libapp.so'
+MANIFEST = 'assets/flutter_assets/AssetManifest.bin'
 
 
 def entries(apk):
@@ -14,13 +15,21 @@ def entries(apk):
     }
 
 
+def reordered(base, patched):
+    return sorted(base.read(MANIFEST)) == sorted(patched.read(MANIFEST))
+
+
 def differences(base, patched):
     old, new = entries(base), entries(patched)
-    return sorted(
+    changed = {
         name
         for name in old.keys() | new.keys()
         if name != CODE and old.get(name) != new.get(name)
-    )
+    }
+    if changed == {MANIFEST} and MANIFEST in old and MANIFEST in new:
+        if reordered(base, patched):
+            return []
+    return sorted(changed)
 
 
 def main():

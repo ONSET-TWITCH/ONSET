@@ -131,6 +131,39 @@ class SettingsColors {
     pressed: Color(0x0DFFFFFF),
   );
 
+  static final _onGround = DarkPalettes(
+    (ground) => SettingsColors(
+      card: onDarkGround(OnsetTokens.surfaceDark, ground),
+      cardRing: const Color(0x14FFFFFF),
+      tile: onDarkGround(OnsetTokens.raisedDark, ground),
+      tileIcon: OnsetTokens.textBodyDark,
+      hairline: const Color(0x14FFFFFF),
+      text: OnsetTokens.textPrimaryDark,
+      body: OnsetTokens.textBodyDark,
+      secondary: OnsetTokens.textSecondaryDark,
+      tertiary: OnsetTokens.textTertiaryDark,
+      track: onDarkGround(const Color(0xFF0E0E0E), ground),
+      trackRing: const Color(0x1AFFFFFF),
+      stackIdle: onDarkGround(const Color(0xFF1A1A1A), ground),
+      stackRing: const Color(0x14FFFFFF),
+      switchOff: onDarkGround(const Color(0xFF2A2A2A), ground),
+      switchRing: const Color(0x29FFFFFF),
+      knobOff: OnsetTokens.textBodyDark,
+      sliderTrack: onDarkGround(const Color(0xFF2A2A2A), ground),
+      thumb: OnsetTokens.textPrimaryDark,
+      danger: const Color(0xFFFF6B6F),
+      dangerTint: const Color(0x1FFF5A5F),
+      dangerFill: OnsetTokens.danger,
+      well: onDarkGround(const Color(0xFF0E0E0E), ground),
+      sheet: onDarkGround(const Color(0xFF161616), ground),
+      dialog: onDarkGround(const Color(0xFF1A1A1A), ground),
+      button: onDarkGround(OnsetTokens.raisedDark, ground),
+      buttonRing: const Color(0x1FFFFFFF),
+      handle: const Color(0x38FFFFFF),
+      pressed: const Color(0x0DFFFFFF),
+    ),
+  );
+
   static const light = SettingsColors(
     card: OnsetTokens.surfaceLight,
     cardRing: Color(0x14000000),
@@ -162,8 +195,12 @@ class SettingsColors {
     pressed: Color(0x0D000000),
   );
 
-  static SettingsColors of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
+  static SettingsColors of(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.brightness != Brightness.dark) return light;
+    final ground = theme.scaffoldBackgroundColor;
+    return ground == OnsetTokens.backgroundDark ? dark : _onGround.on(ground);
+  }
 
   /// The signal colour: on, selected, the one primary action.
   static Color accentOf(BuildContext context) => context.onsetColors.live;

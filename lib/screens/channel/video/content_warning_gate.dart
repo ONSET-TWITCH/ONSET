@@ -6,25 +6,34 @@ import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/channel/video/audience_labels.dart';
 import 'package:onset/screens/channel/video/player_controller.dart';
 import 'package:onset/screens/channel/video/player_glyph.dart';
+import 'package:onset/screens/channel/video/saved_channel_labels.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/content_labels.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:provider/provider.dart';
 
-/// Channels whose content warning the viewer accepted this session, so
-/// re-entering a channel, or opening one of its videos, does not ask again
-/// (the official app shares its acceptances between live and VODs too).
-/// Kept until the app restarts.
+/// Channels whose content warning the viewer accepted, so re-entering a
+/// channel, or opening one of its videos, does not ask again (the official
+/// app shares its acceptances between live and VODs too). [has] knows this
+/// session's; [remembers] also the ones of before, for the labels accepted
+/// then: a new label asks again.
 abstract final class AcceptedContentWarnings {
   static final _labels = <String, List<String>>{};
 
   static bool has(String userId) => _labels.containsKey(userId);
-  static void add(String userId, [List<String> labels = const []]) =>
-      _labels[userId] = labels;
+  static void add(String userId, [List<String> labels = const []]) {
+    _labels[userId] = labels;
+    SavedChannelLabels.accepted.add(userId, labels);
+  }
+
+  static bool remembers(String userId, Iterable<String> labels) =>
+      SavedChannelLabels.accepted.covers(userId, labels);
   static List<String> labelsOf(String userId) => _labels[userId] ?? const [];
 
   @visibleForTesting
-  static void reset() => _labels.clear();
+  static void reset() {
+    _labels.clear();
+  }
 }
 
 /// Whether the viewer already chose to watch [channelId]'s labelled content
@@ -71,7 +80,7 @@ class ContentWarningGate extends StatefulWidget {
   /// build: the player it drives may notify its observers.
   final ValueChanged<ContentGate> onStateChanged;
 
-  /// The viewer chose "Start watching" (consent to click Twitch's own
+  /// The viewer chose "Start watching", now or before a restart (consent to click Twitch's own
   /// warning in a web player too).
   final VoidCallback? onAccepted;
   final Widget child;
@@ -83,7 +92,6 @@ class ContentWarningGate extends StatefulWidget {
 class _ContentWarningGateState extends State<ContentWarningGate> {
   List<String> _labels = const [];
   List<String> _acceptedLabels = const [];
-  String? _dismissed;
   var _resolved = false;
 
   /// The last state said or about to be said.
@@ -135,6 +143,9 @@ class _ContentWarningGateState extends State<ContentWarningGate> {
       _labels = labels;
       _resolved = true;
     });
+    if (AcceptedContentWarnings.remembers(widget.userId, labels)) {
+      return _accept();
+    }
     _say(labels.isNotEmpty ? ContentGate.covering : ContentGate.clear);
   }
 
@@ -156,14 +167,16 @@ class _ContentWarningGateState extends State<ContentWarningGate> {
   Widget? _audienceLabels() {
     if (!_resolved || _labels.isNotEmpty) return null;
     final ids = _audienceLabelIds;
-    final signature = audienceLabelsSignature(ids, widget.paidPromotion);
-    if (signature == _dismissed || (ids.isEmpty && !widget.paidPromotion)) {
+    final shown = [...ids, if (widget.paidPromotion) paidPromotionLabel()];
+    if (shown.isEmpty ||
+        SavedChannelLabels.hidden.covers(widget.userId, shown)) {
       return null;
     }
     return AudienceLabels(
       labelIds: ids,
       paidPromotion: widget.paidPromotion,
-      onDismiss: () => setState(() => _dismissed = signature),
+      onDismiss: () =>
+          setState(() => SavedChannelLabels.hidden.add(widget.userId, shown)),
     );
   }
 

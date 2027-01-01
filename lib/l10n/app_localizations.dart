@@ -473,6 +473,48 @@ abstract class AppLocalizations {
   /// **'Accent color'**
   String get accentColorTitle;
 
+  /// Settings › General › Theme: title of the choice of the dark theme’s background.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark background'**
+  String get settingsDarkBackground;
+
+  /// Settings › General › Theme: line under "Dark background".
+  ///
+  /// In en, this message translates to:
+  /// **'Used by the dark theme'**
+  String get settingsDarkBackgroundDetail;
+
+  /// Settings › General › Dark background: ONSET’s own near-black.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get settingsDarkBackgroundStandard;
+
+  /// Settings › General › Dark background: true black, for OLED screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Pure black'**
+  String get settingsDarkBackgroundBlack;
+
+  /// Settings › General › Dark background: a colour the viewer picks.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get settingsDarkBackgroundCustom;
+
+  /// Settings › General: the row and the picker of the custom dark background.
+  ///
+  /// In en, this message translates to:
+  /// **'Background color'**
+  String get settingsDarkBackgroundColor;
+
+  /// Screen reader label of the row that opens the background colour picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the background color'**
+  String get settingsDarkBackgroundChange;
+
   /// What a screen reader says for the onboarding Setup accent colour row.
   ///
   /// In en, this message translates to:
@@ -649,6 +691,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{Activity, {count} new} other{Activity, {count} new}}'**
   String shellActivityNew({required int count});
+
+  /// Screen reader label of the Profile tab when an app update is waiting (a dot on it).
+  ///
+  /// In en, this message translates to:
+  /// **'Profile, update available'**
+  String get shellProfileUpdate;
 
   /// Home's top tab of the followed channels that are live. Also an option of Settings › General › « Open the app on ».
   ///
@@ -1271,17 +1319,137 @@ abstract class AppLocalizations {
   /// **'Stream card'**
   String get settingsStreamCard;
 
-  /// Settings › General › Stream card: the switch for the large card.
+  /// Settings › General: the row that opens the page to arrange Home, and that page’s title.
   ///
   /// In en, this message translates to:
-  /// **'Use large stream cards'**
-  String get settingsLargeStreamCard;
+  /// **'Home screen'**
+  String get settingsPageHome;
 
-  /// Settings › General › Stream card: the switch that shows the stream picture.
+  /// Settings › General: second line of the "Home screen" row.
   ///
   /// In en, this message translates to:
-  /// **'Show thumbnail'**
-  String get settingsShowThumbnail;
+  /// **'Thumbnails, tabs and sections'**
+  String get settingsPageHomeDetail;
+
+  /// Settings › Home screen: size of the live thumbnails in the lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbnails'**
+  String get settingsThumbnails;
+
+  /// Settings › Home screen › Thumbnails: no thumbnail.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get thumbnailSizeNone;
+
+  /// Settings › Home screen › Thumbnails: small ones, most streams on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get thumbnailSizeSmall;
+
+  /// Settings › Home screen › Thumbnails: medium ones, the first stream large.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get thumbnailSizeMedium;
+
+  /// Settings › Home screen › Thumbnails: every stream as a large card.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get thumbnailSizeLarge;
+
+  /// Settings › Home screen: switch that shows the tags of each stream in the lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags on streams'**
+  String get homeSectionTags;
+
+  /// Settings › Home screen: group title for the header and the tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Top of the screen'**
+  String get settingsHomeTop;
+
+  /// Settings › Home screen: switch that puts the logo and the tabs on one line.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact header'**
+  String get settingsCompactHeader;
+
+  /// Settings › Home screen: second line of the "Compact header" switch.
+  ///
+  /// In en, this message translates to:
+  /// **'On a phone, the logo and the tabs share one line'**
+  String get settingsCompactHeaderDetail;
+
+  /// Settings › Home screen: switch for the row of language and tag filters above the lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get homeSectionFilters;
+
+  /// Settings › Home screen: second line of the "Filters" switch.
+  ///
+  /// In en, this message translates to:
+  /// **'The row with the language and the most used tags'**
+  String get homeSectionFiltersDetail;
+
+  /// Settings › Home screen: switch that shows the Live tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Live tab'**
+  String get homeSectionLive;
+
+  /// Settings › Home screen: switch that shows the Clips tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips tab'**
+  String get homeSectionClips;
+
+  /// Settings › Home screen › Continue watching: above the live channels.
+  ///
+  /// In en, this message translates to:
+  /// **'At the top'**
+  String get continueWatchingPlaceTop;
+
+  /// Settings › Home screen › Continue watching: after the live channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Below streams'**
+  String get continueWatchingPlaceBelowLive;
+
+  /// Settings › Home screen › Continue watching: not shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get continueWatchingPlaceHidden;
+
+  /// Settings › Home screen: switch for the followed categories in Following.
+  ///
+  /// In en, this message translates to:
+  /// **'Followed categories'**
+  String get homeSectionCategories;
+
+  /// Settings › Home screen: switch for the offline channels in Following.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline channels'**
+  String get homeSectionOffline;
+
+  /// Settings › Home screen › Clips: switch that starts the Clips tab with clips of the followed channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Followed channels first'**
+  String get settingsFollowedClipsFirst;
+
+  /// Settings › Home screen › Clips: second line of the "Followed channels first" switch.
+  ///
+  /// In en, this message translates to:
+  /// **'The Clips tab starts with recent clips from channels you follow'**
+  String get settingsFollowedClipsFirstDetail;
 
   /// Settings › General: the browsing group.
   ///
@@ -1693,6 +1861,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Displays the stream latency in the video overlay. With the low-latency player, tap it to show live video stats.'**
   String get settingsShowLatencyDetail;
+
+  /// Settings › Video › Overlay: the switch that turns on the landscape swipes over the video (channel, volume, brightness).
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe on the video in landscape'**
+  String get settingsLandscapeSwipes;
+
+  /// Settings › Video › Overlay: what « Swipe on the video in landscape » does.
+  ///
+  /// In en, this message translates to:
+  /// **'Left or right goes to the next or previous live channel you follow. Up or down sets the volume on the right side and the brightness on the left side.'**
+  String get settingsLandscapeSwipesDetail;
 
   /// Settings › Video: the group about past broadcasts and mature content.
   ///
@@ -2900,10 +3080,46 @@ abstract class AppLocalizations {
   /// **'Release notes'**
   String get settingsReleaseNotes;
 
+  /// Settings › Other › Updates: switch that opens the release notes once after an update.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s new after an update'**
+  String get settingsWhatsNew;
+
+  /// Settings › Other › Updates: second line of the "What’s new after an update" switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the release notes once when ONSET starts'**
+  String get settingsWhatsNewDetail;
+
+  /// Settings › Other › Updates: title of the choice between offering it, a badge on Profile, or not checking.
+  ///
+  /// In en, this message translates to:
+  /// **'When an update is available'**
+  String get settingsUpdateNotice;
+
+  /// Settings › Other › Updates: the update sheet opens by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer it when ONSET opens'**
+  String get updateNoticeOffer;
+
+  /// Settings › Other › Updates: nothing opens, a dot on the Profile tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a badge on Profile'**
+  String get updateNoticeBadge;
+
+  /// Settings › Other › Updates: ONSET looks for updates only when asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t check automatically'**
+  String get updateNoticeOff;
+
   /// Settings › Other › Updates: the note under the rows (builds with in-app updates).
   ///
   /// In en, this message translates to:
-  /// **'ONSET looks for a newer build when it starts and when it comes back to the foreground. Release notes open automatically after an update.'**
+  /// **'ONSET looks for a newer build when it starts and when it comes back to the foreground, unless you turned that off.'**
   String get settingsUpdatesNote;
 
   /// Settings › Other: the storage group.
@@ -4159,6 +4375,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue watching'**
   String get continueWatchingTitle;
+
+  /// Action on a video of the "Continue watching" list (long press, swipe, screen reader).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this list'**
+  String get continueWatchingRemove;
+
+  /// Notice after a video left the "Continue watching" list, with an Undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from the list'**
+  String get continueWatchingRemoved;
 
   /// Continue watching: where a video was left. time is a position such as 1:02:15.
   ///
@@ -6111,6 +6339,18 @@ abstract class AppLocalizations {
   /// **'Latency to broadcaster'**
   String get latencyPillTooltip;
 
+  /// Tooltip of the latency pill over the video while Twitch’s web player is in use.
+  ///
+  /// In en, this message translates to:
+  /// **'Twitch web player · latency to broadcaster'**
+  String get latencyPillTooltipWeb;
+
+  /// The latency pill while Twitch’s web player is in use. {latency}: "8.2s", or "—".
+  ///
+  /// In en, this message translates to:
+  /// **'Web · {latency}'**
+  String latencyPillWeb({required String latency});
+
   /// Tooltip of the latency pill over the video with the app's player: a tap opens the stats panel.
   ///
   /// In en, this message translates to:
@@ -6219,6 +6459,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mode'**
   String get latencyStatsMode;
+
+  /// Stats overlay: which player shows the stream.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get latencyStatsPlayer;
+
+  /// Stats overlay: value of "Player" for ONSET’s native player.
+  ///
+  /// In en, this message translates to:
+  /// **'low latency (Amazon IVS)'**
+  String get latencyStatsPlayerNative;
+
+  /// Settings › Video: row that lists when and why ONSET left its native player for Twitch’s web player, and the list’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'When the web player took over'**
+  String get playerSwitches;
+
+  /// Settings › Video: second line of the "Switches to the web player" row.
+  ///
+  /// In en, this message translates to:
+  /// **'The last times the low-latency player gave way, and why'**
+  String get playerSwitchesDetail;
+
+  /// Settings › Video: the empty list of switches to the web player.
+  ///
+  /// In en, this message translates to:
+  /// **'None so far.'**
+  String get playerSwitchesEmpty;
+
+  /// Settings › Video: button that empties the list of switches to the web player.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the list'**
+  String get playerSwitchesClear;
+
+  /// Reason of a switch to the web player.
+  ///
+  /// In en, this message translates to:
+  /// **'Twitch refused the stream (subscribers only, region or ban)'**
+  String get playerSwitchRefused;
+
+  /// Reason of a switch to the web player.
+  ///
+  /// In en, this message translates to:
+  /// **'The low-latency player couldn’t start'**
+  String get playerSwitchNoPlayer;
+
+  /// Reason of a switch to the web player.
+  ///
+  /// In en, this message translates to:
+  /// **'The low-latency player couldn’t play the stream'**
+  String get playerSwitchPlayback;
+
+  /// Reason of a switch to the web player.
+  ///
+  /// In en, this message translates to:
+  /// **'The stream kept failing to load'**
+  String get playerSwitchConnection;
+
+  /// Reason of a switch to the web player.
+  ///
+  /// In en, this message translates to:
+  /// **'You chose the web player'**
+  String get playerSwitchManual;
 
   /// Stats panel: the row of what auto latency (keeping the stream close to live) is doing.
   ///
@@ -13954,12 +14260,6 @@ abstract class AppLocalizations {
   /// **'Past broadcasts'**
   String get notificationCategoryVideos;
 
-  /// Fallback name for a Twitch notification category ONSET does not know.
-  ///
-  /// In en, this message translates to:
-  /// **'Other notifications'**
-  String get notificationCategoryOther;
-
   /// Note under the not-interested sheet title: the chosen reason is sent to Twitch.
   ///
   /// In en, this message translates to:
@@ -14620,6 +14920,12 @@ abstract class AppLocalizations {
   /// **'Add a stream'**
   String get multistreamAdd;
 
+  /// Tip shown once in the multistream screen, when a second stream is on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a stream to hear it'**
+  String get multistreamListenHint;
+
   /// Multistream screen: button that shows the stream you hear large and the others small beside it.
   ///
   /// In en, this message translates to:
@@ -14751,6 +15057,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Watch in multistream'**
   String get userActionsMultistream;
+
+  /// Title of the page that lists the videos kept on this device, its row in Profile, and the name of the Android notification channel that shows their progress. Short plural name.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloadsTitle;
+
+  /// Under downloadsTitle in Profile and on the tablet's page. No final full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos to watch offline'**
+  String get downloadsSubtitle;
+
+  /// Video player's settings and tablet actions: keeps this video on the device. One word.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get vodDownload;
+
+  /// Bar under a video being downloaded; tap to open the downloads. The status is one of the downloadStatus or downloadProblem messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Download: {status}'**
+  String vodDownloadStatus({required String status});
+
+  /// Bar under a video already saved on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded, ready to watch offline'**
+  String get vodDownloaded;
+
+  /// Title of the sheet that asks in which quality a video is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Download quality'**
+  String get downloadQualityTitle;
+
+  /// Under a quality in the download sheet: the size the file should have. size is downloadGigabytes or downloadMegabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'About {size}'**
+  String downloadApproximateSize({required String size});
+
+  /// A file size in megabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} MB'**
+  String downloadMegabytes({required double value});
+
+  /// A file size in gigabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} GB'**
+  String downloadGigabytes({required double value});
+
+  /// Switch on the Downloads page and in the download sheet: allows downloads without Wi-Fi.
+  ///
+  /// In en, this message translates to:
+  /// **'Download over mobile data'**
+  String get downloadMobileData;
+
+  /// Detail under downloadMobileData.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, downloads wait for Wi-Fi.'**
+  String get downloadMobileDataDetail;
+
+  /// A video being downloaded: how much is done, and the size on the device so far.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · {size}'**
+  String downloadStatusProgress({required int percent, required String size});
+
+  /// A download the viewer paused, and how much is done. One line.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused · {percent}%'**
+  String downloadStatusPaused({required int percent});
+
+  /// A download that starts after the ones before it. One line.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get downloadStatusQueued;
+
+  /// A download that only goes on once the device is on Wi-Fi. One line.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Wi-Fi'**
+  String get downloadStatusWaitingWifi;
+
+  /// A download that lost the connection and tries again by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the connection…'**
+  String get downloadStatusRetrying;
+
+  /// Error message. A download stopped because Twitch did not answer after several tries.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach Twitch.'**
+  String get downloadProblemNetwork;
+
+  /// Error message. A download stopped because the device is full.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough storage space. Free some up, then try again.'**
+  String get downloadProblemStorageFull;
+
+  /// Error message. A download stopped because its file could not be written.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the video on this device.'**
+  String get downloadProblemStorage;
+
+  /// Error message. A past broadcast cannot be downloaded while its stream is still live.
+  ///
+  /// In en, this message translates to:
+  /// **'This broadcast is still recording. Download it once it ends.'**
+  String get downloadProblemRecording;
+
+  /// Error message. Twitch does not let this viewer watch a subscriber-only video, so it cannot be downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Only subscribers can download this video.'**
+  String get downloadProblemSubscribers;
+
+  /// Error message. Twitch no longer offers the video, this quality, or its files.
+  ///
+  /// In en, this message translates to:
+  /// **'This video can’t be downloaded.'**
+  String get downloadProblemUnavailable;
+
+  /// Tooltip and screen-reader label of a download's pause button.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause download'**
+  String get downloadPause;
+
+  /// Tooltip and screen-reader label of a download's button when it is paused or has failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume download'**
+  String get downloadResume;
+
+  /// Tooltip and screen-reader label of a download's delete button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete download'**
+  String get downloadDelete;
+
+  /// Tooltip and screen-reader label of the button that cancels an unfinished download.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get downloadCancel;
+
+  /// Title of the dialog before a finished download is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this video?'**
+  String get downloadDeleteTitle;
+
+  /// Title of the dialog before an unfinished download is cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this download?'**
+  String get downloadCancelTitle;
+
+  /// Under downloadDeleteTitle and downloadCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is removed from this device.'**
+  String get downloadDeleteBody;
+
+  /// Downloads page: the space all the downloads take. size is downloadGigabytes or downloadMegabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} on this device'**
+  String downloadsUsed({required String size});
+
+  /// Downloads page with nothing in it: its headline.
+  ///
+  /// In en, this message translates to:
+  /// **'No downloads yet'**
+  String get downloadsEmpty;
+
+  /// Under downloadsEmpty: how to download a video.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a past broadcast, then tap “Download” in its settings.'**
+  String get downloadsEmptyDetail;
+
+  /// Snackbar once a quality is picked in the download sheet. A button beside it opens the Downloads page.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your downloads'**
+  String get downloadAdded;
+
+  /// Snackbar button beside downloadAdded: opens the Downloads page. One word.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get downloadOpenList;
 }
 
 class _AppLocalizationsDelegate

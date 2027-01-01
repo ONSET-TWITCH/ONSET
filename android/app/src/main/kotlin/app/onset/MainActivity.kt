@@ -4,6 +4,7 @@ import android.annotation.TargetApi
 import android.app.LocaleManager
 import android.app.Notification
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
@@ -26,6 +27,8 @@ class MainActivity : PipCallbackHelperActivityWrapper() {
     private var network: NetworkBridge? = null
     private var cast: CastBridge? = null
     private var floatingPlayer: FloatingPlayerBridge? = null
+    private var downloads: DownloadBridge? = null
+    private var screenLevels: ScreenLevelsBridge? = null
 
     /** Whether this activity is the first of a fresh process (read by the
      * launch intro): set before the Flutter engine is configured. */
@@ -38,6 +41,7 @@ class MainActivity : PipCallbackHelperActivityWrapper() {
     private var notificationSettingsChannel: MethodChannel? = null
     private var openNotificationSettingsOnLaunch = false
     private var localeChannel: MethodChannel? = null
+    private var orientationChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // A kept process (warm start) or a restored state does not replay
@@ -97,6 +101,9 @@ class MainActivity : PipCallbackHelperActivityWrapper() {
 
         floatingPlayer = FloatingPlayerBridge(this, messenger)
 
+        downloads = DownloadBridge(applicationContext, messenger)
+        screenLevels = ScreenLevelsBridge(this, messenger)
+
         // The app's language in the system's per-app language settings
         // (Android 13+): `set(tag)` ("" for the device's) when the viewer
         // picks one in the app, `get()` to adopt one picked in the system,
@@ -127,6 +134,17 @@ class MainActivity : PipCallbackHelperActivityWrapper() {
                     }
                 }
             }
+
+        orientationChannel = MethodChannel(messenger, "onset/orientation").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "followLandscape") {
+                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    result.success(true)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
 
         // How this launch started, for the launch intro. The splash (before
         // and from Android 12) shows the launch tile.
@@ -227,9 +245,16 @@ class MainActivity : PipCallbackHelperActivityWrapper() {
         return Resources.getSystem().configuration.locales.toLanguageTags()
     }
 
+    override fun popSystemNavigator(): Boolean {
+        val downloading = DownloadService.instance != null || DownloadService.startPending
+        return downloading && moveTaskToBack(true)
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         localeChannel?.setMethodCallHandler(null)
         localeChannel = null
+        orientationChannel?.setMethodCallHandler(null)
+        orientationChannel = null
         backgroundAudio?.dispose()
         backgroundAudio = null
         audioFocus?.dispose()
@@ -240,6 +265,10 @@ class MainActivity : PipCallbackHelperActivityWrapper() {
         cast = null
         floatingPlayer?.dispose()
         floatingPlayer = null
+        downloads?.dispose()
+        downloads = null
+        screenLevels?.dispose()
+        screenLevels = null
         textureManager?.dispose()
         textureManager = null
         super.cleanUpFlutterEngine(flutterEngine)

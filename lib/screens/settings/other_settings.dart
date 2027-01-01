@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/constants.dart';
+import 'package:onset/l10n/enum_labels.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/home/feedback_prompt.dart';
 import 'package:onset/screens/settings/account/account_settings.dart';
@@ -9,6 +10,7 @@ import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/screens/settings/widgets/release_notes.dart';
 import 'package:onset/screens/settings/widgets/settings_glyph.dart';
 import 'package:onset/screens/settings/widgets/settings_kit.dart';
+import 'package:onset/screens/settings/widgets/settings_list_select.dart';
 import 'package:onset/screens/settings/widgets/settings_list_switch.dart';
 import 'package:onset/screens/settings/widgets/settings_page.dart';
 import 'package:onset/screens/settings/widgets/update_check_tile.dart';
@@ -67,7 +69,27 @@ List<Widget> otherSettingsGroups(
             ),
           ),
         ),
-        if (updates) SettingsNote(l.settingsUpdatesNote),
+        Observer(
+          builder: (context) => SettingsListSwitch(
+            title: context.l10n.settingsWhatsNew,
+            subtitle: Text(context.l10n.settingsWhatsNewDetail),
+            value: settingsStore.showWhatsNew,
+            onChanged: (shown) => settingsStore.showWhatsNew = shown,
+          ),
+        ),
+        if (updates) ...[
+          Observer(
+            builder: (context) => SettingsListSelect(
+              title: context.l10n.settingsUpdateNotice,
+              stacked: true,
+              value: settingsStore.updateNotice,
+              values: UpdateNotice.values,
+              labelOf: (notice) => notice.label(context.l10n),
+              onChanged: (notice) => settingsStore.updateNotice = notice,
+            ),
+          ),
+          SettingsNote(l.settingsUpdatesNote),
+        ],
       ],
     ),
     SettingsGroup(

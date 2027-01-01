@@ -376,10 +376,7 @@ class LocalReminderPlatform implements ReminderPlatform {
 
   static final _plugin = FlutterLocalNotificationsPlugin();
 
-  /// How they show, in [l]'s language: Android names the channel in the
-  /// system's settings each time one is scheduled, so it follows the
-  /// language.
-  @visibleForTesting
+  /// How they show, in [l]'s language.
   static NotificationDetails detailsFor(AppLocalizations l) =>
       NotificationDetails(
         android: AndroidNotificationDetails(
@@ -387,10 +384,6 @@ class LocalReminderPlatform implements ReminderPlatform {
           l.notifChannelReminders,
           channelDescription: l.notifChannelRemindersDescription,
           groupKey: 'onset.reminders',
-          // Renames the existing channel when the language changed (the
-          // default only creates a missing one). Android keeps the viewer's
-          // settings of the channel: only its name and description change.
-          channelAction: AndroidNotificationChannelAction.update,
         ),
         iOS: const DarwinNotificationDetails(
           threadIdentifier: 'schedule_reminders',

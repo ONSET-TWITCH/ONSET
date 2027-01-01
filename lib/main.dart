@@ -38,6 +38,7 @@ import 'package:onset/apis/twitch_viewer_actions_service.dart';
 import 'package:onset/apis/twitch_vod_service.dart';
 import 'package:onset/apis/twitch_watch_streak_service.dart';
 import 'package:onset/apis/unauthorized_interceptor.dart';
+import 'package:onset/apis/vod_download_service.dart';
 import 'package:onset/constants.dart';
 import 'package:onset/l10n/enum_labels.dart';
 import 'package:onset/l10n/l10n.dart';
@@ -46,8 +47,10 @@ import 'package:onset/models/vod.dart';
 import 'package:onset/screens/activity/stores/activity_store.dart';
 import 'package:onset/screens/channel/channel.dart';
 import 'package:onset/screens/channel/stream_end.dart';
+import 'package:onset/screens/channel/video/saved_channel_labels.dart';
 import 'package:onset/screens/channel_profile/channel_profile_screen.dart';
 import 'package:onset/screens/clips/clip_screen.dart';
+import 'package:onset/screens/downloads/stores/vod_downloads_store.dart';
 import 'package:onset/screens/home/home.dart';
 import 'package:onset/screens/home/shell/onset_shell.dart';
 import 'package:onset/screens/home/stores/home_store.dart';
@@ -74,6 +77,7 @@ import 'package:onset/services/locale_bridge.dart';
 import 'package:onset/services/notification_settings_link.dart';
 import 'package:onset/services/notifications/activity_log.dart';
 import 'package:onset/services/notifications/mention_alerts.dart';
+import 'package:onset/services/notifications/notification_channels.dart';
 import 'package:onset/services/notifications/schedule_reminders.dart';
 import 'package:onset/services/onset_patcher.dart';
 import 'package:onset/services/onset_updater.dart';
@@ -142,6 +146,8 @@ void main() async {
   if (isLowRamDevice()) {
     PaintingBinding.instance.imageCache.maximumSizeBytes = 50 << 20;
   }
+
+  SavedChannelLabels.restore(prefs);
 
   final firstRun = prefs.getBool('first_run') ?? true;
 
@@ -318,6 +324,20 @@ void main() async {
     ..viewerId = (() =>
         authStore.isLoggedIn ? authStore.user.details?.id : null);
 
+  final downloadsStore = VodDownloadsStore(
+    service: VodDownloadService(
+      Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 30),
+        ),
+      ),
+      twitchVodService,
+    ),
+    settings: settingsStore,
+  );
+  AppLifecycleListener(onResume: downloadsStore.onAppResumed);
+
   CastWatch(
     cast: sharedCastStore,
     twitchApi: twitchApiService,
@@ -470,6 +490,7 @@ void main() async {
         Provider<FFZApi>.value(value: ffzApiService),
         Provider<SevenTVApi>.value(value: sevenTVApiService),
         Provider<TwitchVodService>.value(value: twitchVodService),
+        Provider<VodDownloadsStore>.value(value: downloadsStore),
         Provider<TwitchHypeTrainService>.value(value: twitchHypeTrainService),
         Provider<TwitchClipService>.value(value: twitchClipService),
         Provider<TwitchCommunityHighlightsService>.value(
@@ -527,6 +548,12 @@ void main() async {
     ),
   );
 
+  unawaited(
+    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
+      (_) => downloadsStore.ready,
+    ),
+  );
+
   if (kReleaseMode &&
       tokenProxyUrl.isNotEmpty &&
       UsageCounter.countsBuildsOf(updateRepo)) {
@@ -573,6 +600,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSubscription;
+  ReactionDisposer? _channelNames;
 
   @override
   void initState() {
@@ -634,6 +662,12 @@ class _MyAppState extends State<MyApp> {
       await GoLiveNotifications.init(
         onOpen: openChannel,
         onMention: _openMention,
+      );
+      _channelNames ??= reaction(
+        (_) => L10n.current,
+        (AppLocalizations l) =>
+            createNotificationChannels(appNotificationDetails(l)),
+        fireImmediately: true,
       );
       final notice = await GoLiveNotifications.launchNotice();
       if (notice != null) {
@@ -871,6 +905,7 @@ class _MyAppState extends State<MyApp> {
         final settingsStore = context.read<SettingsStore>();
         final themes = OnsetThemes(
           colorSchemeSeed: Color(settingsStore.accentColor),
+          darkBackground: Color(settingsStore.darkBackground),
         );
 
         return MaterialApp(
@@ -1043,6 +1078,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void dispose() {
     _linkSubscription?.cancel();
+    _channelNames?.call();
     super.dispose();
   }
 }

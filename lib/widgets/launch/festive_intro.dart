@@ -257,6 +257,7 @@ class FestiveIntroFrame extends StatelessWidget {
                       OnsetMark.designRadius +
                       (landedRadius - OnsetMark.designRadius) * flight,
                   drawnSize: tile.width,
+                  accentShare: flight,
                 ),
               ),
             ),

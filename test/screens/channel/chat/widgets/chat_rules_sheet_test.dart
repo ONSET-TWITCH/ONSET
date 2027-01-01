@@ -99,24 +99,29 @@ void main() {
       expect(focus.hasFocus, isTrue);
     });
 
-    testWidgets('closing the sheet keeps the input closed and asks again', (
-      tester,
-    ) async {
-      await pump(tester);
+    testWidgets(
+      'closing the sheet keeps the input closed and never asks again',
+      (tester) async {
+        await pump(tester);
 
-      await tester.tap(find.byType(TextField));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byType(TextField));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Chat rules'), findsNothing);
-      expect(focus.hasFocus, isFalse);
-      expect(store.mustShowBeforeChatting, isTrue);
+        expect(find.text('Chat rules'), findsNothing);
+        expect(focus.hasFocus, isFalse);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        expect(store.mustShowBeforeChatting, isFalse);
 
-      await tester.tap(find.byType(TextField));
-      await tester.pumpAndSettle();
-      expect(find.text('Chat rules'), findsOneWidget);
-    });
+        await tester.tap(find.byType(TextField));
+        await tester.pumpAndSettle();
+        expect(find.text('Chat rules'), findsNothing);
+        expect(focus.hasFocus, isTrue);
+      },
+    );
   });
 
   group('chat rules entry in the chat menu', () {

@@ -74,6 +74,15 @@ live edge.
   the same minute-watched signal as the official app, so your watch streaks
   stay alive and channel points keep adding up.
 
+## New in 1.3.6
+
+- **Download past broadcasts** and watch them offline.
+- **Swipe in landscape** to change the channel, the volume or the brightness.
+- **Arrange Home**: thumbnail size, hidden tabs, tags and sections, and a
+  compact header.
+- **Dark backgrounds**: pure black for OLED screens, or your own color.
+- **Notifications** show up again on new Android installs.
+
 ## New in 1.3.5
 
 - **Watch streaks, channel points and Drops count in more places**: the mini
@@ -284,7 +293,8 @@ deleted and never installed. Small fixes skip all of that: ONSET downloads them
 by itself (about 7 MB), checks that they carry the same signature as the app,
 and uses them the next time it starts. If one keeps the app from starting, ONSET
 drops it and goes back to the version you installed. You can also check by hand with **Check for updates** in the
-Updates section of Settings.
+Updates section of Settings. The same section lets you get only a badge on
+Profile, or turn the automatic checks off.
 
 **Do I need a Twitch account?**
 No. Tap **Skip** at the log in step and you can watch live channels, read

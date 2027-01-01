@@ -49,6 +49,16 @@ mixin _$ContinueWatchingStore on ContinueWatchingStoreBase, Store {
     });
   }
 
+  late final _$removeAsyncAction = AsyncAction(
+    'ContinueWatchingStoreBase.remove',
+    context: context,
+  );
+
+  @override
+  Future<void> remove(ContinueWatchingItem item) {
+    return _$removeAsyncAction.run(() => super.remove(item));
+  }
+
   @override
   String toString() {
     return '''

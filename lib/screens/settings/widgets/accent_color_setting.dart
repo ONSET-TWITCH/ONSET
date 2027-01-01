@@ -24,13 +24,45 @@ class AccentColorSetting extends StatelessWidget {
   Widget build(BuildContext context) {
     return Observer(
       builder: (context) {
-        final colors = SettingsColors.of(context);
         final color = Color(settingsStore.accentColor);
-        return SettingsRow(
+        return SettingsColorRow(
           title: context.l10n.accentColorTitle,
           semanticsLabel: context.l10n.settingsAccentColorChange,
-          onTap: () => showAccentColorPicker(context, settingsStore),
-          trailing: Row(
+          color: color,
+          onTap: () => showColorPicker(
+            context,
+            title: context.l10n.accentColorTitle,
+            initial: color,
+            onPicked: (picked) => settingsStore.accentColor = picked.toARGB32(),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class SettingsColorRow extends StatelessWidget {
+  const SettingsColorRow({
+    super.key,
+    required this.title,
+    required this.semanticsLabel,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String title;
+  final String semanticsLabel;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = SettingsColors.of(context);
+    return SettingsRow(
+      title: title,
+      semanticsLabel: semanticsLabel,
+      onTap: onTap,
+      trailing: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 12,
             children: [
@@ -65,21 +97,27 @@ class AccentColorSetting extends StatelessWidget {
             ],
           ),
         );
-      },
-    );
   }
 }
 
-/// The accent picker of Settings: the colour square, the hue slider, the
-/// colour and "Random"; every change goes to [settingsStore] at once, and
+/// A colour picker of Settings: the colour square, the hue slider, the
+/// colour and "Random"; every change goes to [onPicked] at once, and
 /// "Done" (or the scrim) closes it.
-Future<void> showAccentColorPicker(
-  BuildContext context,
-  SettingsStore settingsStore,
-) {
+Future<void> showColorPicker(
+  BuildContext context, {
+  required String title,
+  required Color initial,
+  required ValueChanged<Color> onPicked,
+  Color Function(Color picked)? shownAs,
+}) {
   final colors = SettingsColors.of(context);
   Widget picker(BuildContext context) =>
-      _AccentPicker(settingsStore: settingsStore);
+      _ColorPicker(
+        title: title,
+        initial: initial,
+        onPicked: onPicked,
+        shownAs: shownAs,
+      );
   if (context.isLargeScreen) {
     return showDialog<void>(
       context: context,
@@ -150,27 +188,34 @@ Future<void> showAccentColorPicker(
   );
 }
 
-class _AccentPicker extends StatefulWidget {
-  const _AccentPicker({required this.settingsStore});
+class _ColorPicker extends StatefulWidget {
+  const _ColorPicker({
+    required this.title,
+    required this.initial,
+    required this.onPicked,
+    this.shownAs,
+  });
 
-  final SettingsStore settingsStore;
+  final String title;
+  final Color initial;
+  final ValueChanged<Color> onPicked;
+  final Color Function(Color picked)? shownAs;
 
   @override
-  State<_AccentPicker> createState() => _AccentPickerState();
+  State<_ColorPicker> createState() => _ColorPickerState();
 }
 
-class _AccentPickerState extends State<_AccentPicker> {
-  late HSVColor _hsv = HSVColor.fromColor(
-    Color(widget.settingsStore.accentColor),
-  );
+class _ColorPickerState extends State<_ColorPicker> {
+  late HSVColor _hsv = HSVColor.fromColor(widget.initial);
   final _random = Random();
-  late final _apply = AccentThrottle(
-    (color) => widget.settingsStore.accentColor = color.toARGB32(),
-  );
+  late final _apply = AccentThrottle(widget.onPicked);
+
+  Color _shown(HSVColor hsv) =>
+      widget.shownAs?.call(hsv.toColor()) ?? hsv.toColor();
 
   void _set(HSVColor hsv) {
     setState(() => _hsv = hsv);
-    _apply(hsv.toColor());
+    _apply(_shown(hsv));
   }
 
   void _randomize() {
@@ -190,12 +235,12 @@ class _AccentPickerState extends State<_AccentPicker> {
   @override
   Widget build(BuildContext context) {
     final colors = SettingsColors.of(context);
-    final color = _hsv.toColor();
+    final color = _shown(_hsv);
     return Semantics(
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
-      label: context.l10n.accentColorTitle,
+      label: widget.title,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,7 +251,7 @@ class _AccentPickerState extends State<_AccentPicker> {
               children: [
                 Expanded(
                   child: Text(
-                    context.l10n.accentColorTitle,
+                    widget.title,
                     style: SettingsText.pageTitle.copyWith(
                       letterSpacing: -0.27,
                       color: colors.text,

@@ -832,7 +832,12 @@ class _Chip extends StatelessWidget {
       decoration: BoxDecoration(
         color: green
             ? OnsetTokens.hype.withValues(alpha: 0.16)
-            : (dark ? const Color(0xFF1A1A1A) : colors.raised),
+            : (dark
+                  ? onDarkGround(
+                      const Color(0xFF1A1A1A),
+                      Theme.of(context).scaffoldBackgroundColor,
+                    )
+                  : colors.raised),
         borderRadius: BorderRadius.circular(12),
       ),
       child: green

@@ -22,6 +22,7 @@ import 'package:onset/screens/channel/chat/widgets/channel_points_button.dart';
 import 'package:onset/screens/channel/chat/widgets/chat_bottom_bar.dart';
 import 'package:onset/screens/channel/stores/channel_events_store.dart';
 import 'package:onset/screens/channel/video/content_warning_gate.dart';
+import 'package:onset/screens/channel/video/saved_channel_labels.dart';
 import 'package:onset/screens/channel_profile/widgets/profile_header.dart';
 import 'package:onset/screens/channel_profile/widgets/profile_parts.dart';
 import 'package:onset/screens/clips/clips_feed_screen.dart';
@@ -444,6 +445,7 @@ void main() {
             },
           );
           AcceptedContentWarnings.reset();
+          SavedChannelLabels.reset();
           addTearDown(AcceptedContentWarnings.reset);
           final store = LiveFeedStore(
             authStore: auth,

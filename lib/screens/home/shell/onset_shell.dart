@@ -37,6 +37,8 @@ class ShellHeader {
   /// Browse's search field under the title row (phone).
   final bool searchField;
 
+  final bool compact;
+
   /// The tabs under the title row, and the one selected.
   final List<String> tabs;
   final int tabIndex;
@@ -63,6 +65,7 @@ class ShellHeader {
     this.showSearch = true,
     this.showWhispers = true,
     this.searchField = false,
+    this.compact = false,
     this.tabs = const [],
     this.tabIndex = 0,
     this.tabBadges,
@@ -99,6 +102,7 @@ class ShellWhispers {
 abstract final class ShellMetrics {
   // Phone.
   static const titleRow = 56.0;
+  static const compactRow = 52.0;
   static const searchRow = 52.0;
   static const tabsRow = 44.0;
   static const videoTabsRow = 56.0;
@@ -122,6 +126,7 @@ abstract final class ShellMetrics {
   /// The height the phone header covers, under the status bar.
   static double phoneHeader(ShellHeader header) {
     if (header.overVideo) return videoTabsRow;
+    if (header.compact && header.tabs.isNotEmpty) return compactRow;
     return titleRow +
         (header.searchField ? searchRow : 0) +
         (header.tabs.isNotEmpty ? tabsRow : 0);
@@ -252,8 +257,14 @@ class _ShellPalette {
       return _ShellPalette(
         ground: ground,
         headerFill: ground.withValues(alpha: 0.74),
-        navFill: const Color(0xD1181818),
-        pillFill: const Color(0xD91C1C1C),
+        navFill: onDarkGround(
+          const Color(0xFF181818),
+          ground,
+        ).withValues(alpha: 0xD1 / 255),
+        pillFill: onDarkGround(
+          const Color(0xFF1C1C1C),
+          ground,
+        ).withValues(alpha: 0xD9 / 255),
         hairline: const Color(0x12FFFFFF),
         highlight: const Color(0x24FFFFFF),
         text: OnsetTokens.textPrimaryDark,
@@ -262,7 +273,7 @@ class _ShellPalette {
         pillIdle: OnsetTokens.textBodyDark,
         pillActive: OnsetTokens.textPrimaryDark,
         pillActiveText: OnsetTokens.backgroundDark,
-        field: OnsetTokens.surfaceDark,
+        field: onDarkGround(OnsetTokens.surfaceDark, ground),
         fieldText: OnsetTokens.textTertiaryDark,
         avatarFill: const Color(0xFF2A2A2A),
         accent: accent,
@@ -323,6 +334,8 @@ class OnsetShell extends StatelessWidget {
   /// What came in Activity since it was last opened.
   final int activityBadge;
 
+  final bool updateWaiting;
+
   /// The viewer's picture, or null (logged out).
   final Widget? avatar;
 
@@ -341,6 +354,7 @@ class OnsetShell extends StatelessWidget {
     required this.onSearch,
     this.whispers,
     this.activityBadge = 0,
+    this.updateWaiting = false,
     this.avatar,
     this.chromeHidden = false,
     this.backdrop,
@@ -464,6 +478,7 @@ class OnsetShell extends StatelessWidget {
                 onSelect: _select,
                 palette: palette,
                 activityBadge: activityBadge,
+                updateWaiting: updateWaiting,
                 avatar: avatar,
                 blur: !header.overVideo && backdrop == null,
               ),
@@ -554,6 +569,7 @@ class OnsetShell extends StatelessWidget {
                         const SizedBox(width: 10),
                         _ProfileButton(
                           active: section == ShellSection.profile,
+                          updateWaiting: updateWaiting,
                           palette: palette,
                           avatar: avatar,
                           onTap: () => _select(ShellSection.profile),
@@ -690,6 +706,8 @@ class _Brand extends StatelessWidget {
   final bool showMark;
   final bool large;
 
+  static const phoneMark = 28.0;
+
   const _Brand({
     required this.palette,
     required this.tablet,
@@ -711,7 +729,7 @@ class _Brand extends StatelessWidget {
             letterSpacing: -0.035 * (tablet ? 21 : 20),
             color: palette.text,
           );
-    final markSize = tablet ? 30.0 : 28.0;
+    final markSize = tablet ? 30.0 : phoneMark;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -757,6 +775,8 @@ class _PhoneHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final side = EdgeInsets.only(left: padding.left, right: padding.right);
+    final compact =
+        header.compact && !header.overVideo && header.tabs.isNotEmpty;
     final tabs = header.tabs.isEmpty
         ? null
         : ShellTabs(
@@ -766,11 +786,21 @@ class _PhoneHeader extends StatelessWidget {
             onSelect: header.onTab ?? (_) {},
             height: header.overVideo
                 ? ShellMetrics.videoTabsRow
+                : compact
+                ? ShellMetrics.compactRow
                 : ShellMetrics.tabsRow,
             fontSize: 16,
-            gap: header.overVideo ? 24 : 26,
-            bottomPadding: header.overVideo ? 10 : 11,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            gap: header.overVideo
+                ? 24
+                : compact
+                ? 18
+                : 26,
+            bottomPadding: header.overVideo
+                ? 10
+                : compact
+                ? 15
+                : 11,
+            padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 16),
             activeColor: header.overVideo ? Colors.white : palette.text,
             idleColor: header.overVideo
                 ? Colors.white.withValues(alpha: 0.6)
@@ -840,23 +870,31 @@ class _PhoneHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: ShellMetrics.titleRow,
+          height: compact ? ShellMetrics.compactRow : ShellMetrics.titleRow,
           child: Padding(
             padding: const EdgeInsets.only(left: 16, right: 8),
             child: Row(
               children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: _Brand(
-                      palette: palette,
-                      tablet: false,
-                      title: header.title,
-                      showMark: header.showMark,
-                      large: header.largeTitle,
+                if (compact) ...[
+                  OnsetMarkTile(
+                    key: OnsetShell.markKey,
+                    size: _Brand.phoneMark,
+                    radius: 8,
+                  ),
+                  Expanded(child: tabs!),
+                ] else
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _Brand(
+                        palette: palette,
+                        tablet: false,
+                        title: header.title,
+                        showMark: header.showMark,
+                        large: header.largeTitle,
+                      ),
                     ),
                   ),
-                ),
                 if (header.showSearch)
                   _HeaderButton(
                     tooltip: context.l10n.shellSearch,
@@ -894,7 +932,7 @@ class _PhoneHeader extends StatelessWidget {
               onTap: onSearch,
             ),
           ),
-        ?tabs,
+        if (!compact) ?tabs,
       ],
     );
 
@@ -1165,6 +1203,7 @@ class _PhoneNav extends StatelessWidget {
   final ValueChanged<ShellSection> onSelect;
   final _ShellPalette palette;
   final int activityBadge;
+  final bool updateWaiting;
   final Widget? avatar;
 
   /// False over a video or the holiday scene: the bar stays opaque-ish instead.
@@ -1175,6 +1214,7 @@ class _PhoneNav extends StatelessWidget {
     required this.onSelect,
     required this.palette,
     required this.activityBadge,
+    required this.updateWaiting,
     required this.avatar,
     required this.blur,
   });
@@ -1193,6 +1233,7 @@ class _PhoneNav extends StatelessWidget {
               active: target == section,
               palette: palette,
               badge: target == ShellSection.activity ? activityBadge : 0,
+              dot: target == ShellSection.profile && updateWaiting,
               avatar: avatar,
               onTap: () => onSelect(target),
             ),
@@ -1273,9 +1314,15 @@ class _TopHighlight extends CustomPainter {
 
 String _badgeText(int count) => count > 99 ? '99+' : '$count';
 
-String _sectionLabel(AppLocalizations l, ShellSection section, int badge) =>
-    section == ShellSection.activity && badge > 0
+String _sectionLabel(
+  AppLocalizations l,
+  ShellSection section,
+  int badge, {
+  bool dot = false,
+}) => section == ShellSection.activity && badge > 0
     ? l.shellActivityNew(count: badge)
+    : dot
+    ? l.shellProfileUpdate
     : section.label(l);
 
 /// One item of the phone's bar: 72 × 50, the signal tint when active.
@@ -1284,6 +1331,7 @@ class _NavItem extends StatelessWidget {
   final bool active;
   final _ShellPalette palette;
   final int badge;
+  final bool dot;
   final Widget? avatar;
   final VoidCallback onTap;
 
@@ -1292,6 +1340,7 @@ class _NavItem extends StatelessWidget {
     required this.active,
     required this.palette,
     required this.badge,
+    required this.dot,
     required this.avatar,
     required this.onTap,
   });
@@ -1328,11 +1377,11 @@ class _NavItem extends StatelessWidget {
         button: true,
         selected: active,
         inMutuallyExclusiveGroup: true,
-        label: _sectionLabel(context.l10n, section, badge),
+        label: _sectionLabel(context.l10n, section, badge, dot: dot),
         onTap: onTap,
         excludeSemantics: true,
         child: Tooltip(
-          message: _sectionLabel(context.l10n, section, badge),
+          message: _sectionLabel(context.l10n, section, badge, dot: dot),
           excludeFromSemantics: true,
           child: PressScale(
             child: GestureDetector(
@@ -1385,6 +1434,12 @@ class _NavItem extends StatelessWidget {
                           size: 16,
                         ),
                       ),
+                    if (dot)
+                      Positioned(
+                        top: 4,
+                        right: 19,
+                        child: _UpdateDot(palette: palette),
+                      ),
                   ],
                 ),
               ),
@@ -1394,6 +1449,24 @@ class _NavItem extends StatelessWidget {
       ),
     );
   }
+}
+
+class _UpdateDot extends StatelessWidget {
+  const _UpdateDot({required this.palette});
+
+  final _ShellPalette palette;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('update-dot'),
+    width: 11,
+    height: 11,
+    decoration: BoxDecoration(
+      color: palette.accent,
+      shape: BoxShape.circle,
+      border: Border.all(color: palette.ground, width: 2),
+    ),
+  );
 }
 
 /// The signal count of Activity.
@@ -1473,12 +1546,14 @@ class _Avatar extends StatelessWidget {
 /// The tablet's avatar: Profile.
 class _ProfileButton extends StatelessWidget {
   final bool active;
+  final bool updateWaiting;
   final _ShellPalette palette;
   final Widget? avatar;
   final VoidCallback onTap;
 
   const _ProfileButton({
     required this.active,
+    required this.updateWaiting,
     required this.palette,
     required this.avatar,
     required this.onTap,
@@ -1486,14 +1561,20 @@ class _ProfileButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = _sectionLabel(
+      context.l10n,
+      ShellSection.profile,
+      0,
+      dot: updateWaiting,
+    );
     return Semantics(
       button: true,
       selected: active,
-      label: context.l10n.shellSectionProfile,
+      label: label,
       onTap: onTap,
       excludeSemantics: true,
       child: Tooltip(
-        message: context.l10n.shellSectionProfile,
+        message: label,
         excludeFromSemantics: true,
         child: PressScale(
           child: GestureDetector(
@@ -1503,11 +1584,22 @@ class _ProfileButton extends StatelessWidget {
             child: SizedBox.square(
               dimension: 44,
               child: Center(
-                child: _Avatar(
-                  size: 36,
-                  ring: active ? palette.accent : palette.idle,
-                  palette: palette,
-                  child: avatar,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _Avatar(
+                      size: 36,
+                      ring: active ? palette.accent : palette.idle,
+                      palette: palette,
+                      child: avatar,
+                    ),
+                    if (updateWaiting)
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: _UpdateDot(palette: palette),
+                      ),
+                  ],
                 ),
               ),
             ),

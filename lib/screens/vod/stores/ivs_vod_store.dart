@@ -327,7 +327,7 @@ abstract class IvsVodStoreBase with Store implements VodPlayerController {
     try {
       await _resolveUrl();
     } on VodForbiddenException catch (e) {
-      if (!_disposed && !_terminal) _setProblem(_forbiddenProblem(e));
+      if (!_disposed && !_terminal) _setProblem(e.problem);
       return;
     } catch (e) {
       if (!_disposed && !_terminal) {
@@ -344,12 +344,6 @@ abstract class IvsVodStoreBase with Store implements VodPlayerController {
       }),
     );
   }
-
-  static VodPlaybackProblem _forbiddenProblem(VodForbiddenException e) =>
-      switch (e.reason) {
-        'geoblocked' => VodPlaybackProblem.geoBlocked,
-        _ => VodPlaybackProblem.subscriberOnly,
-      };
 
   void _setProblem(VodPlaybackProblem problem) {
     _retryTimer?.cancel();
@@ -602,7 +596,7 @@ abstract class IvsVodStoreBase with Store implements VodPlayerController {
     try {
       url = await _usherUrl(freshToken: freshToken);
     } on VodForbiddenException catch (e) {
-      if (epoch == _epoch) _setProblem(_forbiddenProblem(e));
+      if (epoch == _epoch) _setProblem(e.problem);
       return;
     } catch (e) {
       if (epoch != _epoch) return;

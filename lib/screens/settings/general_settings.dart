@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/l10n/enum_labels.dart';
 import 'package:onset/l10n/l10n.dart';
+import 'package:onset/screens/settings/home_settings.dart';
 import 'package:onset/screens/settings/not_interested_channels.dart';
 import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/screens/settings/widgets/accent_color_setting.dart';
+import 'package:onset/screens/settings/widgets/dark_background_setting.dart';
 import 'package:onset/screens/settings/widgets/external_browser_setting.dart';
 import 'package:onset/screens/settings/widgets/hidden_content_labels_setting.dart';
 import 'package:onset/screens/settings/widgets/language_setting.dart';
@@ -40,6 +42,7 @@ class GeneralSettings extends StatelessWidget {
               children: [
                 ThemeSelectionSetting(settingsStore: settingsStore),
                 AccentColorSetting(settingsStore: settingsStore),
+                DarkBackgroundSetting(settingsStore: settingsStore),
                 SettingsListSwitch(
                   title: l.settingsFestiveEffects,
                   subtitle: Text(l.settingsFestiveEffectsDetail),
@@ -50,25 +53,24 @@ class GeneralSettings extends StatelessWidget {
               ],
             ),
             SettingsGroup(
-              title: l.settingsStreamCard,
-              children: [
-                SettingsListSwitch(
-                  title: l.settingsLargeStreamCard,
-                  value: settingsStore.largeStreamCard,
-                  onChanged: (newValue) =>
-                      settingsStore.largeStreamCard = newValue,
-                ),
-                SettingsListSwitch(
-                  title: l.settingsShowThumbnail,
-                  value: settingsStore.showThumbnails,
-                  onChanged: (newValue) =>
-                      settingsStore.showThumbnails = newValue,
-                ),
-              ],
-            ),
-            SettingsGroup(
               title: l.settingsBrowse,
               children: [
+                SettingsRow(
+                  glyph: SettingsPageId.home.glyph,
+                  title: l.settingsPageHome,
+                  subtitle: Text(l.settingsPageHomeDetail),
+                  isNew: settingsStore.isNewFeature(NewFeature.homeLayout.name),
+                  end: SettingsRowEnd.chevron,
+                  onTap: () {
+                    settingsStore.markFeatureSeen(NewFeature.homeLayout.name);
+                    openSettingsPage(
+                      context,
+                      id: SettingsPageId.home,
+                      builder: (context) =>
+                          HomeSettings(settingsStore: settingsStore),
+                    );
+                  },
+                ),
                 SettingsListSelect(
                   title: l.settingsStartTab,
                   value: settingsStore.startTab,

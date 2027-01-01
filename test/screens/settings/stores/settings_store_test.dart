@@ -213,8 +213,7 @@ void main() {
       expect(store.themeType, ThemeType.system);
       // ONSET's lime accent.
       expect(store.accentColor, 0xffc8ff3d);
-      expect(store.showThumbnails, isTrue);
-      expect(store.largeStreamCard, isFalse);
+      expect(store.thumbnailSize, ThumbnailSize.medium);
       expect(store.launchUrlExternal, isFalse);
       expect(store.showVideo, isTrue);
       expect(store.defaultToHighestQuality, isFalse);
@@ -274,7 +273,7 @@ void main() {
       // Set non-default values
       store.themeType = ThemeType.dark;
       store.accentColor = 0xFF00FF00;
-      store.showThumbnails = false;
+      store.thumbnailSize = ThumbnailSize.none;
       store.fontSize = 16.0;
       store.chatDelay = 5.0;
       store.syncedChatDelay = 8.0;
@@ -289,7 +288,7 @@ void main() {
 
       expect(restored.themeType, ThemeType.dark);
       expect(restored.accentColor, 0xFF00FF00);
-      expect(restored.showThumbnails, isFalse);
+      expect(restored.thumbnailSize, ThumbnailSize.none);
       expect(restored.fontSize, 16.0);
       expect(restored.chatDelay, 5.0);
       expect(restored.syncedChatDelay, 0.0);
@@ -592,6 +591,17 @@ void main() {
     });
   });
 
+  group('landscapeSwipes', () {
+    test('on by default, kept, and reset with the video settings', () {
+      expect(SettingsStore.fromJson({}).landscapeSwipes, isTrue);
+      final store = SettingsStore.fromJson({'landscapeSwipes': false});
+      expect(store.landscapeSwipes, isFalse);
+      expect(store.toJson()['landscapeSwipes'], isFalse);
+      store.resetVideoSettings();
+      expect(store.landscapeSwipes, isTrue);
+    });
+  });
+
   group('miniPlayerOnBack', () {
     test('on by default, kept, and reset with the video settings', () {
       expect(SettingsStore.fromJson({}).miniPlayerOnBack, isTrue);
@@ -650,8 +660,7 @@ void main() {
 
       store.themeType = ThemeType.dark;
       store.accentColor = 0xFF00FF00;
-      store.showThumbnails = false;
-      store.largeStreamCard = true;
+      store.thumbnailSize = ThumbnailSize.large;
       store.launchUrlExternal = true;
 
       store.resetGeneralSettings();
@@ -659,8 +668,7 @@ void main() {
       expect(store.themeType, ThemeType.system);
       // ONSET's lime accent.
       expect(store.accentColor, 0xffc8ff3d);
-      expect(store.showThumbnails, isTrue);
-      expect(store.largeStreamCard, isFalse);
+      expect(store.thumbnailSize, ThumbnailSize.medium);
       expect(store.launchUrlExternal, isFalse);
     });
 
@@ -929,6 +937,58 @@ void main() {
       expect(store.showVideo, isTrue);
       store.showVideo = false;
       expect(store.toJson()['showVideo'], isFalse);
+    });
+  });
+
+  group('home screen settings', () {
+    test('the old card switches become a thumbnail size', () {
+      ThumbnailSize read(Map<String, dynamic> json) =>
+          SettingsStore.fromJson(json).thumbnailSize;
+      expect(read({}), ThumbnailSize.medium);
+      expect(
+        read({'showThumbnails': true, 'largeStreamCard': false}),
+        ThumbnailSize.medium,
+      );
+      expect(
+        read({'showThumbnails': true, 'largeStreamCard': true}),
+        ThumbnailSize.large,
+      );
+      expect(
+        read({'showThumbnails': false, 'largeStreamCard': true}),
+        ThumbnailSize.none,
+      );
+      expect(
+        read({'thumbnailSize': 'small', 'largeStreamCard': true}),
+        ThumbnailSize.small,
+      );
+      expect(read({'thumbnailSize': 'huge'}), ThumbnailSize.medium);
+    });
+
+    test('a hidden section comes back, once', () {
+      final store = SettingsStore.fromJson({});
+      store
+        ..showHomeSection(HomeSection.tags, shown: false)
+        ..showHomeSection(HomeSection.tags, shown: false)
+        ..showHomeSection(HomeSection.live, shown: false);
+      expect(store.hiddenHomeSections, ['tags', 'live']);
+      store.showHomeSection(HomeSection.tags, shown: true);
+      final restored = SettingsStore.fromJson(store.toJson());
+      expect(restored.showsHomeSection(HomeSection.tags), isTrue);
+      expect(restored.showsHomeSection(HomeSection.live), isFalse);
+    });
+
+    test('a reset puts them all back', () {
+      final store = SettingsStore.fromJson({})
+        ..darkBackground = 0xff000000
+        ..thumbnailSize = ThumbnailSize.small
+        ..continueWatchingPlace = ContinueWatchingPlace.hidden
+        ..compactHeader = true
+        ..followedClipsFirst = false
+        ..showWhatsNew = false
+        ..updateNotice = UpdateNotice.off
+        ..showHomeSection(HomeSection.live, shown: false)
+        ..resetAllSettings();
+      expect(store.toJson(), SettingsStore.fromJson({}).toJson());
     });
   });
 }

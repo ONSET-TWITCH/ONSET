@@ -216,10 +216,20 @@ void main() {
       final bundled = File('assets/release-notes.md').readAsStringSync();
       await open(tester, size: size, notes: bundled);
       expect(tester.takeException(), isNull);
-      expect(find.text('ONSET 1.3.5'), findsOneWidget);
-      expect(find.text('4 improvements · 4 fixes'), findsWidgets);
+      expect(find.text('ONSET 1.3.6'), findsOneWidget);
+      expect(find.text('5 new · 5 improvements · 5 fixes'), findsWidgets);
       // The 1.0.0 entry stays reachable below the newest one.
-      expect(find.text('v1.0.0', skipOffstage: false), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('v1.0.0'),
+        300,
+        scrollable: find
+            .ancestor(
+              of: find.text('v1.3.5').first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(tester.takeException(), isNull);
     });
   }
 

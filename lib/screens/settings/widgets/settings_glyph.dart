@@ -39,6 +39,7 @@ enum SettingsGlyphKind {
   trendUp,
   wrench,
   list,
+  home,
 }
 
 /// The elements of each glyph: path data, `c:cx,cy,r` circles and
@@ -100,6 +101,9 @@ const Map<SettingsGlyphKind, List<String>> _shapes = {
   SettingsGlyphKind.wrench: [
     'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 '
         '7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z',
+  ],
+  SettingsGlyphKind.home: [
+    'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z',
   ],
   SettingsGlyphKind.list: [
     'M9 6h11M9 12h11M9 18h11',

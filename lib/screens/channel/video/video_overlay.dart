@@ -23,6 +23,7 @@ import 'package:onset/screens/channel/video/pop_out.dart';
 import 'package:onset/screens/channel/video/quality_selection.dart';
 import 'package:onset/screens/channel/video/stores/ivs_video_store.dart';
 import 'package:onset/screens/channel/video/stores/live_rewind_store.dart';
+import 'package:onset/screens/channel/video/stores/video_store.dart';
 import 'package:onset/screens/channel_profile/channel_profile_screen.dart';
 import 'package:onset/screens/home/top/categories/category_streams.dart';
 import 'package:onset/screens/multistream/multistream_screen.dart';
@@ -612,6 +613,7 @@ class VideoOverlay extends StatelessWidget {
                                       ? LatencyPill.slotWidth(
                                               context,
                                               large: metrics.large,
+                                              web: videoStore is VideoStore,
                                             ) +
                                             PlayerChromeMetrics.pillGap +
                                             8
@@ -655,6 +657,7 @@ class VideoOverlay extends StatelessWidget {
                         context,
                         large: metrics.large,
                         rewound: rewound != null,
+                        web: videoStore is VideoStore,
                       ),
                     ),
                     const SizedBox(width: 8),

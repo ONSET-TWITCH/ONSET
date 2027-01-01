@@ -702,7 +702,7 @@ class _ClipScreenState extends State<ClipScreen> {
           SystemUiMode.manual,
           overlays: SystemUiOverlay.values,
         );
-        SystemChrome.setPreferredOrientations([]);
+        releaseOrientation();
       }
     } finally {
       // Last: the screen beneath resumes (after this frame) once released.

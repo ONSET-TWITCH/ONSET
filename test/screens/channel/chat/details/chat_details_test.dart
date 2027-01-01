@@ -323,6 +323,7 @@ void main() {
     await tester.tap(find.text('Chat rules'));
     await tester.pumpAndSettle();
     expect(find.text('Be kind'), findsOneWidget);
+    expect(rules.mustShowBeforeChatting, isFalse);
     expect(find.widgetWithText(SheetBackHeader, 'Chat rules'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import 'package:onset/screens/home/search/stores/search_store.dart';
 import 'package:onset/screens/home/stream_list/stream_card.dart';
 import 'package:onset/screens/home/stream_list/stream_card_parts.dart';
 import 'package:onset/theme.dart';
+import 'package:onset/utils/settings_lookup.dart';
 
 class SearchRelatedLives extends StatelessWidget {
   const SearchRelatedLives({
@@ -72,6 +73,7 @@ class SearchRelatedLives extends StatelessWidget {
                         child: StreamCard(
                           streamInfo: stream,
                           showThumbnail: true,
+                          showTags: streamTagsShown(context),
                           tile: true,
                         ),
                       ),

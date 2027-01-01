@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:onset/screens/channel/video/overlay_common.dart';
 
@@ -15,6 +17,7 @@ enum PlayerGlyphKind {
   pause,
   volume,
   muted,
+  brightness,
   pip,
   refresh,
   rotate,
@@ -253,6 +256,16 @@ class _PlayerGlyphPainter extends CustomPainter {
           ..drawPath(_speaker, stroke)
           ..drawLine(const Offset(17, 9.5), const Offset(21, 14.5), stroke)
           ..drawLine(const Offset(21, 9.5), const Offset(17, 14.5), stroke);
+      case PlayerGlyphKind.brightness:
+        canvas.drawCircle(const Offset(12, 12), 4, stroke);
+        for (var ray = 0; ray < 8; ray++) {
+          final direction = Offset.fromDirection(ray * math.pi / 4);
+          canvas.drawLine(
+            const Offset(12, 12) + direction * 7.2,
+            const Offset(12, 12) + direction * 9.2,
+            stroke,
+          );
+        }
       case PlayerGlyphKind.pip:
         canvas
           ..drawRRect(box(3, 5, 18, 14, 2), stroke)

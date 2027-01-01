@@ -68,6 +68,20 @@ class FeedColors {
     well: OnsetTokens.surfaceDark,
   );
 
+  static final _onGround = DarkPalettes(
+    (ground) => FeedColors(
+      text: OnsetTokens.textPrimaryDark,
+      body: OnsetTokens.textBodyDark,
+      secondary: OnsetTokens.textSecondaryDark,
+      tertiary: OnsetTokens.textTertiaryDark,
+      surface: onDarkGround(OnsetTokens.surfaceDark, ground),
+      raised: onDarkGround(OnsetTokens.raisedDark, ground),
+      hairline: const Color(0x1AFFFFFF),
+      pillBorder: OnsetTokens.hairlineRaisedDark,
+      well: onDarkGround(OnsetTokens.surfaceDark, ground),
+    ),
+  );
+
   static const light = FeedColors(
     text: Color(0xFF0A0A0A),
     body: Color(0xFF3A3A3A),
@@ -80,8 +94,12 @@ class FeedColors {
     well: Color(0xFFEDEDED),
   );
 
-  static FeedColors of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
+  static FeedColors of(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.brightness != Brightness.dark) return light;
+    final ground = theme.scaffoldBackgroundColor;
+    return ground == OnsetTokens.backgroundDark ? dark : _onGround.on(ground);
+  }
 }
 
 /// What is drawn over a picture is always light on dark, in either theme.
@@ -311,10 +329,12 @@ class OverlayPill extends StatelessWidget {
         color: color,
         borderRadius: BorderRadius.circular(radius),
       ),
-      alignment: Alignment.center,
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: OverImage.text, height: 1),
-        child: child,
+      child: Center(
+        widthFactor: 1,
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(color: OverImage.text, height: 1),
+          child: child,
+        ),
       ),
     );
   }

@@ -66,6 +66,7 @@ lib/
       hype_train/      hype train banner, sheet and effects
     channel_profile/   channel page (home, about, schedule, videos)
     clips/             clips feed and clip player
+    downloads/         videos kept on the device and their offline player
     home/              navigation shell, Following / Live / Clips feeds,
                        Browse (top/), search, stream lists
     onboarding/        first-launch flow
@@ -170,6 +171,19 @@ channel screen (`lib/screens/channel/channel.dart`) depend on.
   forbidden, or every bitrate is in `restricted_bitrates`) and falls back to a
   direct CloudFront playlist built from the VOD's `seekPreviewsURL` metadata,
   so these VODs and live rewind on such channels keep working.
+- **Downloaded videos.** `VodDownloadsStore`
+  (`lib/screens/downloads/stores/vod_downloads_store.dart`) keeps the queue
+  (one at a time, Wi-Fi only unless `downloadOnMobileData`) under
+  `vod_downloads/` in the app's support directory, one folder per video with
+  its `download.json`. `VodDownloader` reads the playlist through
+  `VodDownloadService` (`lib/apis/vod_download_service.dart`), which never uses
+  the CloudFront fallback above: a video Twitch closes to the viewer cannot be
+  downloaded. It fetches three segments at a time and appends them in order
+  to one file. On Android `DownloadService`
+  (`android/app/src/main/kotlin/app/onset/DownloadService.kt`, a `dataSync`
+  foreground service on the `onset/downloads` channel) keeps the process
+  alive; the Dart isolate does the work. A finished video opens in
+  `VodScreen` with `file:`, played by `FileVodStore` (media_kit).
 - **One audible player.** `PlaybackFocus` (`lib/services/playback_focus.dart`)
   pauses the player underneath when a live or VOD screen opens on top.
 
@@ -197,8 +211,8 @@ changing one and commit the generated `.g.dart` next to its source.
   `lib/screens/home/continue_watching/stores/` and
   `lib/screens/home/followed_videos/stores/`.
 - **Other features**: `lib/screens/activity/stores/`,
-  `lib/screens/channel_profile/stores/`, `lib/screens/clips/stores/` and
-  `lib/screens/vod/stores/`.
+  `lib/screens/channel_profile/stores/`, `lib/screens/clips/stores/`,
+  `lib/screens/downloads/stores/` and `lib/screens/vod/stores/`.
 
 ## 6. Chat
 

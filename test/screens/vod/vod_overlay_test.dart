@@ -9,6 +9,8 @@ import 'package:onset/screens/vod/player_media.dart';
 import 'package:onset/screens/vod/vod_overlay.dart';
 import 'package:onset/screens/vod/vod_player_controller.dart';
 import 'package:onset/screens/vod/widgets/video_glyph.dart';
+import 'package:onset/screens/vod/widgets/vod_seek_bar.dart';
+import 'package:onset/services/screen_levels.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_vod_controller.dart';
@@ -45,6 +47,7 @@ void main() {
     bool? looping,
     VoidCallback? onToggleLoop,
     bool lockable = false,
+    ScreenLevels? levels,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -65,6 +68,7 @@ void main() {
               onCycleChatMode: onCycleChatMode,
               isLandscape: isLandscape,
               lockable: lockable,
+              levels: levels,
             ),
           ),
         ),
@@ -116,6 +120,69 @@ void main() {
     await pump(tester);
 
     expect(find.byTooltip('Replay'), findsOneWidget);
+  });
+
+  group('landscape swipes', () {
+    testWidgets('up and down on the sides set the levels, nothing else moves', (
+      tester,
+    ) async {
+      const channel = MethodChannel('onset/screen-levels');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method != 'get') calls.add(call.method);
+        return {'volume': 0.5, 'brightness': 0.5};
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final levels = ScreenLevels();
+      addTearDown(levels.dispose);
+      controller.overlayVisible = false;
+      await pump(tester, isLandscape: true, levels: levels);
+      await tester.pump();
+
+      await tester.dragFrom(const Offset(1400, 600), const Offset(0, -150));
+      await tester.pump();
+      expect(calls.toSet(), {'setVolume'});
+      calls.clear();
+      await tester.dragFrom(const Offset(200, 300), const Offset(0, 150));
+      await tester.pump();
+      expect(calls.toSet(), {'setBrightness'});
+      calls.clear();
+      await tester.dragFrom(const Offset(800, 300), const Offset(0, 150));
+      await tester.dragFrom(const Offset(800, 300), const Offset(150, 0));
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+      expect(controller.calls, isEmpty);
+    });
+
+    testWidgets('the double tap, the hold and the seek bar still work', (
+      tester,
+    ) async {
+      final levels = ScreenLevels();
+      addTearDown(levels.dispose);
+      controller.status = VodPlaybackStatus.playing;
+      await pump(tester, isLandscape: true, levels: levels);
+      await tester.pump();
+
+      await tester.tapAt(const Offset(100, 450));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(const Offset(100, 450));
+      await tester.pump();
+      expect(controller.calls, contains('seekBy -10'));
+      await tester.pump(const Duration(seconds: 1));
+
+      final finger = await tester.startGesture(const Offset(100, 450));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(controller.calls, contains('rate 2.0'));
+      await finger.up();
+      await tester.pump();
+      expect(controller.playbackRate, 1);
+
+      controller.calls.clear();
+      await tester.drag(find.byType(VodSeekBar), const Offset(200, 0));
+      await tester.pumpAndSettle();
+      expect(controller.calls, ['showOverlay', startsWith('seekTo')]);
+    });
   });
 
   testWidgets('double tap on the sides skips with a badge', (tester) async {

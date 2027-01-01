@@ -419,6 +419,17 @@ void main() {
       await subject.postpone(_release(2023));
       expect(await subject.check(force: true), isA<UpdateAvailable>());
     });
+
+    test('a badge still shows the postponed build', () async {
+      latestIs(_release(2023));
+      final subject = updater();
+
+      await subject.postpone(_release(2023));
+      expect(
+        await subject.check(ignorePostponed: true),
+        isA<UpdateAvailable>(),
+      );
+    });
   });
 
   group('removeInstalledDownloads', () {

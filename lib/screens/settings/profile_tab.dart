@@ -6,6 +6,7 @@ import 'package:onset/constants.dart';
 import 'package:onset/l10n/enum_labels.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/clips/my_clips_screen.dart';
+import 'package:onset/screens/downloads/downloads_page.dart';
 import 'package:onset/screens/home/shell/onset_shell.dart';
 import 'package:onset/screens/settings/account/account_settings.dart';
 import 'package:onset/screens/settings/settings.dart';
@@ -20,6 +21,7 @@ import 'package:onset/services/go_live/go_live.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/context_extensions.dart';
 import 'package:onset/widgets/motion/staggered_entrance.dart';
+import 'package:onset/widgets/update_available_row.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 /// The navigation shell's Profile: on a phone the viewer, their account,
@@ -139,7 +141,22 @@ class _PhoneProfile extends StatelessWidget {
               )
             else
               ProfileLoginCard(authStore: authStore),
+            if (updateWaiting(context))
+              const SettingsGroup(children: [UpdateAvailableRow()]),
             if (loggedIn) _AccountCard(authStore: authStore),
+            SettingsGroup(
+              children: [
+                SettingsRow(
+                  key: const ValueKey('downloads'),
+                  glyph: SettingsPageId.downloads.glyph,
+                  title: context.l10n.downloadsTitle,
+                  strong: true,
+                  subtitle: Text(context.l10n.downloadsSubtitle),
+                  end: SettingsRowEnd.chevron,
+                  onTap: () => openDownloads(context),
+                ),
+              ],
+            ),
             _SettingsCard(
               settingsStore: settingsStore,
               authStore: authStore,

@@ -341,4 +341,65 @@ void main() {
 
     verifyNever(() => service.getVideos(any()));
   });
+
+  group('removed videos', () {
+    final day = DateTime.utc(2026, 12, 30, 12);
+
+    ContinueWatchingStore make() => ContinueWatchingStore(vodService: service);
+
+    setUp(() {
+      when(
+        () => service.getResumeWatching(limit: any(named: 'limit')),
+      ).thenAnswer((_) async => [_entry('1', 600, day), _entry('2', 700, day)]);
+    });
+
+    Future<List<String>> shown(ContinueWatchingStore store) async {
+      await store.load();
+      return [for (final item in store.items) item.vod.id];
+    }
+
+    test('stay away after a refresh and a restart', () async {
+      final store = make();
+      expect(await shown(store), unorderedEquals(['1', '2']));
+      await store.remove(store.items.firstWhere((item) => item.vod.id == '1'));
+      expect(store.items.map((item) => item.vod.id), ['2']);
+      expect(await shown(store), ['2']);
+      store.dispose();
+
+      final again = make();
+      expect(await shown(again), ['2']);
+      again.dispose();
+    });
+
+    test('come back with Undo, or once watched again', () async {
+      final store = make();
+      await shown(store);
+      final item = store.items.firstWhere((item) => item.vod.id == '1');
+      await withClock(Clock.fixed(day), () => store.remove(item));
+      await store.restore(item);
+      expect(store.items.map((item) => item.vod.id), contains('1'));
+
+      await withClock(Clock.fixed(day), () => store.remove(item));
+      expect(store.items.map((item) => item.vod.id), ['2']);
+      when(
+        () => service.getResumeWatching(limit: any(named: 'limit')),
+      ).thenAnswer(
+        (_) async => [
+          _entry('1', 900, day.add(const Duration(minutes: 5))),
+          _entry('2', 700, day),
+        ],
+      );
+      expect(await shown(store), contains('1'));
+      store.dispose();
+    });
+
+    test('damaged data hides nothing', () async {
+      SharedPreferences.setMockInitialValues({
+        'continue_watching_removed': '[oops',
+      });
+      final store = make();
+      expect(await shown(store), hasLength(2));
+      store.dispose();
+    });
+  });
 }

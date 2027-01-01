@@ -259,9 +259,7 @@ bool appInFront() =>
 abstract final class MentionNotifications {
   static final _plugin = FlutterLocalNotificationsPlugin();
 
-  /// How they show, in [l]'s language: Android names the channel in the
-  /// system's settings each time one is posted, so it follows the language.
-  @visibleForTesting
+  /// How they show, in [l]'s language.
   static NotificationDetails detailsFor(AppLocalizations l) =>
       NotificationDetails(
         android: AndroidNotificationDetails(
@@ -269,10 +267,6 @@ abstract final class MentionNotifications {
           l.notifChannelMentions,
           channelDescription: l.notifChannelMentionsDescription,
           groupKey: 'onset.mentions',
-          // Renames the existing channel when the language changed (the
-          // default only creates a missing one). Android keeps the viewer's
-          // settings of the channel: only its name and description change.
-          channelAction: AndroidNotificationChannelAction.update,
           category: AndroidNotificationCategory.message,
         ),
         iOS: const DarwinNotificationDetails(threadIdentifier: 'chat_mentions'),

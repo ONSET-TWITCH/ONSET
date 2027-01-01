@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/screens/channel/video/player_glyph.dart';
+import 'package:onset/screens/channel/video/saved_channel_labels.dart';
 import 'package:onset/theme.dart';
 import 'package:onset/utils/content_labels.dart';
 
@@ -85,5 +86,5 @@ class AudienceLabels extends StatelessWidget {
   }
 }
 
-String audienceLabelsSignature(List<String> labelIds, bool paidPromotion) =>
-    '${labelIds.join('|')}#$paidPromotion';
+String paidPromotionLabel([String videoId = '']) =>
+    '${SavedChannelLabels.sessionOnly}$videoId';

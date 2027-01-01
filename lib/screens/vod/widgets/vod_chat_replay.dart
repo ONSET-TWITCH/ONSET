@@ -5,6 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:onset/l10n/l10n.dart';
 import 'package:onset/models/irc.dart';
 import 'package:onset/screens/home/stream_list/stream_card_parts.dart';
+import 'package:onset/screens/settings/stores/settings_store.dart';
 import 'package:onset/screens/vod/stores/vod_chat_replay_store.dart';
 import 'package:onset/screens/vod/widgets/video_glyph.dart';
 import 'package:onset/screens/vod/widgets/video_kit.dart';
@@ -84,7 +85,8 @@ class _VodChatReplayState extends State<VodChatReplay> {
           child: Stack(
             children: [
               Positioned.fill(child: Observer(builder: _body)),
-              if (context.read<UpdateOfferStore?>() case final updates?)
+              if (context.read<UpdateOfferStore?>() case final updates?
+                  when context.settingsStore.updateNotice == UpdateNotice.offer)
                 Positioned(
                   left: 12,
                   right: 12,
@@ -348,7 +350,7 @@ class _EmotesNote extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: dark ? OnsetTokens.raisedDark : colors.surface,
+              color: dark ? colors.raised : colors.surface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: colors.pillBorder,
@@ -460,7 +462,7 @@ class ResumeScrollPill extends StatelessWidget {
 
   Widget _pill(BuildContext context, FeedColors colors, bool dark) {
     return Material(
-      color: dark ? OnsetTokens.raisedDark : colors.surface,
+      color: dark ? colors.raised : colors.surface,
       shape: StadiumBorder(
         side: BorderSide(
           color: dark ? OnsetTokens.hairlineStrongDark : colors.pillBorder,

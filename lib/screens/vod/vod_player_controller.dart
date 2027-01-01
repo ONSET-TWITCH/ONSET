@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:onset/apis/twitch_vod_service.dart';
+import 'package:onset/screens/channel/video/player_controller.dart';
 
 /// Playback lifecycle of a VOD player.
 enum VodPlaybackStatus {
@@ -17,7 +18,7 @@ const kVodPlaybackRates = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 
 /// What the VOD screen depends on, so the native (IVS) and WebView engines
 /// are interchangeable.
-abstract class VodPlayerController {
+abstract class VodPlayerController implements PlayerSound {
   VodPlaybackStatus get status;
 
   /// Why playback is refused (sub-only, geo-blocked…) when [status] is
@@ -36,8 +37,6 @@ abstract class VodPlayerController {
   double get playbackRate;
   List<String> get qualities;
   String get quality;
-  bool get muted;
-  double get volume;
   bool get overlayVisible;
   bool get isInPipMode;
 
@@ -56,8 +55,6 @@ abstract class VodPlayerController {
   void seekBy(Duration delta);
   void setPlaybackRate(double rate);
   void setQuality(String quality);
-  void toggleMute();
-  void setVolume(double volume);
   void handleVideoTap();
   void showOverlay();
   void requestPictureInPicture();

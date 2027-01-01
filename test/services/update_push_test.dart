@@ -36,6 +36,15 @@ void main() {
     expect(prefs.getInt('onset_update_postponed_build'), 2042);
   });
 
+  test('a badge only, or no checks: no notification either', () {
+    expect(updateNoticeWanted(null), isTrue);
+    expect(updateNoticeWanted('{}'), isTrue);
+    expect(updateNoticeWanted('oops'), isTrue);
+    expect(updateNoticeWanted('{"updateNotice": "offer"}'), isTrue);
+    expect(updateNoticeWanted('{"updateNotice": "badge"}'), isFalse);
+    expect(updateNoticeWanted('{"updateNotice": "off"}'), isFalse);
+  });
+
   test('only a message that names a build is an update push', () {
     expect(isUpdatePush({'build': '2042'}), isTrue);
     expect(isUpdatePush({}), isFalse);
