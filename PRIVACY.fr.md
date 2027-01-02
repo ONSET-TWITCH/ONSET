@@ -419,9 +419,9 @@ Cette politique couvre aussi le site onsetapp.app, géré par le développeur.
   reposent sur le cadre de protection des données UE-États-Unis (Data Privacy
   Framework) ou, à défaut, sur des clauses contractuelles types.
 - **Rien d’autre :** le site n’affiche aucune publicité et ne fait appel à
-  aucun autre service tiers. Le lien de téléchargement, le lien vers GitHub et
-  celui de la liste d’attente iPhone mènent tous à GitHub, qui applique sa
-  propre déclaration de confidentialité.
+  aucun autre service tiers. Le lien de téléchargement et le lien vers GitHub
+  mènent à GitHub, et celui de la bêta iPhone mène à TestFlight, d’Apple ; leurs
+  propres politiques de confidentialité s’y appliquent.
 
 ## 13. Modifications
 

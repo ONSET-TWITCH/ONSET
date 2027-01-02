@@ -361,8 +361,8 @@ This policy also covers the website onsetapp.app, which the developer runs.
   according to Cloudflare, these transfers rely on the EU-U.S. Data Privacy
   Framework or, failing that, on standard contractual clauses.
 - **Nothing else:** the site shows no ads and uses no other third-party
-  service. The download link, the GitHub link, and the iPhone waitlist link
-  all lead to GitHub, where GitHub's own privacy statement applies.
+  service. The download link and the GitHub link lead to GitHub, and the iPhone
+  beta link leads to Apple's TestFlight; their own privacy policies apply there.
 
 ## 13. Changes
 

@@ -27,7 +27,7 @@ the streamer, next to a chat with 7TV, BTTV and FFZ emotes.</p>
   <img src=".github/assets/screenshots/landscape-phone.webp" width="631" alt="A phone in landscape with the chat beside the video and the video stats showing a 1.5 second latency at 1080p60">
 </p>
 
-<p><sub>Free and open source. Website: <a href="https://onsetapp.app/">onsetapp.app</a>. On iPhone? <a href="https://github.com/ONSET-TWITCH/ONSET/issues/1">Join the iOS waitlist</a>.</sub></p>
+<p><sub>Free and open source. Website: <a href="https://onsetapp.app/">onsetapp.app</a>. On iPhone or iPad? <a href="https://testflight.apple.com/join/NpNZwVgT">Join the beta on TestFlight</a>.</sub></p>
 
 </div>
 
@@ -50,6 +50,13 @@ Updates then arrive inside the app (see
 
 No Twitch developer account, Firebase project or build tools are needed to
 use the app.
+
+## Install on iPhone and iPad (beta)
+
+1. Install Apple's free
+   [TestFlight](https://apps.apple.com/app/testflight/id899247664) app.
+2. Open the [ONSET beta link](https://testflight.apple.com/join/NpNZwVgT) on your
+   iPhone or iPad (iOS 15 or later), then tap **Accept** and **Install**.
 
 ## Why ONSET
 
@@ -318,10 +325,10 @@ ONSET is an independent open-source client. It is distributed through this
 repository's GitHub releases.
 
 **Is there an iPhone version?**
-Not yet. An iOS version is planned; how it will be distributed is not
-decided yet. To be counted, add a 👍 to the
-[iOS waitlist issue](https://github.com/ONSET-TWITCH/ONSET/issues/1) and subscribe to it to hear when it
-ships.
+Yes, as a public beta for iPhone and iPad (iOS 15 or later). Install Apple's
+free [TestFlight](https://apps.apple.com/app/testflight/id899247664) app, then
+open the [ONSET beta link](https://testflight.apple.com/join/NpNZwVgT).
+Updates arrive through TestFlight.
 
 **Found a bug or have an idea?**
 [Open an issue](https://github.com/ONSET-TWITCH/ONSET/issues/new/choose) and pick *Bug report* or *Feature
@@ -374,7 +381,7 @@ sponsored by Twitch.
 
 On Android (7.0 and later) the native player is drawn into a Flutter texture.
 The repository also holds a Swift bridge for the same Amazon player on iOS,
-still in progress: no iOS build is published yet.
+used by the beta on TestFlight. The latest iOS changes are not merged here yet.
 
 ### Firebase (optional)
 
